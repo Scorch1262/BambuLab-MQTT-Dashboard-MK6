@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.13.2"
+APP_VERSION = "2.16.0"
 
 import os
 import sys
@@ -293,6 +293,7 @@ FORMLABS_TYPES = ("formlabs", "formlabs_wash", "formlabs_cure")
 # der Beschriftung/Auswahl im Formular, nicht einer unterschiedlichen
 # technischen Anbindung.
 CREALITY_TYPES = ("creality_k1", "creality_k1c", "creality_k1max", "creality_k1se", "creality_other")
+GLOBAL_QUEUE_KEY = "__global__"  # v2.16.0: Schluessel der globalen Warteschlange im PrintQueueStore
 KNOWN_TYPES = ("bambu",) + FORMLABS_TYPES + ("octoprint",) + CREALITY_TYPES + ("ultimaker",)
 
 # v2.6.0: FarmBot unterstuetzt bewusst nur Druckertypen, fuer die bereits
@@ -1634,7 +1635,7 @@ class PrinterConnection:
             "total_filaments": total_filaments,
         }
 
-    def send_print(self, local_path: str, remote_name: str, mapping, on_progress=None, timelapse: bool = False, bed_leveling: bool = True, flow_cali: bool = True):
+    def send_print(self, local_path: str, remote_name: str, mapping, on_progress=None, timelapse: bool = False, bed_leveling: bool = True, flow_cali: bool = True, used_indices=None):
         """Laedt local_path per FTPS auf den Drucker hoch und startet den
         Druck mit der vom Nutzer (im Browser) bestaetigten/korrigierten
         AMS-Zuordnung. mapping ist eine Liste von AMS-Fach-Indizes (-1 =
@@ -1657,6 +1658,10 @@ class PrinterConnection:
             "timelapse": bool(timelapse),
             "bed_leveling": bool(bed_leveling),
             "flow_cali": bool(flow_cali),
+            # v2.14.0: Positionen (0-basierte Projekt-Filament-IDs), die auf
+            # dieser Platte tatsaechlich benutzt werden - siehe
+            # _request_print() (ams_mapping2 fuer externe Spule).
+            "used": [int(u) for u in used_indices] if used_indices is not None else None,
         }
         # WICHTIG (v1.5.2): MQTT-Verbindung waehrend des Uploads bewusst
         # kurz trennen - siehe ausfuehrliche Begruendung bei
@@ -2070,12 +2075,55 @@ class PrinterConnection:
             # funktionierende Verhalten nicht zu riskieren - fuer diese
             # Familien lag ohnehin kein Beweis vor, dass sie dieses Feld
             # ueberhaupt kennen oder brauchen.
-            if self.cfg.get("bambu_family", "x1") == "h2":
+            # v2.14.1: Nutzer-Meldung - derselbe Fehler ("AMS-Material-Array
+            # konnte nicht abgerufen werden") trat bei einem X1 mit externer
+            # Spule auf (PPA-CF). Recherche: der ausfuehrliche Artikel zu
+            # synman/bambu-printer-manager (Issue #55, "External Spool
+            # Mapping") nennt fuer den Druck von der externen Spule bei ALLEN
+            # Modellen use_ams=False + flaches ams_mapping=[-1] (Firmware
+            # lehnt rohe 254/255 dort ab) PLUS ams_mapping2 mit
+            # {"ams_id":255,"slot_id":0} fuer einduesige Drucker (X1, A1, P1,
+            # P2S, H2S); 254 nur bei echten Zweidueser-Modellen. Daher wird
+            # ams_mapping2 jetzt auch bei x1/a1/p1/p2/x2 gesendet - aber NUR,
+            # wenn ein benutztes Filament extern liegt (reine AMS-Drucke
+            # bleiben unveraendert, das seit MK5 funktionierende Verhalten
+            # wird nicht angetastet). Nicht an echter Hardware getestet.
+            _ml = ams_summary.get("mapping") or []
+            _used = ams_summary.get("used")
+            _ext_used = any(
+                int(m) < 0 and (_used is None or pos in {int(u) for u in _used})
+                for pos, m in enumerate(_ml)
+            ) and (_used is not None or all(int(x) < 0 for x in _ml))
+            if self.cfg.get("bambu_family", "x1") == "h2" or _ext_used:
+                # v2.14.0: Bugfix "AMS-Material-Array konnte nicht abgerufen
+                # werden" beim Druck mit EXTERNER Spule (nicht ueber das AMS).
+                # Recherche (synman/bambu-printer-manager, Issues #55/#62, mit
+                # einem echten Bambu-Studio-Mitschnitt): fuer ein BENUTZTES
+                # Filament auf der externen Spule erwartet die Firmware in
+                # "ams_mapping2" {"ams_id": 255, "slot_id": 0} (einduesig /
+                # rechter Halter), waehrend der Platzhalter {255, 255} nur fuer
+                # NICHT benoetigte Positionen gilt; das flache "ams_mapping"
+                # bleibt -1. Bisher wurde fuer externe Spulen faelschlich auch
+                # der Platzhalter {255,255} gesendet. NICHT verifiziert/
+                # unterstuetzt: linker externer Halter von Zweidueser-Modellen
+                # (dort waere ams_id 254 noetig - die zugehoerige Duese des
+                # Filaments wird hier nicht ausgewertet, siehe UEBERGABE.md).
+                used = ams_summary.get("used")
+                mapping_list = ams_summary["mapping"]
+                if used is None:
+                    # Unbekannt (z. B. Pfad ohne Angabe): ist KEIN Fach
+                    # zugeordnet, gelten alle Positionen als externe Spule.
+                    used_set = set(range(len(mapping_list))) if all(int(x) < 0 for x in mapping_list) else set()
+                else:
+                    used_set = {int(u) for u in used}
                 ams_mapping2 = []
-                for m in ams_summary["mapping"]:
+                for pos, m in enumerate(mapping_list):
                     pair = _flat_index_to_ams_pair(m)
                     if pair is None:
-                        ams_mapping2.append({"ams_id": 255, "slot_id": 255})
+                        if pos in used_set:
+                            ams_mapping2.append({"ams_id": 255, "slot_id": 0})
+                        else:
+                            ams_mapping2.append({"ams_id": 255, "slot_id": 255})
                     else:
                         ams_mapping2.append({"ams_id": pair[0], "slot_id": pair[1]})
                 payload["print"]["ams_mapping2"] = ams_mapping2
@@ -4291,7 +4339,173 @@ class DashboardApp:
         self.cfg["printers"].append(new_printer)
         save_config(self.cfg)
         self._start_printer(new_printer)
+        self._reconcile_global_queue()  # v2.16.0: neuer Drucker anderer Familie schaltet ab
         return new_printer
+
+    # ------------------------------------------------------------------
+    # v2.16.0: Globale Warteschlange. Ist sie aktiv (config "global_queue"
+    # UND die Voraussetzungen erfuellt), teilen sich ALLE Drucker EINE
+    # Warteschlange (Schluessel GLOBAL_QUEUE_KEY im selben PrintQueueStore);
+    # sonst bleibt alles wie bisher pro Drucker. Voraussetzung (Nutzerwunsch:
+    # "wenn nicht alle Drucker der selben Familie angehoeren, ausgegraut"):
+    # mindestens 2 Drucker, alle vom SELBEN Typ (bambu oder ultimaker) und
+    # bei Bambu Lab alle derselben bambu_family - dieselbe Regel wie
+    # _validate_assign_target() (ein auf Familie A gesliceter Auftrag ist
+    # auf Familie B nicht ohne Weiteres gueltig). Wird die Voraussetzung
+    # spaeter verletzt (Drucker hinzugefuegt/geaendert/entfernt), schaltet
+    # _reconcile_global_queue() die globale Warteschlange automatisch ab und
+    # verschiebt deren Eintraege in die Warteschlange des ersten Druckers.
+    # ------------------------------------------------------------------
+    def global_queue_eligibility(self):
+        """(eligible, reason) - reason ist ein kurzer Code fuer die UI:
+        None / "too_few" / "mixed_type" / "unsupported_type" / "mixed_family"."""
+        printers = self.cfg.get("printers", [])
+        if len(printers) < 2:
+            return False, "too_few"
+        types = {p.get("type", "bambu") for p in printers}
+        if len(types) != 1:
+            return False, "mixed_type"
+        ptype = next(iter(types))
+        if ptype not in ("bambu", "ultimaker"):
+            return False, "unsupported_type"
+        if ptype == "bambu" and len({p.get("bambu_family", "x1") for p in printers}) != 1:
+            return False, "mixed_family"
+        return True, None
+
+    def global_queue_active(self):
+        return bool(self.cfg.get("global_queue")) and self.global_queue_eligibility()[0]
+
+    def _qk(self, printer_id):
+        """Schluessel der Warteschlange, die fuer diesen Drucker gilt."""
+        return GLOBAL_QUEUE_KEY if self.global_queue_active() else printer_id
+
+    def _migrate_queues(self, src_keys, dst_key):
+        """Verschiebt alle Eintraege der Warteschlangen src_keys nach dst_key
+        (nach added_at sortiert, history_ref bleibt erhalten)."""
+        items = []
+        for k in src_keys:
+            for e in self.queue.list_entries(k):
+                items.append((e.get("added_at") or "", k, e))
+        items.sort(key=lambda x: x[0])
+        moved = 0
+        for _, k, e in items:
+            path, fname = self.queue.get_job_file_path(k, e["job_id"])
+            if not path:
+                self.queue.delete_entry(k, e["job_id"])
+                continue
+            new = self.queue.add_entry(dst_key, path, fname, history_ref=e.get("history_ref"))
+            if new:
+                self.queue.delete_entry(k, e["job_id"])
+                moved += 1
+        return moved
+
+    def set_global_queue(self, enabled):
+        """Schaltet die globale Warteschlange ein/aus. Gibt (ok, fehler) zurueck."""
+        enabled = bool(enabled)
+        ids = [p["id"] for p in sorted(self.cfg.get("printers", []), key=lambda x: x.get("order", 0))]
+        if enabled:
+            ok, reason = self.global_queue_eligibility()
+            if not ok:
+                return False, "Die globale Warteschlange ist nur moeglich, wenn mindestens 2 Drucker vorhanden und alle derselben Familie angehoeren."
+            if not self.cfg.get("global_queue"):
+                self._migrate_queues(ids, GLOBAL_QUEUE_KEY)
+        else:
+            if self.cfg.get("global_queue") and ids:
+                self._migrate_queues([GLOBAL_QUEUE_KEY], ids[0])
+        self.cfg["global_queue"] = enabled
+        save_config(self.cfg)
+        return True, None
+
+    def _reconcile_global_queue(self):
+        """Nach Aenderungen am Druckerbestand: faellt die Voraussetzung
+        weg, wird die globale Warteschlange abgeschaltet (Eintraege gehen in
+        die Warteschlange des ersten Druckers, nichts geht verloren)."""
+        if self.cfg.get("global_queue") and not self.global_queue_eligibility()[0]:
+            self.set_global_queue(False)
+
+    def update_printer(self, printer_id, data):
+        """v2.16.0: bestehenden Drucker bearbeiten (Name, IP und die
+        typabhaengigen Felder; der TYP selbst bleibt unveraenderlich).
+        Leere Geheimnisse (Access Code / API-Key) = unveraendert lassen.
+        Gibt (ok, fehler, cfg) zurueck; die Verbindung wird neu aufgebaut."""
+        p = self.get_printer_cfg(printer_id)
+        if not p:
+            return False, "Drucker nicht gefunden.", None
+        name = (data.get("name") if data.get("name") is not None else p.get("name", "")).strip()
+        ip = (data.get("ip") if data.get("ip") is not None else p.get("ip", "")).strip()
+        if not name or not ip:
+            return False, "Name und IP sind Pflichtfelder.", None
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            return False, "Ungueltige IP-Adresse.", None
+        ptype = p.get("type", "bambu")
+        upd = {"name": name, "ip": ip}
+
+        def _port(key, default):
+            raw = data.get(key)
+            if raw in (None, ""):
+                return p.get(key, default) or default
+            port = int(raw)
+            if not (1 <= port <= 65535):
+                raise ValueError
+            return port
+        try:
+            if ptype in FORMLABS_TYPES:
+                pass
+            elif ptype == "octoprint":
+                upd["port"] = _port("port", 80)
+                upd["https"] = bool(data.get("https", p.get("https", False)))
+                if data.get("webcam_url") is not None:
+                    upd["webcam_url"] = str(data.get("webcam_url")).strip()
+                if (data.get("api_key") or "").strip():
+                    upd["api_key"] = data["api_key"].strip()
+            elif ptype in CREALITY_TYPES:
+                upd["port"] = _port("port", 7125)
+                if data.get("webcam_url") is not None:
+                    upd["webcam_url"] = str(data.get("webcam_url")).strip()
+                if (data.get("api_key") or "").strip():
+                    upd["api_key"] = data["api_key"].strip()
+            elif ptype == "ultimaker":
+                upd["port"] = _port("port", 80)
+                if data.get("webcam_url") is not None:
+                    upd["webcam_url"] = str(data.get("webcam_url")).strip()
+            else:
+                if (data.get("access_code") or "").strip():
+                    upd["access_code"] = data["access_code"].strip()
+                if data.get("serial") is not None:
+                    serial = str(data.get("serial")).strip()
+                    if not serial:
+                        return False, "Seriennummer darf nicht leer sein.", None
+                    upd["serial"] = serial
+                fam = (data.get("bambu_family") or p.get("bambu_family", "x1")).strip().lower()
+                upd["bambu_family"] = fam if fam in BAMBU_FAMILY_TO_FTPS_PROFILE else "x1"
+        except (ValueError, TypeError):
+            return False, "Ungueltiger Port.", None
+
+        p.update(upd)
+        save_config(self.cfg)
+        old = self.connections.pop(printer_id, None)
+        if old:
+            try:
+                old.stop()
+            except Exception as e:
+                print(f"[MK6] Alte Verbindung konnte nicht sauber beendet werden: {e}")
+        self._start_printer(p)
+        self._reconcile_global_queue()
+        return True, None, p
+
+    def get_printer_edit_fields(self, printer_id):
+        """Felder fuer das Bearbeiten-Formular. Geheimnisse (Access Code,
+        API-Key) werden NICHT zurueckgegeben, nur ob sie gesetzt sind."""
+        p = self.get_printer_cfg(printer_id)
+        if not p:
+            return None
+        out = {k: p.get(k) for k in ("id", "name", "type", "ip", "port", "https",
+                                     "webcam_url", "serial", "bambu_family")}
+        out["has_access_code"] = bool(p.get("access_code"))
+        out["has_api_key"] = bool(p.get("api_key"))
+        return out
 
     def remove_printer(self, printer_id):
         self.cfg["printers"] = [p for p in self.cfg["printers"] if p["id"] != printer_id]
@@ -4299,6 +4513,7 @@ class DashboardApp:
         conn = self.connections.pop(printer_id, None)
         if conn:
             conn.stop()
+        self._reconcile_global_queue()  # v2.16.0
 
     def get_printer_cfg(self, printer_id):
         for p in self.cfg["printers"]:
@@ -5192,7 +5407,7 @@ class DashboardApp:
             # 2,5-Sekunden-Status-Poll mitgeliefert, kein eigener Endpunkt
             # noetig. Guenstig genug (kleine JSON-Datei einlesen), um bei
             # jedem Status-Abruf frisch berechnet zu werden.
-            item["queue_count"] = len(self.queue.list_entries(p["id"]))
+            item["queue_count"] = len(self.queue.list_entries(self._qk(p["id"])))
             # MK6 v2.2.0: Vorschaubild des aktuellen/zuletzt gestarteten
             # Druckauftrags fuer die Anzeige neben dem Fortschrittsbalken.
             # Quelle: der NEUESTE Verlaufseintrag dieses Druckers (Verlauf
@@ -5307,7 +5522,7 @@ class DashboardApp:
             p = self._print_progress.get(job_id)
             return dict(p) if p else None
 
-    def start_confirm_print_job(self, job_id, mapping, timelapse=False, bed_leveling=True, flow_cali=True):
+    def start_confirm_print_job(self, job_id, mapping, timelapse=False, bed_leveling=True, flow_cali=True, used_indices=None):
         """Startet FTPS-Upload + Druckstart in einem Hintergrund-Thread
         und kehrt SOFORT zurueck - der Fortschritt wird ueber
         get_print_progress(job_id) abgefragt (Polling vom Browser).
@@ -5345,7 +5560,7 @@ class DashboardApp:
                 percent = int(sent * 100 / total) if total else 0
                 self._set_progress(job_id, phase="uploading", sent=sent, total=total, percent=percent)
             try:
-                ams_summary = conn.send_print(job["local_path"], job["remote_name"], mapping, on_progress=on_progress, timelapse=timelapse, bed_leveling=bed_leveling, flow_cali=flow_cali)
+                ams_summary = conn.send_print(job["local_path"], job["remote_name"], mapping, on_progress=on_progress, timelapse=timelapse, bed_leveling=bed_leveling, flow_cali=flow_cali, used_indices=used_indices)
                 self._set_progress(job_id, phase="done", sent=total_size, total=total_size, percent=100, ams=ams_summary)
                 # MK6: erfolgreich gesendeten Auftrag in den Verlauf des
                 # Druckers uebernehmen (bzw. bei Reprint/Warteschlange nur
@@ -5437,6 +5652,31 @@ class DashboardApp:
             return False
         state = str(conn.status.get("gcode_state") or "").upper()
         return state in PRINTER_BUSY_STATES
+
+    def is_printer_offline(self, printer_id) -> bool:
+        """v2.14.0: True, wenn der Drucker aktuell NICHT verbunden ist
+        (status["connected"] ist False, z. B. ausgeschaltet/nicht im
+        Netz). Ein per Drag & Drop zugewiesener Druck wird dann - wie bei
+        einem beschaeftigten Drucker - automatisch in dessen Warteschlange
+        gelegt, statt mit einer Fehlermeldung abzubrechen (siehe
+        queue_reason()). Unbekannte Drucker (keine Verbindung registriert)
+        gelten NICHT als offline - dort greift weiterhin die bisherige
+        Fehlermeldung."""
+        conn = self.connections.get(printer_id)
+        if not conn:
+            return False
+        return not bool(conn.status.get("connected"))
+
+    def queue_reason(self, printer_id):
+        """v2.14.0: Grund, warum ein neuer Druckauftrag statt sofort zu
+        senden in die Warteschlange gelegt wird: "busy" (Druckraum belegt,
+        siehe is_printer_busy()), "offline" (Drucker nicht erreichbar, siehe
+        is_printer_offline()) oder None (sofort senden)."""
+        if self.is_printer_busy(printer_id):
+            return "busy"
+        if self.is_printer_offline(printer_id):
+            return "offline"
+        return None
 
     def is_ready_for_next_print(self, printer_id) -> bool:
         """v2.0.1: Gibt an, ob die Warteschlange dieses Druckers jetzt
@@ -5695,11 +5935,12 @@ class DashboardApp:
 
         history_ref = {"printer_id": printer_id, "job_id": job_id}
 
-        if self.is_printer_busy(printer_id):
-            entry = self.queue.add_entry(printer_id, stored_path, filename, history_ref=history_ref)
+        reason = self.queue_reason(printer_id)  # v2.14.0: busy ODER offline
+        if reason:
+            entry = self.queue.add_entry(self._qk(printer_id), stored_path, filename, history_ref=history_ref)
             if not entry:
                 return False, "Auftrag konnte nicht in die Warteschlange gelegt werden.", None
-            return True, None, {"mode": "queued", "queue_entry": entry}
+            return True, None, {"mode": "queued", "queue_entry": entry, "reason": reason}
 
         try:
             tmp_path = self._copy_to_temp_job_dir(stored_path, filename)
@@ -5734,16 +5975,16 @@ class DashboardApp:
     # parallele Druckstart-Logik einzufuehren.
     # ------------------------------------------------------------------
     def get_print_queue(self, printer_id):
-        return self.queue.list_entries(printer_id)
+        return self.queue.list_entries(self._qk(printer_id))
 
     def delete_print_queue_entry(self, printer_id, job_id):
-        return self.queue.delete_entry(printer_id, job_id)
+        return self.queue.delete_entry(self._qk(printer_id), job_id)
 
     def get_print_queue_thumbnail_path(self, printer_id, job_id):
-        return self.queue.get_thumbnail_path(printer_id, job_id)
+        return self.queue.get_thumbnail_path(self._qk(printer_id), job_id)
 
     def reorder_print_queue(self, printer_id, ordered_job_ids):
-        return self.queue.reorder(printer_id, ordered_job_ids)
+        return self.queue.reorder(self._qk(printer_id), ordered_job_ids)
 
     def enqueue_upload(self, printer_id, local_path, filename):
         """Legt eine frisch hochgeladene Datei in die Warteschlange - sei
@@ -5757,7 +5998,7 @@ class DashboardApp:
         p = self.get_printer_cfg(printer_id)
         if not p:
             return False, "Drucker nicht gefunden.", None
-        entry = self.queue.add_entry(printer_id, local_path, filename)
+        entry = self.queue.add_entry(self._qk(printer_id), local_path, filename)
         self._cleanup_job_file({"local_path": local_path})
         if not entry:
             return False, "Datei konnte nicht in die Warteschlange gelegt werden.", None
@@ -5804,7 +6045,7 @@ class DashboardApp:
         stored_path, filename = self.history.get_job_file_path(printer_id, job_id)
         if not stored_path:
             return False, "Dieser Verlaufseintrag ist nicht mehr vorhanden.", None
-        entry = self.queue.add_entry(target_printer_id, stored_path, filename,
+        entry = self.queue.add_entry(self._qk(target_printer_id), stored_path, filename,
                                       history_ref={"printer_id": printer_id, "job_id": job_id})
         if not entry:
             return False, "Auftrag konnte nicht in die Warteschlange gelegt werden.", None
@@ -5815,6 +6056,8 @@ class DashboardApp:
         Dashboard zu: kopiert ihn (samt ggf. vorhandenem history_ref) in
         dessen Warteschlange und entfernt ihn danach aus der urspruenglichen
         - er wird also VERSCHOBEN, nicht dupliziert."""
+        if self.global_queue_active():
+            return False, "Bei aktiver globaler Warteschlange ist kein Verschieben zwischen Druckern noetig - jeder freie Drucker nimmt den naechsten Auftrag.", None
         if not target_printer_id or target_printer_id == printer_id:
             return False, "Ziel-Drucker muss sich vom aktuellen Drucker unterscheiden.", None
         target_cfg = self.get_printer_cfg(target_printer_id)
@@ -5864,14 +6107,15 @@ class DashboardApp:
                                 "ist."), None
             return False, ("Dieser Drucker druckt (oder pausiert) noch - die Warteschlange kann "
                             "erst fortgesetzt werden, wenn der aktuelle Druck abgeschlossen ist."), None
-        entries = self.queue.list_entries(printer_id)
+        qk = self._qk(printer_id)  # v2.16.0: eigene oder globale Warteschlange
+        entries = self.queue.list_entries(qk)
         if not entries:
             return False, "Die Warteschlange dieses Druckers ist leer.", None
         next_entry = entries[0]
         job_id = next_entry["job_id"]
-        stored_path, filename = self.queue.get_job_file_path(printer_id, job_id)
+        stored_path, filename = self.queue.get_job_file_path(qk, job_id)
         if not stored_path:
-            self.queue.delete_entry(printer_id, job_id)
+            self.queue.delete_entry(qk, job_id)
             return False, "Datei zu diesem Warteschlangen-Eintrag fehlt - Eintrag wurde entfernt.", None
 
         try:
@@ -5879,7 +6123,7 @@ class DashboardApp:
         except Exception as e:
             return False, f"Datei konnte nicht aus der Warteschlange kopiert werden: {e}", None
 
-        queue_ref = {"printer_id": printer_id, "job_id": job_id}
+        queue_ref = {"printer_id": qk, "job_id": job_id}  # qk: Warteschluessel (Drucker-ID oder global)
         history_ref = next_entry.get("history_ref")
 
         if p.get("type") == "ultimaker":
@@ -5903,6 +6147,90 @@ class DashboardApp:
             "ams_trays": preview["ams_trays"],
             "total_filaments": preview.get("total_filaments", len(preview["filaments"])),
         }
+
+
+# ----------------------------------------------------------------------
+# v2.15.0: Log-Ringpuffer fuer die Anzeige unten in den Einstellungen
+# ----------------------------------------------------------------------
+# Alle print()-Ausgaben und stderr (inkl. Flask/werkzeug-Zugriffslog und
+# Tracebacks) werden zusaetzlich (nicht stattdessen) in einem Ringpuffer
+# mitgeschnitten; die Konsolenausgabe bleibt unveraendert. Muss VOR dem
+# Anlegen von DashboardApp() installiert werden, damit Startmeldungen
+# erscheinen. Der Puffer lebt nur im Speicher (kein Log-File).
+import collections
+
+
+_ACCESS_LOG_RE = re.compile(r'"(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH) \S+ HTTP/[\d.]+" \d{3}')
+
+
+class _LogBuffer:
+    def __init__(self, maxlen=2000):
+        self._lines = collections.deque(maxlen=maxlen)
+        self._lock = threading.Lock()
+        self._seq = 0
+
+    def add(self, text):
+        ts = datetime.now().strftime("%H:%M:%S")
+        with self._lock:
+            for ln in str(text).splitlines():
+                if ln.strip() == "":
+                    continue
+                # werkzeug-Zugriffszeilen ("... "GET /api/... HTTP/1.1" 200 -")
+                # kommen alle paar Sekunden vom Status-Poll und wuerden die
+                # wichtigen Zeilen binnen Minuten aus dem Puffer druecken.
+                if _ACCESS_LOG_RE.search(ln):
+                    continue
+                self._seq += 1
+                self._lines.append((self._seq, ts, ln))
+
+    def since(self, seq):
+        with self._lock:
+            return [{"n": n, "t": t, "text": x} for (n, t, x) in self._lines if n > seq], self._seq
+
+    def clear(self):
+        with self._lock:
+            self._lines.clear()
+
+
+LOG_BUFFER = _LogBuffer()
+
+
+class _TeeStream:
+    """Schreibt weiter in den Original-Stream (kann bei Fenster-EXE None
+    sein) und zusaetzlich zeilenweise in LOG_BUFFER."""
+    def __init__(self, orig):
+        self._orig = orig
+        self._part = ""
+
+    def write(self, data):
+        try:
+            if self._orig is not None:
+                self._orig.write(data)
+        except Exception:
+            pass
+        try:
+            self._part += data if isinstance(data, str) else data.decode("utf-8", "replace")
+            if "\n" in self._part:
+                done, self._part = self._part.rsplit("\n", 1)
+                LOG_BUFFER.add(done)
+        except Exception:
+            pass
+        return len(data)
+
+    def flush(self):
+        try:
+            if self._orig is not None:
+                self._orig.flush()
+        except Exception:
+            pass
+
+    def __getattr__(self, name):
+        return getattr(self._orig, name)
+
+
+if not isinstance(sys.stdout, _TeeStream):
+    sys.stdout = _TeeStream(sys.stdout)
+    sys.stderr = _TeeStream(sys.stderr)
 
 
 dash = DashboardApp()
@@ -6002,6 +6330,41 @@ def api_add_printer():
                                     serial=serial, bambu_family=bambu_family)
 
     return jsonify(printer), 201
+
+
+@app.route("/api/printers/<printer_id>", methods=["PUT"])
+def api_update_printer(printer_id):
+    """v2.16.0: bestehenden Drucker bearbeiten (Einstellungen)."""
+    data = request.get_json(force=True) or {}
+    ok, err, cfg = dash.update_printer(printer_id, data)
+    if not ok:
+        return jsonify({"error": err}), (404 if err == "Drucker nicht gefunden." else 400)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/printers/<printer_id>/config", methods=["GET"])
+def api_printer_config(printer_id):
+    """v2.16.0: Felder fuers Bearbeiten-Formular (ohne Geheimnisse)."""
+    d = dash.get_printer_edit_fields(printer_id)
+    if d is None:
+        return jsonify({"error": "Drucker nicht gefunden."}), 404
+    return jsonify(d)
+
+
+@app.route("/api/global_queue", methods=["GET"])
+def api_global_queue_get():
+    ok, reason = dash.global_queue_eligibility()
+    return jsonify({"enabled": dash.global_queue_active(), "eligible": ok, "reason": reason})
+
+
+@app.route("/api/global_queue", methods=["POST"])
+def api_global_queue_set():
+    data = request.get_json(force=True) or {}
+    ok, err = dash.set_global_queue(bool(data.get("enabled")))
+    if not ok:
+        return jsonify({"error": err}), 400
+    el, reason = dash.global_queue_eligibility()
+    return jsonify({"ok": True, "enabled": dash.global_queue_active(), "eligible": el, "reason": reason})
 
 
 @app.route("/api/printers/<printer_id>", methods=["DELETE"])
@@ -6346,11 +6709,13 @@ def api_print_prepare(printer_id):
     # AMS-Zuordnungsdialog geoeffnet, sondern die Datei landet in dessen
     # Warteschlange (siehe PrintQueueStore-Kommentar) - der Nutzer sendet
     # sie spaeter ueber "Druckraum leer" (POST .../queue/next).
-    if dash.is_printer_busy(printer_id):
+    # v2.14.0: zusaetzlich auch bei OFFLINE-Drucker (reason "offline").
+    reason = dash.queue_reason(printer_id)
+    if reason:
         ok, err, entry = dash.enqueue_upload(printer_id, tmp_path, filename)
         if not ok:
             return jsonify({"error": err}), 400
-        return jsonify({"ok": True, "mode": "queued", "queue_entry": entry})
+        return jsonify({"ok": True, "mode": "queued", "queue_entry": entry, "reason": reason})
 
     ok, err, job_id, preview = dash.prepare_print_job(printer_id, tmp_path, filename)
     if not ok:
@@ -6399,12 +6764,17 @@ def api_print_confirm(printer_id):
     # Frontend-Version im Browser-Cache, Reprint/FarmBot-Pfad ohne eigene
     # Checkbox), bleibt der bisherige Standard True erhalten.
     flow_cali = bool(data.get("flow_cali", True))
+    # v2.14.0: optionale Liste "used" der benutzten Filament-Positionen
+    # (siehe send_print()/_request_print()); fehlt sie -> None.
+    used = data.get("used")
+    if used is not None and not (isinstance(used, list) and all(isinstance(u, int) for u in used)):
+        return jsonify({"error": "used muss eine Liste ganzer Zahlen sein."}), 400
     if not job_id:
         return jsonify({"error": "job_id fehlt."}), 400
     if mapping is not None and not isinstance(mapping, list):
         return jsonify({"error": "mapping muss eine Liste sein."}), 400
 
-    ok, err = dash.start_confirm_print_job(job_id, mapping, timelapse, bed_leveling, flow_cali)
+    ok, err = dash.start_confirm_print_job(job_id, mapping, timelapse, bed_leveling, flow_cali, used)
     if not ok:
         return jsonify({"error": err}), 400
     return jsonify({"ok": True, "job_id": job_id})
@@ -6491,11 +6861,12 @@ def api_ultimaker_print(printer_id):
     f.save(tmp_path)
 
     # MK6 v1.2.0: siehe identischer Kommentar in api_print_prepare() oben.
-    if dash.is_printer_busy(printer_id):
+    reason = dash.queue_reason(printer_id)  # v2.14.0: busy ODER offline
+    if reason:
         ok, err, entry = dash.enqueue_upload(printer_id, tmp_path, filename)
         if not ok:
             return jsonify({"error": err}), 400
-        return jsonify({"ok": True, "mode": "queued", "queue_entry": entry})
+        return jsonify({"ok": True, "mode": "queued", "queue_entry": entry, "reason": reason})
 
     ok, err, job_id = dash.send_ultimaker_print_now(printer_id, tmp_path, filename)
     if not ok:
@@ -6834,6 +7205,301 @@ def api_farmbot_assign(farmbot_id):
     if not ok:
         return jsonify({"error": err}), 400
     return jsonify({"ok": True, "printer_id": printer_id, **result})
+
+
+# ----------------------------------------------------------------------
+# v2.14.0/v2.14.1: Selbst-Update aus dem GitHub-Repo (Update-Button in den
+# Einstellungen)
+# ----------------------------------------------------------------------
+# Quelle: oeffentliches Repo, Standard-Branch "main".
+#  - Quellcode-Betrieb: app.py (Pflicht) + ftps_upload_helper.py (optional)
+#    von raw.githubusercontent.com, compile()-Pruefung, .bak, os.replace.
+#  - EXE-/Binary-Betrieb (v2.14.1, PyInstaller): das Release-Asset
+#    "DruckerDashboard-v<ver>-windows.zip" bzw. "-macos-arm64.zip" (Namen
+#    laut .github/workflows/build-exe.yml, Tag "v<ver>") wird geladen;
+#    laufende EXE wird umbenannt (<name>.old - unter Windows ist Umbenennen
+#    einer laufenden EXE erlaubt, Ueberschreiben nicht), die neue EXE an
+#    ihre Stelle geschrieben, FtpsUploadHelper ebenso, ffmpeg bleibt
+#    unberuehrt. Danach Neustart; <name>.old wird beim naechsten Start
+#    entfernt. Existiert das Release-Asset noch nicht (GitHub Actions baut
+#    noch), meldet der Button "Release noch nicht verfuegbar".
+# Es wird ausschliesslich von diesem einen Repo geladen. Nicht an echter
+# Hardware/echtem Release getestet.
+UPDATE_REPO = "Scorch1262/BambuLab-MQTT-Dashboard-MK6"
+UPDATE_BRANCH = "main"
+UPDATE_RAW_BASE = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/"
+UPDATE_FILES = (("app.py", True), ("ftps_upload_helper.py", False))  # (Name, Pflicht)
+_update_lock = threading.Lock()
+_update_state = {"state": "idle", "message": "", "version": None}
+
+
+def _parse_semver(v):
+    try:
+        return tuple(int(x) for x in str(v).strip().lstrip("vV").split(".")[:3])
+    except Exception:
+        return None
+
+
+def _update_fetch(name, timeout=30):
+    req = urllib.request.Request(UPDATE_RAW_BASE + name,
+                                 headers={"User-Agent": "mk6-dashboard-updater", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def _update_remote_version(app_src: bytes):
+    m = re.search(rb'^APP_VERSION\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"', app_src, re.M)
+    return m.group(1).decode() if m else None
+
+
+def _release_asset_suffix():
+    """Release-Asset-Suffix der laufenden Plattform (siehe build-exe.yml)
+    oder None, wenn es fuer diese Plattform kein Asset gibt."""
+    if sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos-arm64"
+    return None
+
+
+def _release_asset_url(version):
+    suf = _release_asset_suffix()
+    if not suf:
+        return None
+    return (f"https://github.com/{UPDATE_REPO}/releases/download/v{version}/"
+            f"DruckerDashboard-v{version}-{suf}.zip")
+
+
+def _release_asset_exists(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mk6-dashboard-updater"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return 200 <= r.status < 300
+    except Exception:
+        return False
+
+
+def update_check():
+    """Liefert dict(current, latest, available, can_update, frozen, reason)."""
+    frozen = bool(getattr(sys, "frozen", False))
+    info = {"current": APP_VERSION, "latest": None, "available": False,
+            "can_update": True, "frozen": frozen, "reason": None}
+    src = _update_fetch("app.py")
+    latest = _update_remote_version(src)
+    info["latest"] = latest
+    a, b = _parse_semver(latest), _parse_semver(APP_VERSION)
+    info["available"] = bool(a and b and a > b)
+    if frozen and info["available"]:
+        url = _release_asset_url(latest)
+        if not url:
+            info["can_update"] = False
+            info["reason"] = "platform"
+        elif not _release_asset_exists(url):
+            info["can_update"] = False
+            info["reason"] = "release_pending"
+    return info
+
+
+def _update_apply_source(new_ver, downloaded):
+    base = base_dir()
+    for name, data in downloaded.items():
+        path = os.path.join(base, name)
+        if os.path.exists(path):
+            shutil.copy2(path, path + ".bak")
+        tmp = path + ".new"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+
+
+def _update_apply_frozen(new_ver):
+    """Laedt das Release-Zip und tauscht die laufende EXE/Binary aus."""
+    url = _release_asset_url(new_ver)
+    if not url:
+        raise RuntimeError("Fuer diese Plattform gibt es kein Release-Paket.")
+    if not _release_asset_exists(url):
+        raise RuntimeError("Das Release fuer diese Version ist noch nicht verfuegbar (GitHub Actions baut noch) - bitte spaeter erneut versuchen.")
+    exe_path = os.path.abspath(sys.executable)
+    base = os.path.dirname(exe_path)
+    is_win = sys.platform.startswith("win")
+    main_name = "DruckerDashboard.exe" if is_win else "DruckerDashboard"
+    helper_name = "FtpsUploadHelper.exe" if is_win else "FtpsUploadHelper"
+    tmpdir = tempfile.mkdtemp(prefix="mk6_update_")
+    try:
+        zpath = os.path.join(tmpdir, "pkg.zip")
+        req = urllib.request.Request(url, headers={"User-Agent": "mk6-dashboard-updater"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(zpath, "wb") as f:
+            shutil.copyfileobj(r, f, 1024 * 256)
+        with zipfile.ZipFile(zpath) as z:
+            if z.testzip() is not None:
+                raise RuntimeError("Heruntergeladenes Paket ist beschaedigt.")
+            names = {os.path.basename(n): n for n in z.namelist()}
+            if main_name not in names:
+                raise RuntimeError(f"{main_name} fehlt im Release-Paket.")
+            staged = {}
+            for nm in (main_name, helper_name):
+                if nm in names:
+                    out = os.path.join(tmpdir, "new_" + nm)
+                    with z.open(names[nm]) as src, open(out, "wb") as dst:
+                        shutil.copyfileobj(src, dst, 1024 * 256)
+                    staged[nm] = out
+        if is_win:
+            with open(staged[main_name], "rb") as f:
+                if f.read(2) != b"MZ":
+                    raise RuntimeError("Heruntergeladene EXE ist ungueltig.")
+        for nm, src_path in staged.items():
+            target = exe_path if nm == main_name else os.path.join(base, nm)
+            old = target + ".old"
+            if os.path.exists(old):
+                try:
+                    os.remove(old)
+                except OSError:
+                    pass
+            if os.path.exists(target):
+                os.replace(target, old)          # Umbenennen geht auch bei laufender EXE
+            try:
+                shutil.copy2(src_path, target)
+                if not is_win:
+                    os.chmod(target, 0o755)
+            except Exception:
+                if os.path.exists(old) and not os.path.exists(target):
+                    os.replace(old, target)      # Rollback
+                raise
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def update_apply():
+    """Laedt, validiert und ersetzt die Dateien. Gibt (ok, meldung, neue_version)."""
+    frozen = bool(getattr(sys, "frozen", False))
+    with _update_lock:
+        try:
+            src = _update_fetch("app.py")
+        except Exception as e:
+            return False, f"download: {e}", None
+        new_ver = _update_remote_version(src)
+        a, b = _parse_semver(new_ver), _parse_semver(APP_VERSION)
+        if not a:
+            return False, "no_version", None
+        if not (a > b):
+            return False, "up_to_date", new_ver
+        if frozen:
+            try:
+                _update_apply_frozen(new_ver)
+            except Exception as e:
+                return False, str(e), None
+            return True, "ok", new_ver
+        downloaded = {}
+        for name, required in UPDATE_FILES:
+            try:
+                data = src if name == "app.py" else _update_fetch(name)
+            except Exception as e:
+                if required:
+                    return False, f"download: {e}", None
+                continue
+            try:
+                compile(data, name, "exec")
+            except SyntaxError as e:
+                return False, f"syntax {name}: {e}", None
+            downloaded[name] = data
+        try:
+            _update_apply_source(new_ver, downloaded)
+        except Exception as e:
+            return False, f"write: {e}", None
+        return True, "ok", new_ver
+
+
+def _cleanup_old_binaries():
+    """Entfernt nach einem EXE-Update uebrig gebliebene <name>.old-Dateien."""
+    if not getattr(sys, "frozen", False):
+        return
+    try:
+        base = os.path.dirname(os.path.abspath(sys.executable))
+        for fn in os.listdir(base):
+            if fn.endswith(".old") and fn.startswith(("DruckerDashboard", "FtpsUploadHelper")):
+                try:
+                    os.remove(os.path.join(base, fn))
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
+
+def _restart_process():
+    """Startet den Prozess neu (nach kurzer Pause, damit die HTTP-Antwort
+    noch rausgeht). Quellcode: os.execv. EXE: PyInstaller-onefile-Programme
+    muessen mit PYINSTALLER_RESET_ENVIRONMENT=1 gestartet werden, sonst
+    nutzt der Kindprozess das temporaere Entpackverzeichnis des
+    beendeten Elternprozesses."""
+    time.sleep(1.5)
+    try:
+        if getattr(sys, "frozen", False):
+            env = dict(os.environ)
+            env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+            exe = os.path.abspath(sys.executable)
+            if sys.platform.startswith("win"):
+                # Neuer Prozess startet nach 3 s (Elternprozess ist dann
+                # beendet und hat seinen Port freigegeben).
+                subprocess.Popen(
+                    ["cmd", "/c", "timeout /t 3 /nobreak >nul & start \"\" \"" + exe + "\""],
+                    env=env, cwd=os.path.dirname(exe),
+                    creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED|NEW_GROUP
+                os._exit(0)
+            os.execve(exe, [exe] + sys.argv[1:], env)
+        else:
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+    except Exception as e:
+        print(f"Neustart nach Update fehlgeschlagen: {e} - bitte Dashboard manuell neu starten.")
+
+
+def _update_worker():
+    ok, msg, ver = update_apply()
+    if ok:
+        _update_state.update({"state": "restarting", "message": "", "version": ver})
+        _restart_process()
+    else:
+        _update_state.update({"state": "error", "message": msg, "version": ver})
+
+
+@app.route("/api/update/check", methods=["GET"])
+def api_update_check():
+    try:
+        return jsonify(update_check())
+    except Exception as e:
+        return jsonify({"error": f"GitHub nicht erreichbar: {e}"}), 502
+
+
+@app.route("/api/update/apply", methods=["POST"])
+def api_update_apply():
+    """Startet das Update im Hintergrund (EXE-Download kann dauern);
+    Fortschritt/Ergebnis per GET /api/update/status."""
+    if _update_state["state"] in ("running", "restarting"):
+        return jsonify({"ok": True, "state": _update_state["state"]})
+    _update_state.update({"state": "running", "message": "", "version": None})
+    threading.Thread(target=_update_worker, daemon=True).start()
+    return jsonify({"ok": True, "state": "running"})
+
+
+@app.route("/api/update/status", methods=["GET"])
+def api_update_status():
+    return jsonify(dict(_update_state))
+
+
+@app.route("/api/log", methods=["GET"])
+def api_log():
+    """v2.15.0: Log-Zeilen seit Laufnummer ?since=<n> (Standard 0)."""
+    try:
+        since = int(request.args.get("since", "0"))
+    except ValueError:
+        since = 0
+    lines, last = LOG_BUFFER.since(since)
+    return jsonify({"lines": lines, "last": last})
+
+
+@app.route("/api/log/clear", methods=["POST"])
+def api_log_clear():
+    LOG_BUFFER.clear()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/version", methods=["GET"])
@@ -7209,6 +7875,11 @@ INDEX_HTML = r"""
     font-weight:400; vertical-align:middle; margin-left:4px;
   }
 
+  .upd-btn.has-update{ border-color:var(--accent-2); color:var(--accent-2); font-weight:600; }
+  .upd-btn:disabled{ opacity:.6; cursor:wait; }
+
+  .log-box{ background:var(--bg,#0d1117); border:1px solid var(--border); border-radius:6px; padding:10px; max-height:320px; overflow:auto; font-family:var(--mono); font-size:11.5px; line-height:1.45; white-space:pre-wrap; word-break:break-all; margin:0; }
+
   .ams-modal{ width:480px; }
   .mqtt-modal{ width:560px; }
   .mqtt-extra-row{
@@ -7539,6 +8210,17 @@ INDEX_HTML = r"""
     <select id="languageSelect" onchange="changeLanguage(this.value)"></select>
   </div>
 
+  <!-- v2.14.1: Update (vorher Kopfzeile) - in den Einstellungen, auch fuer die EXE-Version -->
+  <div class="settings-section">
+    <h2 data-i18n="upd_section_title">Programm-Update</h2>
+    <div class="hint-text" data-i18n="upd_section_hint">
+      Prueft das GitHub-Repo auf eine neuere Version und installiert sie.
+      Das Dashboard startet dabei kurz neu (Quellcode- und EXE-Betrieb).
+    </div>
+    <button class="btn upd-btn" id="updateBtn" onclick="updateClick()" title="Update" data-i18n-title="upd_title">&#8635; <span data-i18n="upd_btn">Update</span></button>
+    <span class="hint-text" id="updateStatusText" style="margin-left:10px;"></span>
+  </div>
+
   <div class="settings-section">
     <h2 data-i18n="settings_printers_title">Drucker verwalten</h2>
     <div class="hint-text" data-i18n="settings_printers_hint">
@@ -7549,6 +8231,23 @@ INDEX_HTML = r"""
     <button class="btn" onclick="openAddModal()" data-i18n="btn_add_printer">+ Drucker hinzufuegen</button>
     <div id="printerManageList" style="margin-top:14px;"></div>
   </div>
+
+  <!-- v2.16.0: globale Warteschlange (nur wenn alle Drucker derselben Familie angehoeren) -->
+  <div class="settings-section">
+    <h2 data-i18n="gq_title">Globale Warteschlange</h2>
+    <div class="hint-text" data-i18n="gq_hint">
+      Alle Drucker teilen sich EINE Warteschlange: jeder Auftrag landet
+      dort, und der naechste freie Drucker kann ihn per "Druckraum leer"
+      uebernehmen. Nur moeglich, wenn alle Drucker derselben Familie
+      angehoeren (gleicher Typ, bei Bambu Lab dieselbe Druckerfamilie).
+    </div>
+    <label style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+      <input type="checkbox" id="globalQueueToggle" style="width:auto;" onchange="toggleGlobalQueue(this)">
+      <span data-i18n="gq_label">Globale Warteschlange aktivieren</span>
+    </label>
+    <div class="hint-text" id="globalQueueReason" style="margin-top:6px;"></div>
+  </div>
+
 
   <!-- v2.6.0: FarmBot - siehe DashboardApp-Abschnitt "FarmBot". Mehrere
        unabhaengige FarmBots moeglich, jeweils mit eigenem Namenszusatz,
@@ -7641,6 +8340,21 @@ INDEX_HTML = r"""
     </div>
   </div>
 
+  <!-- v2.15.0: Log unten in den Einstellungen (Ringpuffer, siehe LOG_BUFFER) -->
+  <div class="settings-section">
+    <h2 data-i18n="log_title">Log</h2>
+    <div class="hint-text" data-i18n="log_hint">
+      Konsolenausgabe des Dashboards (letzte Zeilen, aktualisiert sich
+      automatisch). Hilfreich zur Fehlersuche, z. B. beim Druckstart.
+    </div>
+    <div style="margin:8px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn" onclick="copyLog()" data-i18n="log_copy">Kopieren</button>
+      <button class="btn btn-ghost" onclick="clearLog()" data-i18n="log_clear">Leeren</button>
+      <label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="logAutoScroll" checked style="width:auto;"> <span data-i18n="log_autoscroll">Automatisch scrollen</span></label>
+    </div>
+    <pre id="logBox" class="log-box"></pre>
+  </div>
+
 </div>
 
 <!-- Modal: externe RTSP-Kamera anlegen/bearbeiten (Einstellungen-Modus) -->
@@ -7674,7 +8388,7 @@ INDEX_HTML = r"""
 <!-- Modal: Drucker hinzufuegen -->
 <div class="modal-backdrop" id="addModal">
   <div class="modal">
-    <h2 data-i18n="modal_add_printer_title">Neuen Drucker hinzufuegen</h2>
+    <h2 id="addModalTitle" data-i18n="modal_add_printer_title">Neuen Drucker hinzufuegen</h2>
     <div class="error-msg" id="addError"></div>
 
     <label data-i18n="label_printer_type">Druckertyp</label>
@@ -7768,7 +8482,7 @@ INDEX_HTML = r"""
 
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeAddModal()" data-i18n="btn_cancel">Abbrechen</button>
-      <button class="btn" onclick="submitAdd()" data-i18n="btn_add">Hinzufuegen</button>
+      <button class="btn" id="addSubmitBtn" onclick="submitAdd()" data-i18n="btn_add">Hinzufuegen</button>
     </div>
   </div>
 </div>
@@ -8095,6 +8809,39 @@ const I18N = {
 de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
+  upd_btn: "Update",
+  modal_edit_printer_title: "Drucker bearbeiten",
+  hint_keep_secret: "Leer lassen = unveraendert",
+  printer_saved: "Drucker gespeichert.",
+  gq_title: "Globale Warteschlange",
+  gq_hint: "Alle Drucker teilen sich EINE Warteschlange: jeder Auftrag landet dort, und der naechste freie Drucker kann ihn per \"Druckraum leer\" uebernehmen. Nur moeglich, wenn alle Drucker derselben Familie angehoeren (gleicher Typ, bei Bambu Lab dieselbe Druckerfamilie).",
+  gq_label: "Globale Warteschlange aktivieren",
+  gq_reason_too_few: "Nicht moeglich: es werden mindestens 2 Drucker benoetigt.",
+  gq_reason_mixed_type: "Nicht moeglich: die Drucker haben verschiedene Typen.",
+  gq_reason_unsupported_type: "Nicht moeglich: Drucker dieses Typs unterstuetzen keine Warteschlange.",
+  gq_reason_mixed_family: "Nicht moeglich: die Drucker gehoeren nicht alle derselben Familie an.",
+  gq_enabled_toast: "Globale Warteschlange aktiviert - bestehende Auftraege wurden zusammengefuehrt.",
+  gq_disabled_toast: "Globale Warteschlange deaktiviert - Auftraege liegen jetzt in der Warteschlange des ersten Druckers.",
+  log_title: "Log",
+  log_hint: "Konsolenausgabe des Dashboards (letzte Zeilen, aktualisiert sich automatisch). Hilfreich zur Fehlersuche, z. B. beim Druckstart.",
+  log_copy: "Kopieren",
+  log_clear: "Leeren",
+  log_autoscroll: "Automatisch scrollen",
+  log_copied: "Log kopiert.",
+  log_copy_select: "Log markiert - bitte mit Strg+C kopieren.",
+  upd_section_title: "Programm-Update",
+  upd_section_hint: "Prueft das GitHub-Repo auf eine neuere Version und installiert sie. Das Dashboard startet dabei kurz neu (Quellcode- und EXE-Betrieb).",
+  upd_available: "Neue Version {latest} verfuegbar (installiert: {cur}).",
+  upd_release_pending: "Version {v} ist verfuegbar, aber das EXE-Release ist noch nicht fertig gebaut (GitHub Actions) - bitte spaeter erneut versuchen.",
+  upd_platform: "Version {v} ist verfuegbar, fuer diese Plattform gibt es aber kein Release-Paket.",
+  upd_title: "Auf neue Version pruefen und aus GitHub installieren",
+  upd_check_failed: "Update-Pruefung fehlgeschlagen:",
+  upd_up_to_date: "Bereits aktuell (v{v}).",
+  upd_confirm: "Neue Version {latest} verfuegbar (installiert: {cur}). Jetzt aus GitHub installieren? Das Dashboard startet dabei kurz neu.",
+  upd_installing: "Update wird installiert ...",
+  upd_failed: "Update fehlgeschlagen:",
+  upd_restarting: "Update auf v{v} installiert - Dashboard startet neu ...",
+  upd_manual_restart: "Dashboard antwortet nicht - bitte manuell neu starten und Seite neu laden.",
   btn_back_to_operation: "Zur Bedienung",
   btn_save: "Speichern",
   settings_language_title: "Sprache",
@@ -8234,6 +8981,39 @@ de: {
 en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
+  upd_btn: "Update",
+  modal_edit_printer_title: "Edit printer",
+  hint_keep_secret: "Leave empty = unchanged",
+  printer_saved: "Printer saved.",
+  gq_title: "Global queue",
+  gq_hint: "All printers share ONE queue: every job goes there and the next free printer can take it via \"Bed clear\". Only possible if all printers belong to the same family (same type, for Bambu Lab the same printer family).",
+  gq_label: "Enable global queue",
+  gq_reason_too_few: "Not possible: at least 2 printers are required.",
+  gq_reason_mixed_type: "Not possible: the printers have different types.",
+  gq_reason_unsupported_type: "Not possible: printers of this type do not support a queue.",
+  gq_reason_mixed_family: "Not possible: the printers do not all belong to the same family.",
+  gq_enabled_toast: "Global queue enabled - existing jobs were merged.",
+  gq_disabled_toast: "Global queue disabled - jobs now sit in the queue of the first printer.",
+  log_title: "Log",
+  log_hint: "Dashboard console output (latest lines, refreshes automatically). Useful for troubleshooting, e.g. when starting a print.",
+  log_copy: "Copy",
+  log_clear: "Clear",
+  log_autoscroll: "Auto-scroll",
+  log_copied: "Log copied.",
+  log_copy_select: "Log selected - please copy with Ctrl+C.",
+  upd_section_title: "Program update",
+  upd_section_hint: "Checks the GitHub repo for a newer version and installs it. The dashboard restarts briefly (source and EXE builds).",
+  upd_available: "New version {latest} available (installed: {cur}).",
+  upd_release_pending: "Version {v} is available, but its EXE release is not built yet (GitHub Actions) - please try again later.",
+  upd_platform: "Version {v} is available, but there is no release package for this platform.",
+  upd_title: "Check for a new version and install it from GitHub",
+  upd_check_failed: "Update check failed:",
+  upd_up_to_date: "Already up to date (v{v}).",
+  upd_confirm: "New version {latest} available (installed: {cur}). Install it from GitHub now? The dashboard will restart briefly.",
+  upd_installing: "Installing update ...",
+  upd_failed: "Update failed:",
+  upd_restarting: "Updated to v{v} - dashboard is restarting ...",
+  upd_manual_restart: "Dashboard is not responding - please restart it manually and reload the page.",
   btn_back_to_operation: "Back to operation",
   btn_save: "Save",
   settings_language_title: "Language",
@@ -8373,6 +9153,39 @@ en: {
 fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
+  upd_btn: "Mise a jour",
+  modal_edit_printer_title: "Modifier l'imprimante",
+  hint_keep_secret: "Laisser vide = inchange",
+  printer_saved: "Imprimante enregistree.",
+  gq_title: "File d'attente globale",
+  gq_hint: "Toutes les imprimantes partagent UNE file d'attente : chaque travail y arrive et la prochaine imprimante libre peut le prendre. Possible uniquement si toutes les imprimantes sont de la meme famille (meme type, pour Bambu Lab la meme famille).",
+  gq_label: "Activer la file d'attente globale",
+  gq_reason_too_few: "Impossible : au moins 2 imprimantes necessaires.",
+  gq_reason_mixed_type: "Impossible : les imprimantes sont de types differents.",
+  gq_reason_unsupported_type: "Impossible : ce type d'imprimante ne gere pas de file d'attente.",
+  gq_reason_mixed_family: "Impossible : les imprimantes n'appartiennent pas toutes a la meme famille.",
+  gq_enabled_toast: "File d'attente globale activee - les travaux existants ont ete fusionnes.",
+  gq_disabled_toast: "File d'attente globale desactivee - les travaux sont dans la file de la premiere imprimante.",
+  log_title: "Journal",
+  log_hint: "Sortie console du tableau de bord (dernieres lignes, actualisation automatique). Utile pour le depannage, p. ex. au demarrage d'une impression.",
+  log_copy: "Copier",
+  log_clear: "Effacer",
+  log_autoscroll: "Defilement auto",
+  log_copied: "Journal copie.",
+  log_copy_select: "Journal selectionne - copiez avec Ctrl+C.",
+  upd_section_title: "Mise a jour du programme",
+  upd_section_hint: "Verifie sur GitHub une version plus recente et l'installe. Le tableau de bord redemarre brievement (code source et EXE).",
+  upd_available: "Nouvelle version {latest} disponible (installee: {cur}).",
+  upd_release_pending: "La version {v} existe, mais sa release EXE n'est pas encore construite (GitHub Actions) - reessayez plus tard.",
+  upd_platform: "La version {v} existe, mais aucun paquet n'est disponible pour cette plateforme.",
+  upd_title: "Verifier une nouvelle version et l'installer depuis GitHub",
+  upd_check_failed: "Echec de la verification:",
+  upd_up_to_date: "Deja a jour (v{v}).",
+  upd_confirm: "Nouvelle version {latest} disponible (installee: {cur}). L'installer depuis GitHub ? Le tableau de bord redemarrera brievement.",
+  upd_installing: "Installation de la mise a jour ...",
+  upd_failed: "Echec de la mise a jour:",
+  upd_restarting: "Mise a jour vers v{v} installee - redemarrage ...",
+  upd_manual_restart: "Pas de reponse - redemarrez manuellement et rechargez la page.",
   btn_back_to_operation: "Retour a l'exploitation",
   btn_save: "Enregistrer",
   settings_language_title: "Langue",
@@ -8512,6 +9325,39 @@ fr: {
 es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
+  upd_btn: "Actualizar",
+  modal_edit_printer_title: "Editar impresora",
+  hint_keep_secret: "Vacio = sin cambios",
+  printer_saved: "Impresora guardada.",
+  gq_title: "Cola global",
+  gq_hint: "Todas las impresoras comparten UNA cola: cada trabajo va alli y la siguiente impresora libre puede tomarlo. Solo es posible si todas las impresoras son de la misma familia (mismo tipo, en Bambu Lab la misma familia).",
+  gq_label: "Activar cola global",
+  gq_reason_too_few: "No es posible: se necesitan al menos 2 impresoras.",
+  gq_reason_mixed_type: "No es posible: las impresoras son de tipos distintos.",
+  gq_reason_unsupported_type: "No es posible: este tipo de impresora no admite cola.",
+  gq_reason_mixed_family: "No es posible: las impresoras no son todas de la misma familia.",
+  gq_enabled_toast: "Cola global activada - los trabajos existentes se fusionaron.",
+  gq_disabled_toast: "Cola global desactivada - los trabajos estan en la cola de la primera impresora.",
+  log_title: "Registro",
+  log_hint: "Salida de consola del panel (ultimas lineas, se actualiza automaticamente). Util para diagnosticar, p. ej. al iniciar una impresion.",
+  log_copy: "Copiar",
+  log_clear: "Borrar",
+  log_autoscroll: "Desplazamiento automatico",
+  log_copied: "Registro copiado.",
+  log_copy_select: "Registro seleccionado - copie con Ctrl+C.",
+  upd_section_title: "Actualizacion del programa",
+  upd_section_hint: "Busca en GitHub una version mas reciente y la instala. El panel se reinicia brevemente (codigo fuente y EXE).",
+  upd_available: "Nueva version {latest} disponible (instalada: {cur}).",
+  upd_release_pending: "La version {v} esta disponible, pero su release EXE aun no esta compilada (GitHub Actions) - intentelo mas tarde.",
+  upd_platform: "La version {v} esta disponible, pero no hay paquete para esta plataforma.",
+  upd_title: "Buscar nueva version e instalarla desde GitHub",
+  upd_check_failed: "Fallo la comprobacion:",
+  upd_up_to_date: "Ya esta actualizado (v{v}).",
+  upd_confirm: "Nueva version {latest} disponible (instalada: {cur}). ¿Instalarla desde GitHub? El panel se reiniciara brevemente.",
+  upd_installing: "Instalando actualizacion ...",
+  upd_failed: "Fallo la actualizacion:",
+  upd_restarting: "Actualizado a v{v} - reiniciando ...",
+  upd_manual_restart: "Sin respuesta - reinicie manualmente y recargue la pagina.",
   btn_back_to_operation: "Volver a la operacion",
   btn_save: "Guardar",
   settings_language_title: "Idioma",
@@ -8651,6 +9497,39 @@ es: {
 zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
+  upd_btn: "更新",
+  modal_edit_printer_title: "编辑打印机",
+  hint_keep_secret: "留空 = 不更改",
+  printer_saved: "打印机已保存。",
+  gq_title: "全局队列",
+  gq_hint: "所有打印机共用一个队列:每个任务都进入该队列,下一台空闲的打印机可以接手。仅当所有打印机属于同一系列时可用(类型相同,Bambu Lab 需为同一打印机系列)。",
+  gq_label: "启用全局队列",
+  gq_reason_too_few: "不可用:至少需要 2 台打印机。",
+  gq_reason_mixed_type: "不可用:打印机类型不同。",
+  gq_reason_unsupported_type: "不可用:此类型的打印机不支持队列。",
+  gq_reason_mixed_family: "不可用:打印机并非全部属于同一系列。",
+  gq_enabled_toast: "全局队列已启用,现有任务已合并。",
+  gq_disabled_toast: "全局队列已停用,任务现位于第一台打印机的队列中。",
+  log_title: "日志",
+  log_hint: "仪表盘的控制台输出(最新行,自动刷新)。便于排查问题,例如开始打印时。",
+  log_copy: "复制",
+  log_clear: "清除",
+  log_autoscroll: "自动滚动",
+  log_copied: "日志已复制。",
+  log_copy_select: "日志已选中,请按 Ctrl+C 复制。",
+  upd_section_title: "程序更新",
+  upd_section_hint: "检查 GitHub 仓库中的新版本并安装。仪表盘将短暂重启(源码和 EXE 版本均适用)。",
+  upd_available: "有新版本 {latest}(当前:{cur})。",
+  upd_release_pending: "版本 {v} 已发布,但其 EXE 尚未构建完成(GitHub Actions),请稍后再试。",
+  upd_platform: "版本 {v} 已发布,但没有适用于此平台的发布包。",
+  upd_title: "检查新版本并从 GitHub 安装",
+  upd_check_failed: "检查更新失败:",
+  upd_up_to_date: "已是最新版本 (v{v})。",
+  upd_confirm: "发现新版本 {latest}(当前:{cur})。现在从 GitHub 安装吗?仪表盘将短暂重启。",
+  upd_installing: "正在安装更新 ...",
+  upd_failed: "更新失败:",
+  upd_restarting: "已更新到 v{v},仪表盘正在重启 ...",
+  upd_manual_restart: "仪表盘无响应,请手动重启并刷新页面。",
   btn_back_to_operation: "返回操作",
   btn_save: "保存",
   settings_language_title: "语言",
@@ -8790,6 +9669,39 @@ zh: {
 ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
+  upd_btn: "更新",
+  modal_edit_printer_title: "プリンターを編集",
+  hint_keep_secret: "空欄 = 変更なし",
+  printer_saved: "プリンターを保存しました。",
+  gq_title: "グローバルキュー",
+  gq_hint: "すべてのプリンターが1つのキューを共有します。次に空いたプリンターがジョブを引き継げます。すべてのプリンターが同じファミリーの場合のみ利用できます(同じ種類、Bambu Lab は同じシリーズ)。",
+  gq_label: "グローバルキューを有効にする",
+  gq_reason_too_few: "利用不可: プリンターが2台以上必要です。",
+  gq_reason_mixed_type: "利用不可: プリンターの種類が異なります。",
+  gq_reason_unsupported_type: "利用不可: この種類のプリンターはキューに対応していません。",
+  gq_reason_mixed_family: "利用不可: すべてが同じファミリーではありません。",
+  gq_enabled_toast: "グローバルキューを有効にしました。既存のジョブを統合しました。",
+  gq_disabled_toast: "グローバルキューを無効にしました。ジョブは最初のプリンターのキューにあります。",
+  log_title: "ログ",
+  log_hint: "ダッシュボードのコンソール出力(最新の行、自動更新)。印刷開始時などのトラブルシューティングに役立ちます。",
+  log_copy: "コピー",
+  log_clear: "クリア",
+  log_autoscroll: "自動スクロール",
+  log_copied: "ログをコピーしました。",
+  log_copy_select: "ログを選択しました。Ctrl+C でコピーしてください。",
+  upd_section_title: "プログラムの更新",
+  upd_section_hint: "GitHub リポジトリの新バージョンを確認してインストールします。ダッシュボードは短時間再起動します(ソース版・EXE 版とも)。",
+  upd_available: "新バージョン {latest} があります(現在: {cur})。",
+  upd_release_pending: "バージョン {v} がありますが、EXE リリースはまだビルド中です(GitHub Actions)。後でもう一度お試しください。",
+  upd_platform: "バージョン {v} がありますが、このプラットフォーム用のパッケージはありません。",
+  upd_title: "新バージョンを確認し GitHub からインストール",
+  upd_check_failed: "更新の確認に失敗:",
+  upd_up_to_date: "最新です (v{v})。",
+  upd_confirm: "新バージョン {latest} があります(現在: {cur})。GitHub からインストールしますか?ダッシュボードは短時間再起動します。",
+  upd_installing: "更新をインストール中 ...",
+  upd_failed: "更新に失敗:",
+  upd_restarting: "v{v} に更新しました。再起動中 ...",
+  upd_manual_restart: "応答がありません。手動で再起動してページを再読み込みしてください。",
   btn_back_to_operation: "操作画面に戻る",
   btn_save: "保存",
   settings_language_title: "言語",
@@ -8929,6 +9841,39 @@ ja: {
 tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
+  upd_btn: "Guncelle",
+  modal_edit_printer_title: "Yazicayi duzenle",
+  hint_keep_secret: "Bos birak = degismez",
+  printer_saved: "Yazici kaydedildi.",
+  gq_title: "Genel kuyruk",
+  gq_hint: "Tum yazicilar TEK bir kuyruk paylasir: her is oraya gider ve siradaki bos yazici onu alabilir. Yalnizca tum yazicilar ayni aileye aitse mumkundur (ayni tur, Bambu Lab icin ayni yazici ailesi).",
+  gq_label: "Genel kuyrugu etkinlestir",
+  gq_reason_too_few: "Mumkun degil: en az 2 yazici gerekir.",
+  gq_reason_mixed_type: "Mumkun degil: yazicilar farkli turlerde.",
+  gq_reason_unsupported_type: "Mumkun degil: bu tur yazicilar kuyrugu desteklemiyor.",
+  gq_reason_mixed_family: "Mumkun degil: yazicilarin tumu ayni aileye ait degil.",
+  gq_enabled_toast: "Genel kuyruk etkinlestirildi - mevcut isler birlestirildi.",
+  gq_disabled_toast: "Genel kuyruk devre disi - isler ilk yazicinin kuyrugunda.",
+  log_title: "Gunluk",
+  log_hint: "Panelin konsol ciktisi (son satirlar, otomatik yenilenir). Sorun gidermede, ornegin baski baslatirken yararlidir.",
+  log_copy: "Kopyala",
+  log_clear: "Temizle",
+  log_autoscroll: "Otomatik kaydir",
+  log_copied: "Gunluk kopyalandi.",
+  log_copy_select: "Gunluk secildi - Ctrl+C ile kopyalayin.",
+  upd_section_title: "Program guncellemesi",
+  upd_section_hint: "GitHub deposunda daha yeni surumu kontrol eder ve kurar. Panel kisaca yeniden baslar (kaynak kod ve EXE).",
+  upd_available: "Yeni surum {latest} mevcut (kurulu: {cur}).",
+  upd_release_pending: "{v} surumu mevcut ancak EXE surumu henuz derlenmedi (GitHub Actions) - lutfen sonra tekrar deneyin.",
+  upd_platform: "{v} surumu mevcut ancak bu platform icin paket yok.",
+  upd_title: "Yeni surumu kontrol et ve GitHub'dan kur",
+  upd_check_failed: "Guncelleme kontrolu basarisiz:",
+  upd_up_to_date: "Zaten guncel (v{v}).",
+  upd_confirm: "Yeni surum {latest} mevcut (kurulu: {cur}). GitHub'dan simdi kurulsun mu? Panel kisaca yeniden baslayacak.",
+  upd_installing: "Guncelleme kuruluyor ...",
+  upd_failed: "Guncelleme basarisiz:",
+  upd_restarting: "v{v} surumune guncellendi - yeniden baslatiliyor ...",
+  upd_manual_restart: "Panel yanit vermiyor - lutfen elle yeniden baslatip sayfayi yenileyin.",
   btn_back_to_operation: "Calismaya geri don",
   btn_save: "Kaydet",
   settings_language_title: "Dil",
@@ -9258,7 +10203,46 @@ function toggleTypeFields(){
     (type === 'formlabs' || type === 'formlabs_wash' || type === 'formlabs_cure') ? 'block' : 'none';
 }
 
+let editPrinterId = null;   // v2.16.0: gesetzt = Modal bearbeitet einen bestehenden Drucker
+function setAddModalMode(editing){
+  document.getElementById('addModalTitle').textContent = t(editing ? 'modal_edit_printer_title' : 'modal_add_printer_title');
+  document.getElementById('addSubmitBtn').textContent = t(editing ? 'btn_save' : 'btn_add');
+  document.getElementById('f_type').disabled = !!editing;   // Typ ist nach dem Anlegen nicht aenderbar
+  const keep = editing ? t('hint_keep_secret') : '';
+  ['f_code','f_apikey','f_creality_apikey'].forEach(id => { document.getElementById(id).placeholder = keep; });
+}
+async function openEditModal(id){
+  let d;
+  try{
+    const res = await fetch('/api/printers/' + id + '/config');
+    d = await res.json();
+    if(!res.ok){ showToast(d.error || t('upd_check_failed'), 'err'); return; }
+  } catch(e){ showToast(String(e), 'err'); return; }
+  openAddModal();
+  editPrinterId = id;
+  setAddModalMode(true);
+  document.getElementById('f_type').value = d.type;
+  toggleTypeFields();
+  document.getElementById('f_name').value = d.name || '';
+  document.getElementById('f_ip').value = d.ip || '';
+  if(d.type === 'bambu'){
+    document.getElementById('f_serial').value = d.serial || '';
+    document.getElementById('f_bambu_family').value = d.bambu_family || 'x1';
+  } else if(d.type === 'octoprint'){
+    document.getElementById('f_port').value = d.port || '';
+    document.getElementById('f_https').checked = !!d.https;
+    document.getElementById('f_webcam').value = d.webcam_url || '';
+  } else if(CREALITY_TYPES.includes(d.type)){
+    document.getElementById('f_creality_port').value = d.port || '';
+    document.getElementById('f_creality_webcam').value = d.webcam_url || '';
+  } else if(d.type === 'ultimaker'){
+    document.getElementById('f_ultimaker_port').value = d.port || '';
+    document.getElementById('f_ultimaker_webcam').value = d.webcam_url || '';
+  }
+}
 function openAddModal(){
+  editPrinterId = null;
+  setAddModalMode(false);
   document.getElementById('addError').style.display='none';
   ['f_name','f_ip','f_code','f_serial','f_apikey','f_port','f_webcam',
    'f_creality_apikey','f_creality_port','f_creality_webcam',
@@ -9296,8 +10280,8 @@ async function submitAdd(){
     body.webcam_url = document.getElementById('f_ultimaker_webcam').value.trim();
   }
 
-  const res = await fetch('/api/printers', {
-    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  const res = await fetch(editPrinterId ? '/api/printers/' + editPrinterId : '/api/printers', {
+    method: editPrinterId ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
   });
   const data = await res.json();
   if(!res.ok){
@@ -9306,6 +10290,7 @@ async function submitAdd(){
     err.style.display='block';
     return;
   }
+  if(editPrinterId) showToast(t('printer_saved'), 'ok');
   closeAddModal();
   // v2.3.0: die "+ Drucker hinzufuegen"-Schaltflaeche ist jetzt nur noch
   // im Einstellungen-Modus erreichbar - dort muss die Verwaltungsliste
@@ -9796,7 +10781,7 @@ async function reprintHistoryEntry(printerId, jobId){
     // Warteschlange gelegt, statt sofort erneut gesendet zu werden.
     if(data.mode === 'queued'){
       closeHistoryModal();
-      showToast('Drucker ist beschaeftigt - Auftrag wurde in die Warteschlange gelegt.', 'ok');
+      showToast(queuedToastText(data, 'Auftrag'), 'ok');
       return;
     }
     if(data.mode === 'ultimaker'){
@@ -10852,7 +11837,7 @@ async function dzDrop(ev, printerId){
     // MK6 v1.2.0: Drucker war beschaeftigt - Datei wurde automatisch in
     // die Warteschlange gelegt, statt den AMS-Dialog zu oeffnen.
     if(data.mode === 'queued'){
-      showToast('Drucker ist beschaeftigt - Datei wurde in die Warteschlange gelegt.', 'ok');
+      showToast(queuedToastText(data, 'Datei'), 'ok');
       return;
     }
     openAmsModal(printerId, data);
@@ -10902,6 +11887,14 @@ function colorNameFor(hex){
     if(dist < bestDist){ bestDist = dist; best = name; }
   }
   return best;
+}
+
+// v2.14.0: Hinweistext, wenn ein Auftrag automatisch in die Warteschlange
+// gelegt wurde - je nach Grund ("offline" = Drucker nicht erreichbar,
+// sonst beschaeftigt).
+function queuedToastText(data, what){
+  const why = (data && data.reason === 'offline') ? 'Drucker ist offline' : 'Drucker ist beschaeftigt';
+  return why + ' - ' + what + ' wurde in die Warteschlange gelegt.';
 }
 
 function openAmsModal(printerId, data){
@@ -11085,6 +12078,7 @@ async function confirmAmsModal(){
   // Position (data-true-index, aus dem Backend uebernommen) einsortiert
   // - nicht an der Position in der Anzeige-Reihenfolge.
   const mapping = new Array(amsModalTotalFilaments || rows.length).fill(-1);
+  const usedIdx = [];  // v2.14.0: benutzte Positionen, siehe api_print_confirm()
   rows.forEach(row => {
     const i = row.dataset.filamentIndex;
     const trueIndex = parseInt(row.dataset.trueIndex, 10);
@@ -11093,6 +12087,7 @@ async function confirmAmsModal(){
     const value = (chosen === 'suggested') ? suggested : parseInt(document.getElementById('ams-other-' + i).value, 10);
     if(!Number.isNaN(trueIndex) && trueIndex >= 0 && trueIndex < mapping.length){
       mapping[trueIndex] = value;
+      usedIdx.push(trueIndex);
     }
   });
 
@@ -11115,7 +12110,7 @@ async function confirmAmsModal(){
   try{
     const res = await fetch('/api/printers/' + printerId + '/print/confirm', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({job_id: jobId, mapping: mapping, timelapse: timelapse, bed_leveling: bedLeveling, flow_cali: flowCali})
+      body: JSON.stringify({job_id: jobId, mapping: mapping, timelapse: timelapse, bed_leveling: bedLeveling, flow_cali: flowCali, used: usedIdx})
     });
     const data = await res.json();
     if(!res.ok){
@@ -11431,7 +12426,7 @@ async function dzDropUltimaker(ev, printerId){
     // MK6 v1.2.0: Drucker war beschaeftigt - Datei wurde automatisch in
     // die Warteschlange gelegt, statt sofort gedruckt zu werden.
     if(data.mode === 'queued'){
-      showToast('Drucker ist beschaeftigt - Datei wurde in die Warteschlange gelegt.', 'ok');
+      showToast(queuedToastText(data, 'Datei'), 'ok');
       zone.classList.remove('uploading');
       return;
     }
@@ -11528,6 +12523,131 @@ async function loadVersion(){
   } catch(e){ /* Version ist rein informativ - Fehler hier ignorieren */ }
 }
 
+// v2.14.0: Update-Button. Beim Laden wird still geprueft (Button hebt sich
+// hervor, wenn eine neuere Version im GitHub-Repo liegt); Klick = pruefen,
+// bei neuer Version nach Rueckfrage installieren, danach warten bis das
+// Dashboard neu gestartet ist und Seite neu laden.
+let updateInfo = null;
+function updReasonText(info){
+  if(info.reason === 'release_pending') return t('upd_release_pending', {v: info.latest});
+  if(info.reason === 'platform') return t('upd_platform', {v: info.latest});
+  return '';
+}
+async function checkUpdateSilent(){
+  try{
+    const res = await fetch('/api/update/check');
+    if(!res.ok) return;
+    updateInfo = await res.json();
+    const btn = document.getElementById('updateBtn');
+    if(btn) btn.classList.toggle('has-update', !!(updateInfo.available && updateInfo.can_update));
+    const st = document.getElementById('updateStatusText');
+    if(st) st.textContent = updateInfo.available ? t('upd_available', {latest: updateInfo.latest, cur: updateInfo.current}) : '';
+  } catch(e){ /* offline/GitHub nicht erreichbar - ignorieren */ }
+}
+async function updateClick(){
+  const btn = document.getElementById('updateBtn');
+  btn.disabled = true;
+  try{
+    const res = await fetch('/api/update/check');
+    const info = await res.json();
+    if(!res.ok){ showToast(t('upd_check_failed') + ' ' + (info.error || ''), 'err'); return; }
+    updateInfo = info;
+    if(!info.available){ showToast(t('upd_up_to_date', {v: info.current}), 'ok'); return; }
+    if(!info.can_update){ showToast(updReasonText(info), 'err'); return; }
+    if(!confirm(t('upd_confirm', {cur: info.current, latest: info.latest}))) return;
+    showToast(t('upd_installing'), 'ok');
+    const r2 = await fetch('/api/update/apply', {method:'POST'});
+    if(!r2.ok){ showToast(t('upd_failed'), 'err'); return; }
+    // Status pollen (EXE-Download kann dauern), danach auf Neustart warten
+    let tries = 0, newVer = info.latest, restarting = false;
+    const wait = async () => {
+      tries++;
+      try{
+        if(!restarting){
+          const s = await fetch('/api/update/status', {cache:'no-store'});
+          if(s.ok){
+            const j = await s.json();
+            if(j.state === 'error'){ showToast(t('upd_failed') + ' ' + (j.message || ''), 'err'); return; }
+            if(j.state === 'restarting'){ restarting = true; if(j.version) newVer = j.version; showToast(t('upd_restarting', {v: newVer}), 'ok'); }
+          }
+        } else {
+          const v = await fetch('/api/version', {cache:'no-store'});
+          if(v.ok){ const j = await v.json(); if(j.version === newVer){ location.reload(); return; } }
+        }
+      } catch(e){ restarting = true; /* Server gerade weg = Neustart laeuft */ }
+      if(tries < 400) setTimeout(wait, restarting ? 1500 : 2000);
+      else showToast(t('upd_manual_restart'), 'err');
+    };
+    setTimeout(wait, 2000);
+  } catch(e){
+    showToast(t('upd_check_failed') + ' ' + e, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// v2.15.0: Log-Anzeige (Einstellungen). Pollt /api/log nur, solange der
+// Einstellungen-Modus offen ist.
+let logLast = 0, logTimer = null;
+async function pollLog(){
+  try{
+    const res = await fetch('/api/log?since=' + logLast, {cache:'no-store'});
+    if(!res.ok) return;
+    const d = await res.json();
+    const box = document.getElementById('logBox');
+    if(d.last < logLast){ box.textContent = ''; }   // Server neu gestartet/geleert
+    if(d.lines.length){
+      box.textContent += (box.textContent ? '\n' : '') + d.lines.map(l => l.t + '  ' + l.text).join('\n');
+      const all = box.textContent.split('\n');
+      if(all.length > 1500) box.textContent = all.slice(-1500).join('\n');
+      const as = document.getElementById('logAutoScroll');
+      if(as && as.checked) box.scrollTop = box.scrollHeight;
+    }
+    logLast = d.last;
+  } catch(e){}
+}
+function startLogPolling(){ if(logTimer) return; pollLog(); logTimer = setInterval(pollLog, 2000); }
+function stopLogPolling(){ if(logTimer){ clearInterval(logTimer); logTimer = null; } }
+async function clearLog(){
+  try{ await fetch('/api/log/clear', {method:'POST'}); } catch(e){}
+  document.getElementById('logBox').textContent = '';
+  logLast = 0;
+}
+async function copyLog(){
+  const txt = document.getElementById('logBox').textContent;
+  try{ await navigator.clipboard.writeText(txt); showToast(t('log_copied'), 'ok'); }
+  catch(e){
+    const r = document.createRange(); r.selectNodeContents(document.getElementById('logBox'));
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    showToast(t('log_copy_select'), 'ok');
+  }
+}
+
+// v2.16.0: globale Warteschlange (Einstellungen)
+async function refreshGlobalQueueSection(){
+  const cb = document.getElementById('globalQueueToggle');
+  const why = document.getElementById('globalQueueReason');
+  if(!cb) return;
+  try{
+    const d = await fetch('/api/global_queue', {cache:'no-store'}).then(r => r.json());
+    cb.checked = !!d.enabled;
+    cb.disabled = !d.eligible;                       // ausgegraut, wenn nicht moeglich
+    cb.parentElement.style.opacity = d.eligible ? '1' : '0.5';
+    why.textContent = d.eligible ? '' : t('gq_reason_' + d.reason);
+  } catch(e){}
+}
+async function toggleGlobalQueue(cb){
+  try{
+    const res = await fetch('/api/global_queue', {method:'POST', headers:{'Content-Type':'application/json'},
+                                                   body: JSON.stringify({enabled: cb.checked})});
+    const d = await res.json();
+    if(!res.ok){ showToast(d.error || t('upd_failed'), 'err'); }
+    else showToast(t(d.enabled ? 'gq_enabled_toast' : 'gq_disabled_toast'), 'ok');
+  } catch(e){ showToast(String(e), 'err'); }
+  refreshGlobalQueueSection();
+  refresh();
+}
+
 // MK6: Kartenlayout 1/2/3/4-spaltig (4 seit v2.4.0), Auswahl wird lokal im
 // Browser gemerkt (localStorage) - reine Anzeige-Praeferenz, kein Server-/
 // config.json-Zustand, da jeder Nutzer/Browser sein eigenes Layout haben kann.
@@ -11566,6 +12686,8 @@ function openExternalCam(camId){
 let settingsMode = false;
 
 function enterSettingsMode(){
+  checkUpdateSilent();
+  startLogPolling();
   settingsMode = true;
   document.getElementById('operatorControls').style.display = 'none';
   document.getElementById('settingsModeControls').style.display = 'flex';
@@ -11578,6 +12700,7 @@ function enterSettingsMode(){
   refreshSettingsPanel();
 }
 function exitSettingsMode(){
+  stopLogPolling();
   settingsMode = false;
   document.getElementById('operatorControls').style.display = 'flex';
   document.getElementById('settingsModeControls').style.display = 'none';
@@ -11603,6 +12726,7 @@ async function refreshSettingsPanel(){
   lastPrinterList = printers;
   lastGroupList = groups;
   refreshPrinterManageList(printers, groups);
+  refreshGlobalQueueSection();
   refreshGroupsManageList(groups);
   refreshCamerasManageList(cams, groups);
   // v2.6.0: FarmBot-Verwaltung - eigener Abruf, unabhaengig von den
@@ -11651,6 +12775,7 @@ function refreshPrinterManageList(printers, groups){
           <option value="">Kein Raum</option>
           ${groupOptions(p.group_id)}
         </select>
+        <button class="btn-mini" title="${t('btn_edit')}" onclick="openEditModal('${p.id}')">${t('btn_edit')}</button>
         <button class="btn-mini btn-delete" title="${t('btn_remove')}" onclick="deletePrinter('${p.id}')">&times;</button>
       </div>
     </div>`).join('');
@@ -12456,6 +13581,7 @@ async function initLanguageAndStart(){
   populateLanguageSelect();
   setLayoutCols(getLayoutCols());
   loadVersion();
+  checkUpdateSilent();
   if(settings && settings.first_run){
     showFirstRunLanguagePicker();
   }
@@ -12470,6 +13596,7 @@ initLanguageAndStart();
 
 
 if __name__ == "__main__":
+    _cleanup_old_binaries()
     host = dash.cfg["server"].get("host", "0.0.0.0")
     port = int(dash.cfg["server"].get("port", 8000))
     print(f"Dashboard laeuft auf http://{host}:{port}  (im lokalen Netz erreichbar ueber die IP dieses PCs)")

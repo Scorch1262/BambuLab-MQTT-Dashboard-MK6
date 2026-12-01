@@ -1,7 +1,5 @@
 # Drucker Dashboard (MK6)
 
-![Bild](Bilder.png)
-
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account.
 
@@ -18,9 +16,13 @@ letzte 30 Druckauftraege, ueber `config.json` einstellbar - siehe
 Abschnitt 3) sowie Bambu Lab/Ultimaker zusaetzlich eine
 **Warteschlange** fuer beschaeftigte Drucker.
 
+![Dashboard-Screenshot (v2.15.0, generiert mit Demo-Daten)](Bilder.png)
+
+*Screenshot: Dashboard (v2.15.0) mit erfundenen Demo-Daten - Bambu Lab (X1, H2, A1) und Ultimaker. Alle Namen/Werte sind Beispiele.*
+
 > Fuer Architektur, Codestellen und die vollstaendige
 > Entwicklungshistorie siehe `UEBERGABE.md`. Diese README beschreibt nur
-> den aktuellen Stand (v2.13.2).
+> den aktuellen Stand (v2.16.0).
 
 ---
 
@@ -737,6 +739,87 @@ wird der Platz eng, kuerzt sich zuerst die Beschriftung (z. B. "Temp.
 AMS 1" -> "Temp. A…") und die kleine Verlaufsgrafik wird kompakter
 dargestellt - der eigentliche Messwert bleibt dabei immer vollstaendig
 und unverkuerzt lesbar. Kein Scrollbalken, kein Zeilenumbruch mehr.
+
+---
+
+## 17. Update-Button, Offline-Warteschlange, Externe Spule (seit v2.14.0)
+
+**Update-Button (Einstellungen -> "Programm-Update", seit v2.14.1 dort;
+vorher Kopfzeile).** Prueft das GitHub-Repo
+(`Scorch1262/BambuLab-MQTT-Dashboard-MK6`, Branch `main`) auf eine neuere
+Version, hebt sich bei einem Fund farblich hervor und installiert nach
+Rueckfrage. Danach startet das Dashboard neu und die Seite laedt neu;
+`config.json` bleibt unberuehrt. Internetzugang zu GitHub noetig.
+- *Quellcode-Betrieb:* `app.py` (+ `ftps_upload_helper.py`) werden geladen,
+  auf Syntax geprueft, die alte Datei als `.bak` gesichert, atomar ersetzt.
+- *Windows-EXE (und macOS-Binary):* das Release-Paket
+  `DruckerDashboard-v<Version>-windows.zip` (bzw. `-macos-arm64.zip`) wird
+  geladen; die laufende EXE wird zu `DruckerDashboard.exe.old` umbenannt,
+  die neue EXE (und `FtpsUploadHelper`) an ihre Stelle gelegt, `ffmpeg`
+  bleibt unberuehrt; die `.old`-Dateien werden beim naechsten Start
+  geloescht. Ist das Release noch nicht gebaut (GitHub Actions laeuft
+  noch), meldet der Button das - einfach spaeter erneut versuchen. Der
+  Download ist gross (enthaelt ffmpeg) und kann etwas dauern.
+
+**Offline-Drucker -> Warteschlange.** Weist man per Drag & Drop (oder aus
+dem Verlauf) einen Druck einem Drucker zu, der gerade nicht verbunden
+ist, landet der Auftrag automatisch in dessen Warteschlange (Hinweis-Toast
+nennt den Grund) statt mit einer Fehlermeldung abzubrechen.
+
+**Externe Spule (nicht AMS).** Behoben: Druck mit externer Spule schlug
+mit einer Fehlermeldung zum AMS-Material-Array fehl (zuerst bei H2, in
+v2.14.1 auch bei **X1/A1/P1**, gemeldet mit PPA-CF auf einem X1). Ursache: bei H2-
+Geraeten wurde fuer extern genutzte Positionen ein falscher
+`ams_mapping2`-Eintrag gesendet. Jetzt: benutzte externe Position =
+`ams_id 255 / slot_id 0`, ungenutzte = `255/255`, `ams_mapping` bleibt
+`-1`, `use_ams` aus. Quelle: Bambu-Studio-Payloads laut synman/bambu-
+printer-manager (Issues #55/#62). Bei X1/A1/P1 wird `ams_mapping2` nur gesendet, wenn ein benutztes
+Filament extern liegt (reine AMS-Drucke unveraendert). **Hinweis:** nicht
+an echter Hardware getestet; der linke externe Halter bei Zwei-Duesen-Geraeten (vermutlich
+`ams_id 254`) ist nicht verifiziert.
+
+---
+
+## 18. Log in den Einstellungen und generiertes README-Bild (seit v2.15.0)
+
+**Log.** Ganz unten in den Einstellungen zeigt der Abschnitt "Log" die
+Konsolenausgabe des Dashboards (z. B. "Druckstart angefordert ...",
+Fehler/Tracebacks) und aktualisiert sich alle 2 s, solange der
+Einstellungen-Modus offen ist. Knoepfe: *Kopieren* (fuer Fehlermeldungen
+an den Entwickler), *Leeren*, *Automatisch scrollen*. Der Puffer haelt die
+letzten 2000 Zeilen nur im Arbeitsspeicher (kein Log-File, nach Neustart
+leer); HTTP-Zugriffszeilen des Status-Polls werden ausgefiltert. Die
+normale Konsolenausgabe bleibt unveraendert.
+
+**README-Bild.** `Bilder.png` wurde neu erzeugt (Headless-Browser, Demo-
+Drucker mit erfundenen Namen/Werten, keine echten Daten).
+
+---
+
+## 19. Drucker bearbeiten und globale Warteschlange (seit v2.16.0)
+
+**Drucker bearbeiten.** In den Einstellungen hat jeder Drucker in der Liste
+"Drucker verwalten" jetzt einen Knopf *Bearbeiten*. Er oeffnet das Formular
+des Hinzufuegens, vorbelegt mit den aktuellen Werten (Name, IP, bei Bambu
+Seriennummer und Druckerfamilie, bei den anderen Typen Port/Webcam-URL/
+HTTPS). Der Druckertyp ist nicht aenderbar. Access Code bzw. API-Key
+werden aus Sicherheitsgruenden nicht angezeigt - **leer lassen = bleibt
+unveraendert**, ein neuer Wert ersetzt den alten. Nach dem Speichern wird die
+Verbindung zum Drucker neu aufgebaut.
+
+**Globale Warteschlange.** Einstellungen -> "Globale Warteschlange": alle
+Drucker teilen sich EINE Warteschlange. Jeder Auftrag (Drag & Drop auf
+einen beschaeftigten/offline Drucker, manuell eingereiht, aus dem Verlauf)
+landet dort; der naechste freie Drucker uebernimmt den aeltesten Auftrag
+wie bisher per "Druckraum leer". Die Option ist **ausgegraut**, wenn nicht
+alle Drucker derselben Familie angehoeren (gleicher Typ; bei Bambu Lab
+dieselbe Druckerfamilie, z. B. nur X1) oder weniger als 2 Drucker
+vorhanden sind - mit Hinweis, warum. Beim Einschalten werden vorhandene
+Einzel-Warteschlangen (nach Zeitpunkt sortiert) zusammengefuehrt; beim
+Ausschalten - auch automatisch, wenn die Voraussetzung wegfaellt (Drucker
+anderer Familie hinzugefuegt/geaendert, Drucker entfernt) - gehen die
+Eintraege in die Warteschlange des ersten Druckers, nichts geht verloren.
+FarmBot ist davon unabhaengig.
 
 ---
 

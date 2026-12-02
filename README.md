@@ -22,7 +22,7 @@ Abschnitt 3) sowie Bambu Lab/Ultimaker zusaetzlich eine
 
 > Fuer Architektur, Codestellen und die vollstaendige
 > Entwicklungshistorie siehe `UEBERGABE.md`. Diese README beschreibt nur
-> den aktuellen Stand (v2.16.0).
+> den aktuellen Stand (v2.17.0).
 
 ---
 
@@ -820,6 +820,21 @@ Ausschalten - auch automatisch, wenn die Voraussetzung wegfaellt (Drucker
 anderer Familie hinzugefuegt/geaendert, Drucker entfernt) - gehen die
 Eintraege in die Warteschlange des ersten Druckers, nichts geht verloren.
 FarmBot ist davon unabhaengig.
+
+---
+
+## 20. App-Symbol fuer iPad/iPhone/Android (seit v2.17.0)
+
+Speicherst du die Dashboard-Seite auf dem iPad als Web-App (Safari ->
+Teilen -> *Zum Home-Bildschirm*), erscheint jetzt ein passendes Symbol (ein
+3D-Drucker in den Dashboard-Farben) statt eines Seiten-Schnappschusses; der
+Name lautet "Drucker". Die Seite oeffnet sich danach ohne Safari-Leisten
+(Vollbild). Auch Browser-Tab (Favicon) und Android/Chrome ("App
+installieren", Web-App-Manifest) nutzen das Symbol. Die Grafik ist in
+`app.py` eingebettet - es sind keine zusaetzlichen Dateien noetig.
+**Hinweis:** Hast du die Seite schon frueher gespeichert, die alte
+Verknuepfung loeschen und neu anlegen - iOS aktualisiert das Symbol
+bestehender Verknuepfungen nicht.
 
 ---
 

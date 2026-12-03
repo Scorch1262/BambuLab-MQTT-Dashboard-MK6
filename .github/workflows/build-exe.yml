@@ -12,9 +12,11 @@ name: Build
 #     sucht die Helfer-exe neben sich selbst), werden deshalb gemeinsam
 #     in einem Zip ausgeliefert.
 #   - ein natives macOS-Binary-Paar fuer Apple Silicon (arm64), ebenfalls
-#     PyInstaller --onefile, auf einem macos-14-Runner (die GitHub-
-#     gehosteten macos-14-Runner sind seit deren Einfuehrung native
-#     Apple-Silicon-Maschinen - kein Cross-Compiling noetig)
+#     PyInstaller --onefile, auf einem macos-15-Runner (die GitHub-
+#     gehosteten macos-15-Runner sind native Apple-Silicon-Maschinen -
+#     kein Cross-Compiling noetig). v2.18.1: vorher macos-14; dessen
+#     Image wurde am 02.11.2026 abgeschaltet (Fehler "The configuration
+#     'macos-14-arm64-us-xl' is not supported")
 #
 # v2.2.13: Bei JEDEM Lauf (Push auf main, manueller Tag-Push, oder
 # manueller "Run workflow"-Klick) wird automatisch ein GitHub Release
@@ -64,7 +66,7 @@ name: Build
 #     WICHTIGE EINSCHRAENKUNG (siehe README/UEBERGABE.md fuer die an den
 #     Nutzer kommunizierte Fassung): evermeet.cx baut nach eigener Aussage
 #     AUSDRUECKLICH KEINE native Apple-Silicon(arm64)-Version, nur Intel
-#     (x86_64) - obwohl der "macos-14"-Build-Runner selbst natives arm64
+#     (x86_64) - obwohl der "macos-15"-Build-Runner selbst natives arm64
 #     ist und die Haupt-exe als natives arm64-Binary erzeugt. Das
 #     Herunterladen/Einbetten im Workflow ist trotzdem unproblematisch
 #     (der Build-Runner fuehrt das x86_64-FFmpeg nicht aus, bettet es nur
@@ -99,7 +101,7 @@ jobs:
         include:
           - os: windows-latest
             asset_name_suffix: windows
-          - os: macos-14   # nativer Apple-Silicon (arm64) Runner
+          - os: macos-15   # nativer Apple-Silicon (arm64) Runner (macos-14 seit 02.11.2026 abgeschaltet)
             asset_name_suffix: macos-arm64
 
     runs-on: ${{ matrix.os }}

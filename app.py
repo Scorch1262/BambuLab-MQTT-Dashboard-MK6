@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.17.0"
+APP_VERSION = "2.18.1"
 
 import os
 import sys
@@ -1383,6 +1383,15 @@ class PrinterConnection:
                     slots.append({
                         "slot": f'{unit.get("id", "0")}-{tray.get("id", "0")}',
                         "type": tray.get("tray_type") or "-",
+                        # v2.18.0: genaue Sorte (z. B. "PLA Matte"), vom AMS
+                        # im Feld "tray_sub_brands" gemeldet (OpenBambuAPI);
+                        # fehlt es, bleibt der Wert leer.
+                        "sub_brand": (tray.get("tray_sub_brands") or "").strip(),
+                        # v2.18.1: leeres Fach - das AMS meldet dann weder
+                        # Sorte (tray_type/tray_sub_brands leer) noch eine
+                        # echte Farbe (tray_color leer bzw. "00000000").
+                        "empty": not ((tray.get("tray_type") or "").strip()
+                                      or (tray.get("tray_sub_brands") or "").strip()),
                         "color": _argb_to_css(tray.get("tray_color")),
                         "remain": tray.get("remain", -1)
                     })
@@ -1493,6 +1502,11 @@ class PrinterConnection:
                 if isinstance(extruder, dict):
                     info = extruder.get("info")
                     state = extruder.get("state")
+                    # v2.18.0: Anzahl Duesen merken (fuer den Hinweis
+                    # "Duesenversatz-Kalibrierung ueberspringen" im
+                    # Druckdialog); nur gesetzt, wenn "info" vorhanden ist.
+                    if isinstance(info, list) and info:
+                        s["nozzle_count"] = len(info)
                     if isinstance(info, list) and len(info) >= 2 and state is not None:
                         state_int = int(state)
                         active_nozzle_id = (state_int >> 4) & 0xF
@@ -1611,6 +1625,8 @@ class PrinterConnection:
             "flat_index": _slot_to_flat_index(t.get("slot")),
             "slot": t.get("slot"),
             "type": t.get("type"),
+            "sub_brand": t.get("sub_brand") or "",
+            "empty": bool(t.get("empty")),
             "color": _normalize_hex(t.get("color")) or "666666",
             "remain": t.get("remain"),
         } for t in ams_trays_raw]
@@ -1633,9 +1649,13 @@ class PrinterConnection:
             ],
             "ams_trays": ams_trays,
             "total_filaments": total_filaments,
+            # v2.18.0: True, wenn der Drucker (laut device.extruder.info)
+            # mehrere Duesen meldet - dann zeigt der Druckdialog die Option
+            # "Duesenversatz-Kalibrierung".
+            "multi_nozzle": int(self.status.get("nozzle_count") or 1) >= 2,
         }
 
-    def send_print(self, local_path: str, remote_name: str, mapping, on_progress=None, timelapse: bool = False, bed_leveling: bool = True, flow_cali: bool = True, used_indices=None):
+    def send_print(self, local_path: str, remote_name: str, mapping, on_progress=None, timelapse: bool = False, bed_leveling: bool = True, flow_cali: bool = True, used_indices=None, nozzle_offset_cali: bool = True):
         """Laedt local_path per FTPS auf den Drucker hoch und startet den
         Druck mit der vom Nutzer (im Browser) bestaetigten/korrigierten
         AMS-Zuordnung. mapping ist eine Liste von AMS-Fach-Indizes (-1 =
@@ -1658,6 +1678,9 @@ class PrinterConnection:
             "timelapse": bool(timelapse),
             "bed_leveling": bool(bed_leveling),
             "flow_cali": bool(flow_cali),
+            # v2.18.0: False = Duesenversatz-Kalibrierung (nur Mehr-Duesen-
+            # Drucker) ueberspringen, siehe _request_print().
+            "nozzle_offset_cali": bool(nozzle_offset_cali),
             # v2.14.0: Positionen (0-basierte Projekt-Filament-IDs), die auf
             # dieser Platte tatsaechlich benutzt werden - siehe
             # _request_print() (ams_mapping2 fuer externe Spule).
@@ -2054,6 +2077,18 @@ class PrinterConnection:
                 "vibration_cali": True,
             }
         }
+        # v2.18.0: Duesenversatz-Kalibrierung ueberspringen (Mehr-Duesen-
+        # Drucker H2D/H2D Pro/H2C/X2D). Quellen (RECHERCHIERT, nicht an
+        # Hardware getestet): Feld "nozzle_offset_cali" im project_file-
+        # Befehl, Werte 0 = aus / 1 = an / 2 = automatisch (u. a. Bambuddy
+        # start_print, H2C-Messung in eh-homelab/ScadBuddy #8921, X2D-
+        # Capture in omars-lab/3d-models #507; Bambu Studio sendet
+        # standardmaessig "auto"). Bewusst NUR bei abgewaehlter Option
+        # gesendet (0): ohne Haken im Dialog bleibt der Befehl EXAKT wie
+        # bisher (Drucker nimmt seinen eigenen Standard) - keine
+        # Verhaltensaenderung fuer bestehende Ablaeufe.
+        if ams_summary.get("nozzle_offset_cali") is False:
+            payload["print"]["nozzle_offset_cali"] = 0
         if ams_summary.get("mapping") is not None:
             payload["print"]["ams_mapping"] = ams_summary["mapping"]
             # v2.2.21: zusaetzliches "ams_mapping2"-Feld, NUR fuer die
@@ -2452,6 +2487,10 @@ def _find_matching_tray(filament: dict, ams_trays: list, used_slots: set):
     for tray in ams_trays:
         slot = tray.get("slot")
         if not slot or slot in used_slots:
+            continue
+        if tray.get("empty"):
+            # v2.18.1: leeres Fach nie vorschlagen (z. B. schwarzes
+            # Filament gegen die Platzhalterfarbe 000000 eines leeren Fachs)
             continue
         tray_color = _normalize_hex(tray.get("color"))
         if not tray_color:
@@ -5367,6 +5406,7 @@ class DashboardApp:
                 "filename": filename,
                 "filaments": preview["filaments"],
                 "ams_trays": preview["ams_trays"],
+                "multi_nozzle": bool(preview.get("multi_nozzle", False)),
                 "total_filaments": preview.get("total_filaments", len(preview["filaments"])),
             }
 
@@ -5522,7 +5562,7 @@ class DashboardApp:
             p = self._print_progress.get(job_id)
             return dict(p) if p else None
 
-    def start_confirm_print_job(self, job_id, mapping, timelapse=False, bed_leveling=True, flow_cali=True, used_indices=None):
+    def start_confirm_print_job(self, job_id, mapping, timelapse=False, bed_leveling=True, flow_cali=True, used_indices=None, nozzle_offset_cali=True):
         """Startet FTPS-Upload + Druckstart in einem Hintergrund-Thread
         und kehrt SOFORT zurueck - der Fortschritt wird ueber
         get_print_progress(job_id) abgefragt (Polling vom Browser).
@@ -5560,7 +5600,7 @@ class DashboardApp:
                 percent = int(sent * 100 / total) if total else 0
                 self._set_progress(job_id, phase="uploading", sent=sent, total=total, percent=percent)
             try:
-                ams_summary = conn.send_print(job["local_path"], job["remote_name"], mapping, on_progress=on_progress, timelapse=timelapse, bed_leveling=bed_leveling, flow_cali=flow_cali, used_indices=used_indices)
+                ams_summary = conn.send_print(job["local_path"], job["remote_name"], mapping, on_progress=on_progress, timelapse=timelapse, bed_leveling=bed_leveling, flow_cali=flow_cali, used_indices=used_indices, nozzle_offset_cali=nozzle_offset_cali)
                 self._set_progress(job_id, phase="done", sent=total_size, total=total_size, percent=100, ams=ams_summary)
                 # MK6: erfolgreich gesendeten Auftrag in den Verlauf des
                 # Druckers uebernehmen (bzw. bei Reprint/Warteschlange nur
@@ -5964,6 +6004,7 @@ class DashboardApp:
             "filename": filename,
             "filaments": preview["filaments"],
             "ams_trays": preview["ams_trays"],
+            "multi_nozzle": bool(preview.get("multi_nozzle", False)),
             "total_filaments": preview.get("total_filaments", len(preview["filaments"])),
         }
 
@@ -6145,6 +6186,7 @@ class DashboardApp:
             "filename": filename,
             "filaments": preview["filaments"],
             "ams_trays": preview["ams_trays"],
+            "multi_nozzle": bool(preview.get("multi_nozzle", False)),
             "total_filaments": preview.get("total_filaments", len(preview["filaments"])),
         }
 
@@ -6732,6 +6774,7 @@ def api_print_prepare(printer_id):
         "filename": filename,
         "filaments": preview["filaments"],
         "ams_trays": preview["ams_trays"],
+        "multi_nozzle": bool(preview.get("multi_nozzle", False)),
         "total_filaments": preview.get("total_filaments", len(preview["filaments"])),
     })
 
@@ -6766,6 +6809,10 @@ def api_print_confirm(printer_id):
     flow_cali = bool(data.get("flow_cali", True))
     # v2.14.0: optionale Liste "used" der benutzten Filament-Positionen
     # (siehe send_print()/_request_print()); fehlt sie -> None.
+    # v2.18.0: optionales Feld "nozzle_offset_cali" (true/false) - nur
+    # relevant fuer Mehr-Duesen-Drucker; fehlt es, bleibt Standard True
+    # (= Befehl unveraendert, siehe _request_print()).
+    nozzle_offset_cali = bool(data.get("nozzle_offset_cali", True))
     used = data.get("used")
     if used is not None and not (isinstance(used, list) and all(isinstance(u, int) for u in used)):
         return jsonify({"error": "used muss eine Liste ganzer Zahlen sein."}), 400
@@ -6774,7 +6821,7 @@ def api_print_confirm(printer_id):
     if mapping is not None and not isinstance(mapping, list):
         return jsonify({"error": "mapping muss eine Liste sein."}), 400
 
-    ok, err = dash.start_confirm_print_job(job_id, mapping, timelapse, bed_leveling, flow_cali, used)
+    ok, err = dash.start_confirm_print_job(job_id, mapping, timelapse, bed_leveling, flow_cali, used, nozzle_offset_cali)
     if not ok:
         return jsonify({"error": err}), 400
     return jsonify({"ok": True, "job_id": job_id})
@@ -7954,6 +8001,53 @@ INDEX_HTML = r"""
   .log-box{ background:var(--bg,#0d1117); border:1px solid var(--border); border-radius:6px; padding:10px; max-height:320px; overflow:auto; font-family:var(--mono); font-size:11.5px; line-height:1.45; white-space:pre-wrap; word-break:break-all; margin:0; }
 
   .ams-modal{ width:480px; }
+
+  /* v2.18.0: neuer Druck-/Material-Dialog (siehe amsModal im HTML) */
+  .modal.ams2{ width:min(760px, 94vw); max-height:92vh; padding:0; display:flex; flex-direction:column; overflow:hidden; }
+  .ams2-head{ padding:20px 24px 14px; border-bottom:1px solid var(--border); }
+  .ams2-head h2{ margin:0 0 6px 0; }
+  .ams2-head .file-name{ margin:0; color:var(--text-dim); font-size:12px; }
+  .ams2-body{ padding:6px 24px 8px; overflow-y:auto; flex:1; min-height:0; }
+  .ams2-foot{ display:flex; justify-content:flex-end; gap:10px; padding:14px 24px; border-top:1px solid var(--border); background:var(--panel-2); }
+  .ams2-section{ font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:var(--text-dim); margin:18px 0 10px; }
+  .ams-row.ams2-card{ background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px; display:block; }
+  .ams-row.ams2-card:last-child{ border-bottom:1px solid var(--border); }
+  .ams2-card-head{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .ams2-want{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .ams2-dot{ width:26px; height:26px; border-radius:50%; border:2px solid #fff3; flex-shrink:0; box-shadow:0 0 0 1px #000a; }
+  .ams2-want-name{ font-size:14px; font-weight:600; }
+  .ams2-want-sub{ font-size:12px; color:var(--text-dim); }
+  .ams2-arrow{ color:var(--text-dim); font-size:18px; }
+  .ams2-chosen{ margin-left:auto; text-align:right; font-size:12px; color:var(--accent-2); font-weight:600; }
+  .ams2-note{ font-size:12px; color:var(--accent); margin:-4px 0 10px; }
+  .ams2-chips{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .ams2-unit{ grid-column:1/-1; font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--text-dim); margin-top:4px; }
+  .ams2-chip{
+    position:relative; display:flex; align-items:center; gap:10px; text-align:left;
+    background:#0d1014; border:2px solid var(--border); border-radius:9px; padding:9px 10px;
+    color:var(--text); font-family:var(--sans); cursor:pointer; min-height:52px;
+  }
+  .ams2-chip:hover{ border-color:#3a4350; }
+  .ams2-chip.selected{ border-color:var(--accent-2); background:#0f1a15; }
+  .ams2-chip.empty{ opacity:.55; cursor:not-allowed; }
+  .ams2-chip.empty:hover{ border-color:var(--border); }
+  .ams2-chip .ams2-dot{ width:22px; height:22px; }
+  .ams2-chip-main{ min-width:0; }
+  .ams2-chip-title{ font-size:12.5px; font-weight:600; }
+  .ams2-chip-sub{ font-size:11px; color:var(--text-dim); line-height:1.25; }
+  .ams2-chip-bar{ height:3px; background:#1d232b; border-radius:2px; margin-top:5px; overflow:hidden; }
+  .ams2-chip-bar > i{ display:block; height:100%; background:var(--text-dim); }
+  .ams2-badge{ position:absolute; top:-8px; right:8px; background:var(--accent-2); color:#04130c; font-size:9.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; padding:1px 7px; border-radius:8px; }
+  .ams2-options{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+  .ams2-opt{ display:flex !important; align-items:center; gap:10px; background:var(--panel-2); border:1px solid var(--border); border-radius:9px; padding:10px 12px; cursor:pointer; text-transform:none !important; letter-spacing:0 !important; }
+  .ams2-opt input[type="checkbox"]{ width:18px !important; height:18px; margin:0 !important; padding:0; flex-shrink:0; accent-color:var(--accent-2); }
+  .ams2-opt[hidden]{ display:none !important; }
+  .ams2-opt-text{ display:flex; flex-direction:column; gap:1px; }
+  .ams2-opt-text b{ font-size:13px; color:var(--text); font-weight:600; }
+  .ams2-opt-text small{ font-size:11px; color:var(--text-dim); }
+  .ams2 .ams-progress-wrap{ margin:16px 0 8px; }
+  @media (max-width:520px){ .ams2-chosen{ margin-left:0; text-align:left; width:100%; } .ams2-head, .ams2-body, .ams2-foot{ padding-left:16px; padding-right:16px; } }
+
   .mqtt-modal{ width:560px; }
   .mqtt-extra-row{
     display:flex; align-items:center; justify-content:space-between; gap:10px;
@@ -8639,45 +8733,52 @@ INDEX_HTML = r"""
 
 <!-- Modal: AMS-Zuordnung pruefen/korrigieren vor dem Drucken -->
 <div class="modal-backdrop" id="amsModal">
-  <div class="modal ams-modal">
-    <h2 data-i18n="modal_ams_title">AMS-Zuordnung pruefen</h2>
-    <div class="file-name" id="amsModalFilename" style="margin-bottom:16px;"></div>
-    <div id="amsModalRows"></div>
-    <!-- v2.11.0: Zeitraffer-Aufnahme fuer diesen Druck ein-/ausschaltbar
-         (steuert das "timelapse"-Feld im project_file-Befehl, siehe
-         _request_print()/confirmAmsModal()) - Standard: aus, wie bisher
-         fest im Backend vorgegeben, also keine Verhaltensaenderung fuer
-         Nutzer, die die Checkbox nicht anfassen. -->
-    <label class="ams-timelapse-toggle">
-      <input type="checkbox" id="amsModalTimelapse">
-      <span data-i18n="label_timelapse">Zeitraffer-Aufnahme fuer diesen Druck aufzeichnen</span>
-    </label>
-    <!-- v2.12.0: automatische Bettnivelierung fuer diesen Druck ein-/
-         ausschaltbar (steuert das "bed_leveling"-Feld im project_file-
-         Befehl, siehe _request_print()/confirmAmsModal()) - anders als
-         bei der Zeitraffer-Checkbox ist der Standard hier AN (Haekchen
-         gesetzt), da automatische Bettnivelierung normalerweise
-         gewuenscht ist; Nutzer, die die Checkbox nicht anfassen,
-         bekommen weiterhin exakt das bisherige Verhalten
-         (bed_leveling fest an). -->
-    <label class="ams-timelapse-toggle">
-      <input type="checkbox" id="amsModalBedLeveling" checked>
-      <span data-i18n="label_bed_leveling">Automatische Bettnivelierung fuer diesen Druck</span>
-    </label>
-    <!-- v2.13.0: Fluss-Kalibrierung fuer diesen Druck ein-/ausschaltbar
-         (steuert das "flow_cali"-Feld im project_file-Befehl, siehe
-         _request_print()/confirmAmsModal()) - Standard: AN (wie bisher
-         fest im Backend vorgegeben), also keine Verhaltensaenderung fuer
-         Nutzer, die die Checkbox nicht anfassen. -->
-    <label class="ams-timelapse-toggle">
-      <input type="checkbox" id="amsModalFlowCali" checked>
-      <span data-i18n="label_flow_cali">Fluss-Kalibrierung fuer diesen Druck</span>
-    </label>
-    <div class="ams-progress-wrap" id="amsProgressWrap" style="display:none;">
-      <div class="ams-progress-track"><div class="ams-progress-bar" id="amsProgressBar" style="width:0%"></div></div>
-      <div class="ams-progress-label" id="amsProgressLabel"></div>
+  <!-- v2.18.0: Dialog komplett neu gestaltet (Funktionen unveraendert):
+       fester Kopf (Titel + Dateiname), scrollbarer Mittelteil (je Filament
+       eine Karte mit antippbaren Fach-Kacheln statt Radio+Dropdown, darunter
+       die Druckoptionen als Kacheln), fester Fuss mit den Knoepfen. IDs der
+       Checkboxen/Knoepfe sind unveraendert, damit confirmAmsModal() und
+       resetAmsProgress() weiter funktionieren. -->
+  <div class="modal ams-modal ams2">
+    <div class="ams2-head">
+      <h2 data-i18n="modal_ams_title">AMS-Zuordnung pruefen</h2>
+      <div class="file-name" id="amsModalFilename"></div>
     </div>
-    <div class="modal-actions">
+    <div class="ams2-body">
+      <div class="ams2-section" data-i18n="ams2_section_material">Material</div>
+      <div id="amsModalRows"></div>
+
+      <div class="ams2-section" data-i18n="ams2_section_options">Optionen fuer diesen Druck</div>
+      <div class="ams2-options">
+        <!-- v2.11.0 Zeitraffer (Standard aus) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalTimelapse">
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_timelapse">Zeitraffer</b><small data-i18n="ams2_opt_timelapse_hint">Video des Drucks aufzeichnen</small></span>
+        </label>
+        <!-- v2.12.0 Bettnivelierung (Standard an) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalBedLeveling" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_bed">Bettnivelierung</b><small data-i18n="ams2_opt_bed_hint">Automatisch vor dem Druck</small></span>
+        </label>
+        <!-- v2.13.0 Fluss-Kalibrierung (Standard an) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalFlowCali" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_flow">Fluss-Kalibrierung</b><small data-i18n="ams2_opt_flow_hint">Vor dem Druck kalibrieren</small></span>
+        </label>
+        <!-- v2.18.0 Duesenversatz-Kalibrierung (Standard an) - nur bei
+             Mehr-Duesen-Druckern sichtbar (Feld multi_nozzle der Vorschau) -->
+        <label class="ams2-opt" id="amsOptNozzle" hidden>
+          <input type="checkbox" id="amsModalNozzleOffset" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_nozzle">Duesenversatz-Kalibrierung</b><small data-i18n="ams2_opt_nozzle_hint">Abwaehlen, um sie zu ueberspringen</small></span>
+        </label>
+      </div>
+
+      <div class="ams-progress-wrap" id="amsProgressWrap" style="display:none;">
+        <div class="ams-progress-track"><div class="ams-progress-bar" id="amsProgressBar" style="width:0%"></div></div>
+        <div class="ams-progress-label" id="amsProgressLabel"></div>
+      </div>
+    </div>
+    <div class="ams2-foot">
       <button class="btn btn-ghost" id="amsModalCancelBtn" onclick="cancelAmsModal()" data-i18n="btn_cancel">Abbrechen</button>
       <button class="btn" id="amsModalConfirmBtn" onclick="confirmAmsModal()" data-i18n="btn_start_print">Drucken starten</button>
     </div>
@@ -8883,6 +8984,23 @@ de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
   upd_btn: "Update",
+  ams2_empty: "Leer",
+  ams2_section_material: "Material",
+  ams2_section_options: "Optionen fuer diesen Druck",
+  ams2_opt_timelapse: "Zeitraffer",
+  ams2_opt_timelapse_hint: "Video des Drucks aufzeichnen",
+  ams2_opt_bed: "Bettnivelierung",
+  ams2_opt_bed_hint: "Automatisch vor dem Druck",
+  ams2_opt_flow: "Fluss-Kalibrierung",
+  ams2_opt_flow_hint: "Vor dem Druck kalibrieren",
+  ams2_opt_nozzle: "Duesenversatz-Kalibrierung",
+  ams2_opt_nozzle_hint: "Abwaehlen, um sie zu ueberspringen",
+  ams2_suggestion: "Vorschlag",
+  ams2_external: "Extern",
+  ams2_external_sub: "Spule ausserhalb des AMS",
+  ams2_no_match: "Keine passende Farbe im AMS gefunden - bitte ein Fach waehlen oder Extern lassen.",
+  ams2_no_filaments: "Konnte keine Filament-Infos aus der Datei lesen - der Druck kann ohne AMS-Zuordnung (externe Spule) gestartet werden.",
+  ams2_no_trays: "Keine aktuellen AMS-Fach-Daten vom Drucker verfuegbar - der Druck kann ohne automatische Zuordnung gestartet werden.",
   modal_edit_printer_title: "Drucker bearbeiten",
   hint_keep_secret: "Leer lassen = unveraendert",
   printer_saved: "Drucker gespeichert.",
@@ -9055,6 +9173,23 @@ en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
   upd_btn: "Update",
+  ams2_empty: "Empty",
+  ams2_section_material: "Material",
+  ams2_section_options: "Options for this print",
+  ams2_opt_timelapse: "Timelapse",
+  ams2_opt_timelapse_hint: "Record a video of the print",
+  ams2_opt_bed: "Bed leveling",
+  ams2_opt_bed_hint: "Automatically before printing",
+  ams2_opt_flow: "Flow calibration",
+  ams2_opt_flow_hint: "Calibrate before printing",
+  ams2_opt_nozzle: "Nozzle offset calibration",
+  ams2_opt_nozzle_hint: "Untick to skip it",
+  ams2_suggestion: "Suggested",
+  ams2_external: "External",
+  ams2_external_sub: "Spool outside the AMS",
+  ams2_no_match: "No matching colour found in the AMS - pick a slot or keep External.",
+  ams2_no_filaments: "Could not read filament info from the file - the print can be started without an AMS assignment (external spool).",
+  ams2_no_trays: "No current AMS slot data from the printer - the print can be started without automatic assignment.",
   modal_edit_printer_title: "Edit printer",
   hint_keep_secret: "Leave empty = unchanged",
   printer_saved: "Printer saved.",
@@ -9227,6 +9362,23 @@ fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
   upd_btn: "Mise a jour",
+  ams2_empty: "Vide",
+  ams2_section_material: "Materiau",
+  ams2_section_options: "Options pour cette impression",
+  ams2_opt_timelapse: "Timelapse",
+  ams2_opt_timelapse_hint: "Enregistrer une video de l'impression",
+  ams2_opt_bed: "Nivellement du plateau",
+  ams2_opt_bed_hint: "Automatique avant l'impression",
+  ams2_opt_flow: "Calibration du flux",
+  ams2_opt_flow_hint: "Calibrer avant l'impression",
+  ams2_opt_nozzle: "Calibration du decalage des buses",
+  ams2_opt_nozzle_hint: "Decochez pour l'ignorer",
+  ams2_suggestion: "Suggere",
+  ams2_external: "Externe",
+  ams2_external_sub: "Bobine hors AMS",
+  ams2_no_match: "Aucune couleur correspondante dans l'AMS - choisissez un emplacement ou laissez Externe.",
+  ams2_no_filaments: "Impossible de lire les infos filament du fichier - l'impression peut demarrer sans affectation AMS (bobine externe).",
+  ams2_no_trays: "Pas de donnees d'emplacements AMS actuelles - l'impression peut demarrer sans affectation automatique.",
   modal_edit_printer_title: "Modifier l'imprimante",
   hint_keep_secret: "Laisser vide = inchange",
   printer_saved: "Imprimante enregistree.",
@@ -9399,6 +9551,23 @@ es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
   upd_btn: "Actualizar",
+  ams2_empty: "Vacio",
+  ams2_section_material: "Material",
+  ams2_section_options: "Opciones de esta impresion",
+  ams2_opt_timelapse: "Timelapse",
+  ams2_opt_timelapse_hint: "Grabar un video de la impresion",
+  ams2_opt_bed: "Nivelacion de cama",
+  ams2_opt_bed_hint: "Automatica antes de imprimir",
+  ams2_opt_flow: "Calibracion de flujo",
+  ams2_opt_flow_hint: "Calibrar antes de imprimir",
+  ams2_opt_nozzle: "Calibracion de desfase de boquillas",
+  ams2_opt_nozzle_hint: "Desmarcar para omitirla",
+  ams2_suggestion: "Sugerido",
+  ams2_external: "Externo",
+  ams2_external_sub: "Bobina fuera del AMS",
+  ams2_no_match: "No se encontro un color coincidente en el AMS - elija una ranura o deje Externo.",
+  ams2_no_filaments: "No se pudo leer la informacion de filamento del archivo - la impresion puede iniciarse sin asignacion AMS (bobina externa).",
+  ams2_no_trays: "Sin datos actuales de ranuras AMS - la impresion puede iniciarse sin asignacion automatica.",
   modal_edit_printer_title: "Editar impresora",
   hint_keep_secret: "Vacio = sin cambios",
   printer_saved: "Impresora guardada.",
@@ -9571,6 +9740,23 @@ zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
   upd_btn: "更新",
+  ams2_empty: "空",
+  ams2_section_material: "材料",
+  ams2_section_options: "本次打印选项",
+  ams2_opt_timelapse: "延时摄影",
+  ams2_opt_timelapse_hint: "录制打印视频",
+  ams2_opt_bed: "热床调平",
+  ams2_opt_bed_hint: "打印前自动进行",
+  ams2_opt_flow: "流量校准",
+  ams2_opt_flow_hint: "打印前校准",
+  ams2_opt_nozzle: "喷嘴偏移校准",
+  ams2_opt_nozzle_hint: "取消勾选即可跳过",
+  ams2_suggestion: "推荐",
+  ams2_external: "外挂",
+  ams2_external_sub: "AMS 之外的料盘",
+  ams2_no_match: "在 AMS 中未找到匹配的颜色,请选择料槽或保持外挂。",
+  ams2_no_filaments: "无法从文件读取耗材信息,可在无 AMS 分配(外挂料盘)的情况下开始打印。",
+  ams2_no_trays: "打印机暂无 AMS 料槽数据,可在无自动分配的情况下开始打印。",
   modal_edit_printer_title: "编辑打印机",
   hint_keep_secret: "留空 = 不更改",
   printer_saved: "打印机已保存。",
@@ -9743,6 +9929,23 @@ ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
   upd_btn: "更新",
+  ams2_empty: "空",
+  ams2_section_material: "材料",
+  ams2_section_options: "この印刷のオプション",
+  ams2_opt_timelapse: "タイムラプス",
+  ams2_opt_timelapse_hint: "印刷の動画を録画",
+  ams2_opt_bed: "ベッドレベリング",
+  ams2_opt_bed_hint: "印刷前に自動実行",
+  ams2_opt_flow: "フロー校正",
+  ams2_opt_flow_hint: "印刷前に校正",
+  ams2_opt_nozzle: "ノズルオフセット校正",
+  ams2_opt_nozzle_hint: "チェックを外すとスキップ",
+  ams2_suggestion: "推奨",
+  ams2_external: "外部",
+  ams2_external_sub: "AMS 外のスプール",
+  ams2_no_match: "AMS に一致する色がありません。スロットを選ぶか外部のままにしてください。",
+  ams2_no_filaments: "ファイルからフィラメント情報を読み取れませんでした。AMS 割り当てなし(外部スプール)で開始できます。",
+  ams2_no_trays: "プリンターから現在の AMS スロット情報がありません。自動割り当てなしで開始できます。",
   modal_edit_printer_title: "プリンターを編集",
   hint_keep_secret: "空欄 = 変更なし",
   printer_saved: "プリンターを保存しました。",
@@ -9915,6 +10118,23 @@ tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
   upd_btn: "Guncelle",
+  ams2_empty: "Bos",
+  ams2_section_material: "Malzeme",
+  ams2_section_options: "Bu baski icin secenekler",
+  ams2_opt_timelapse: "Zaman atlamali",
+  ams2_opt_timelapse_hint: "Baskinin videosunu kaydet",
+  ams2_opt_bed: "Tabla seviyeleme",
+  ams2_opt_bed_hint: "Baskidan once otomatik",
+  ams2_opt_flow: "Akis kalibrasyonu",
+  ams2_opt_flow_hint: "Baskidan once kalibre et",
+  ams2_opt_nozzle: "Nozul ofset kalibrasyonu",
+  ams2_opt_nozzle_hint: "Atlamak icin isareti kaldirin",
+  ams2_suggestion: "Onerilen",
+  ams2_external: "Harici",
+  ams2_external_sub: "AMS disindaki makara",
+  ams2_no_match: "AMS'de eslesen renk bulunamadi - bir yuva secin veya Harici birakin.",
+  ams2_no_filaments: "Dosyadan filament bilgisi okunamadi - baski AMS atamasi olmadan (harici makara) baslatilabilir.",
+  ams2_no_trays: "Yazicidan guncel AMS yuva verisi yok - baski otomatik atama olmadan baslatilabilir.",
   modal_edit_printer_title: "Yazicayi duzenle",
   hint_keep_secret: "Bos birak = degismez",
   printer_saved: "Yazici kaydedildi.",
@@ -11951,15 +12171,71 @@ function hexToRgb(hex){
   };
 }
 
+// v2.18.0: Farbname jetzt ueber HSV statt "naechster Treffer im RGB-Raum".
+// Fehler vorher: gedeckte Brauntoene (z. B. PLA Matte "Dark Brown",
+// ca. #7D6556) lagen RGB-seitig naeher an "Grau" (#808080) als an dem
+// satten "Braun" (#8B4513) und wurden als Grau angezeigt, obwohl der
+// Farbbalken im Dashboard korrekt braun war. Jetzt: erst Neutralton
+// (kaum Saettigung) -> Weiss/Grau/Schwarz nach Helligkeit, sonst nach
+// Farbwinkel, mit Helligkeits-/Saettigungsstufen; Orange/Rot mit
+// niedriger Helligkeit bzw. gedaempfter Saettigung = Braun-Familie.
+// Weiterhin nur eine Naeherung fuer die Anzeige (Hex bleibt als Tooltip).
 function colorNameFor(hex){
-  const target = hexToRgb(hex);
-  let best = 'unbekannt', bestDist = Infinity;
-  for(const [name, h] of NAMED_COLORS){
-    const c = hexToRgb(h);
-    const dist = (c.r - target.r) ** 2 + (c.g - target.g) ** 2 + (c.b - target.b) ** 2;
-    if(dist < bestDist){ bestDist = dist; best = name; }
+  const c = hexToRgb(hex);
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const v = mx, sat = mx === 0 ? 0 : d / mx;
+  let h = 0;
+  if(d > 0){
+    if(mx === r) h = ((g - b) / d) % 6;
+    else if(mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
   }
-  return best;
+  if(v < 0.16) return 'Schwarz';
+  if(sat < 0.12){                       // Neutralton
+    if(v > 0.93) return 'Weiss';
+    if(v > 0.78) return 'Hellgrau';
+    if(v > 0.5) return 'Grau';
+    return 'Dunkelgrau';
+  }
+  // Braun-Familie: warme Toene (Rot bis Orange/Gelbbraun) mit gedaempfter
+  // Helligkeit oder Saettigung - aber NICHT das satte Dunkelrot (sat > .85).
+  const reddish = (h >= 350 || h < 15);
+  // helles Rosa (Rot-/Pinktoene mit wenig Saettigung, hell)
+  if((reddish || (h >= 320 && h < 350)) && sat < 0.45 && v > 0.8) return 'Rosa';
+  const warm = (h >= 355 || h < 50);
+  const brownish = reddish ? (sat < 0.78 && v < 0.78)
+                           : (sat < 0.85 && (v < 0.78 || sat < 0.5) && !(sat > 0.8 && v > 0.9));
+  if(warm && brownish){
+    if(v < 0.36) return 'Dunkelbraun';
+    if(sat < 0.3 && v > 0.78) return 'Beige';
+    if(v > 0.62 && sat < 0.55) return 'Hellbraun';
+    return 'Braun';
+  }
+  if(reddish){
+    return v < 0.6 ? 'Dunkelrot' : 'Rot';
+  }
+  if(h < 42) return (sat < 0.35 && v > 0.85) ? 'Beige' : 'Orange';
+  if(h < 68){
+    if(v < 0.6) return 'Olivgruen';
+    if(sat < 0.35 && v > 0.85) return 'Hellgelb';
+    return 'Gelb';
+  }
+  if(h < 80) return v < 0.6 ? 'Olivgruen' : 'Hellgruen';
+  if(h < 165){
+    if(v < 0.5) return 'Dunkelgruen';
+    if(sat < 0.5 && v > 0.8) return 'Hellgruen';
+    return 'Gruen';
+  }
+  if(h < 195) return sat < 0.5 && v > 0.8 ? 'Hellblau' : 'Tuerkis';
+  if(h < 250){
+    if(v < 0.6) return 'Dunkelblau';
+    if(sat < 0.5 && v > 0.8) return 'Hellblau';
+    return 'Blau';
+  }
+  if(h < 290) return v < 0.5 ? 'Dunkelblau' : (h < 270 ? 'Violett' : 'Lila');
+  return (h < 320) ? 'Magenta' : 'Pink';
 }
 
 // v2.14.0: Hinweistext, wenn ein Auftrag automatisch in die Warteschlange
@@ -11991,18 +12267,48 @@ function openAmsModal(printerId, data){
   // v2.13.0: ebenfalls bei jedem neu geoeffneten Dialog zuruecksetzen -
   // Standard hier bewusst AN (siehe Kommentar im HTML).
   document.getElementById('amsModalFlowCali').checked = true;
+  // v2.18.0: Duesenversatz-Kalibrierung - nur bei Mehr-Duesen-Druckern
+  // sichtbar, Standard AN (= Befehl unveraendert, siehe _request_print()).
+  document.getElementById('amsModalNozzleOffset').checked = true;
+  document.getElementById('amsOptNozzle').hidden = !data.multi_nozzle;
 
   const rows = document.getElementById('amsModalRows');
   if(!data.filaments || data.filaments.length === 0){
-    rows.innerHTML = `<div class="hint-text">Konnte keine Filament-Infos aus der Datei lesen - der Druck kann ohne AMS-Zuordnung (externe Spule) gestartet werden.</div>`;
+    rows.innerHTML = `<div class="hint-text">${t('ams2_no_filaments')}</div>`;
   } else if(!data.ams_trays || data.ams_trays.length === 0){
-    rows.innerHTML = `<div class="hint-text">Keine aktuellen AMS-Fach-Daten vom Drucker verfuegbar - der Druck kann ohne automatische Zuordnung gestartet werden (am Display manuell waehlen).</div>`
+    rows.innerHTML = `<div class="hint-text">${t('ams2_no_trays')}</div>`
       + data.filaments.map((f, i) => amsRowHtml(f, i, [])).join('');
   } else {
     rows.innerHTML = data.filaments.map((f, i) => amsRowHtml(f, i, data.ams_trays)).join('');
   }
 
   document.getElementById('amsModal').classList.add('show');
+}
+
+// v2.18.0: neue Darstellung - je Filament eine Karte mit antippbaren
+// Fach-Kacheln (statt Radio-Buttons + Dropdown). Die Auswahl steht in
+// row.dataset.choice (Zahl; -1 = Extern) und startet mit dem Vorschlag aus
+// der Datei - dadurch ist die Logik in confirmAmsModal() identisch zu
+// vorher ("Vorschlag" = suggested, sonst gewaehltes Fach).
+function amsTrayTitle(t){
+  const brand = (t.sub_brand || '').trim();
+  return brand || t.type || '-';
+}
+
+function amsChipHtml(i, value, dotColor, title, sub, remain, isSuggested, isSelected, summary, isEmpty){
+  const bar = (remain === null || remain === undefined || remain < 0) ? ''
+    : `<div class="ams2-chip-bar"><i style="width:${Math.max(0, Math.min(100, remain))}%"></i></div>`;
+  const dot = dotColor ? `<span class="ams2-dot" style="background:#${dotColor}"></span>`
+                       : `<span class="ams2-dot" style="background:repeating-linear-gradient(45deg,#2a313b,#2a313b 4px,#1a2027 4px,#1a2027 8px)"></span>`;
+  return `<button type="button" class="ams2-chip${isSelected ? ' selected' : ''}${isEmpty ? ' empty' : ''}"${isEmpty ? ' disabled' : ''} data-value="${value}" data-summary="${(summary || title).replace(/"/g, '&quot;')}" onclick="amsPick(${i}, ${value})">
+      ${isSuggested ? `<span class="ams2-badge">${t('ams2_suggestion')}</span>` : ''}
+      ${dot}
+      <span class="ams2-chip-main">
+        <div class="ams2-chip-title">${title}</div>
+        <div class="ams2-chip-sub">${sub}</div>
+        ${bar}
+      </span>
+    </button>`;
 }
 
 function amsRowHtml(filament, i, amsTrays){
@@ -12012,85 +12318,63 @@ function amsRowHtml(filament, i, amsTrays){
   const filamentColorName = colorNameFor(filament.color);
   const filamentHexTitle = '#' + (filament.color || '').toUpperCase();
 
-  // v2.2.20 hatte hier AMS-HT-Faecher noch ausgeblendet (unverifizierter
-  // Mapping-Wert); seit v2.2.21 (verifizierter Wert, siehe
-  // _slot_to_flat_index()) werden sie wieder ganz normal wie jedes
-  // andere AMS-Fach behandelt - keine Sonderbehandlung mehr noetig.
-  //
-  // v2.10.0: ist mehr als eine physische AMS-Einheit angeschlossen
-  // (erkennbar am "slot"-Praefix "<ams_unit>-<tray>", siehe
-  // amsUnitIdFromSlot()), wird das jeweils VOR der Fach-Nummer
-  // zusaetzlich mit ausgegeben ("AMS 1 · Fach 5" statt nur "AMS-Fach
-  // 5") - sonst ist am reinen flat_index nicht erkennbar, welche
-  // Materialrollen zusammen in derselben physischen Einheit stecken.
-  // Bei nur einer Einheit (der haeufigste Fall) bleibt die Beschriftung
-  // unveraendert wie vor diesem Feature.
-  const distinctUnits = new Set(amsTrays.map(t => amsUnitIdFromSlot(t.slot)));
+  // Mehrere physische AMS-Einheiten (v2.10.0): Faecher je Einheit
+  // gruppiert mit Kopfzeile, Fach-Nummer = flat_index (unveraendert).
+  const distinctUnits = new Set(amsTrays.map(tr => amsUnitIdFromSlot(tr.slot)));
   const showUnit = distinctUnits.size > 1;
-  const trayLabel = (t) => showUnit
-    ? `${amsUnitLabel(amsUnitIdFromSlot(t.slot))} &middot; Fach ${t.flat_index}`
-    : `AMS-Fach ${t.flat_index}`;
 
-  const suggestionLabel = hasSuggestion
-    ? `${trayLabel(suggestedTray)} &middot; ${suggestedTray.type || '-'} &middot; <span title="${'#' + (suggestedTray.color || '').toUpperCase()}">${colorNameFor(suggestedTray.color)}</span>`
-    : `Extern (keine passende Farbe im AMS gefunden)`;
-
-  // "Andere Wahl"-Dropdown: ALLE AMS-Faecher (inkl. des bereits
-  // automatisch vorgeschlagenen - seit v2.10.3; vorher wurde es hier
-  // herausgefiltert, was die Ansicht verwirrend machte, weil ein Fach
-  // in der Liste fehlte, ohne dass erkennbar war, warum), plus immer
-  // die Option "Extern". Das vorgeschlagene Fach bekommt in
-  // der Liste zusaetzlich den Hinweis "(Vorschlag)", damit klar bleibt,
-  // welches davon die Datei-Empfehlung ist. Bei mehreren AMS-Einheiten
-  // zusaetzlich per <optgroup> nach Einheit gruppiert (Reihenfolge der
-  // Faecher bleibt dabei unveraendert).
-  // v2.12.0: der Text "manuell am Display" wurde entfernt (auf
-  // Nutzerwunsch) - diese Auswahl erscheint am Drucker selbst nie und
-  // hat nur verwirrt; die Option bleibt unter dem Wert -1 funktional
-  // unveraendert erhalten (siehe confirmAmsModal()).
-  const optionLabelFor = (t) => {
-    const remain = (t.remain === undefined || t.remain === null || t.remain < 0) ? '?' : t.remain + '%';
-    const trayColorName = colorNameFor(t.color);
-    const base = showUnit ? `Fach ${t.flat_index}` : `AMS-Fach ${t.flat_index}`;
-    const suggestedHint = (t.flat_index === suggested) ? ' (Vorschlag)' : '';
-    return `${base} &middot; ${t.type || '-'} &middot; ${trayColorName} &middot; ${remain}${suggestedHint}`;
-  };
-  let otherOptionsBody;
+  const chips = [];
   if(showUnit){
-    const groups = groupAmsBySlotUnit(amsTrays);
-    otherOptionsBody = groups.map(g => {
-      const opts = g.trays.map(t => `<option value="${t.flat_index}">${optionLabelFor(t)}</option>`).join('');
-      return `<optgroup label="${amsUnitLabel(g.unitId)}">${opts}</optgroup>`;
-    }).join('');
+    groupAmsBySlotUnit(amsTrays).forEach(g => {
+      chips.push(`<div class="ams2-unit">${amsUnitLabel(g.unitId)}</div>`);
+      g.trays.forEach(tr => chips.push(amsChipHtml(i, tr.flat_index, tr.empty ? '' : tr.color,
+        `Fach ${tr.flat_index}`, tr.empty ? t('ams2_empty') : `${amsTrayTitle(tr)} &middot; ${colorNameFor(tr.color)}`, tr.empty ? null : tr.remain,
+        tr.flat_index === suggested && hasSuggestion, tr.flat_index === suggested && hasSuggestion,
+        `${amsUnitLabel(g.unitId)} \u00b7 Fach ${tr.flat_index} \u00b7 ${amsTrayTitle(tr)}`, !!tr.empty)));
+    });
   } else {
-    otherOptionsBody = amsTrays.map(t => `<option value="${t.flat_index}">${optionLabelFor(t)}</option>`).join('');
+    amsTrays.forEach(tr => chips.push(amsChipHtml(i, tr.flat_index, tr.empty ? '' : tr.color,
+      `AMS-Fach ${tr.flat_index}`, tr.empty ? t('ams2_empty') : `${amsTrayTitle(tr)} &middot; ${colorNameFor(tr.color)}`, tr.empty ? null : tr.remain,
+      tr.flat_index === suggested && hasSuggestion, tr.flat_index === suggested && hasSuggestion,
+      `AMS-Fach ${tr.flat_index} \u00b7 ${amsTrayTitle(tr)}`, !!tr.empty)));
   }
-  const otherOptions = `<option value="-1">Extern</option>` + otherOptionsBody;
+  // Extern (Wert -1) immer als letzte Kachel; ausgewaehlt, wenn die Datei
+  // keinen passenden AMS-Treffer vorschlaegt.
+  chips.push(amsChipHtml(i, -1, '', t('ams2_external'), t('ams2_external_sub'), null, false, !hasSuggestion));
 
-  const groupName = 'ams-choice-' + i;
+  const chosenText = hasSuggestion
+    ? `${showUnit ? amsUnitLabel(amsUnitIdFromSlot(suggestedTray.slot)) + ' &middot; Fach ' : 'AMS-Fach '}${suggestedTray.flat_index} &middot; ${amsTrayTitle(suggestedTray)}`
+    : t('ams2_external');
+  const note = (!hasSuggestion && amsTrays.length)
+    ? `<div class="ams2-note">${t('ams2_no_match')}</div>` : '';
+
   return `
-    <div class="ams-row" data-filament-index="${i}" data-true-index="${filament.index}" data-suggested="${suggested}">
-      <div class="ams-swatch" style="background:#${filament.color}" title="${filamentHexTitle}"></div>
-      <div class="ams-row-body">
-        <div class="ams-row-label" title="${filamentHexTitle}">Filament ${i + 1} <span class="ams-row-type">(${filament.type || '-'} &middot; ${filamentColorName})</span></div>
-        <label class="ams-radio">
-          <input type="radio" name="${groupName}" value="suggested" checked onchange="amsRowToggle(${i})">
-          <span>Vorschlag aus Datei verwenden: <b>${suggestionLabel}</b></span>
-        </label>
-        <label class="ams-radio">
-          <input type="radio" name="${groupName}" value="other" onchange="amsRowToggle(${i})">
-          <span>Anderes Material aus dem AMS waehlen:</span>
-          <select class="ams-row-select" id="ams-other-${i}" disabled>${otherOptions}</select>
-        </label>
+    <div class="ams-row ams2-card" data-filament-index="${i}" data-true-index="${filament.index}" data-suggested="${suggested}" data-choice="${hasSuggestion ? suggested : -1}">
+      <div class="ams2-card-head">
+        <div class="ams2-want" title="${filamentHexTitle}">
+          <span class="ams2-dot" style="background:#${filament.color}"></span>
+          <div>
+            <div class="ams2-want-name">Filament ${i + 1}</div>
+            <div class="ams2-want-sub">${filament.type || '-'} &middot; ${filamentColorName}</div>
+          </div>
+        </div>
+        <span class="ams2-arrow">&rarr;</span>
+        <div class="ams2-chosen" id="ams2-chosen-${i}">${chosenText}</div>
       </div>
+      ${note}
+      <div class="ams2-chips">${chips.join('')}</div>
     </div>`;
 }
 
-function amsRowToggle(i){
-  const select = document.getElementById('ams-other-' + i);
-  const row = select.closest('.ams-row');
-  const chosen = row.querySelector(`input[name="ams-choice-${i}"]:checked`).value;
-  select.disabled = chosen !== 'other';
+// Kachel antippen: Auswahl merken, Markierung + Kurzfassung oben aktualisieren.
+function amsPick(i, value){
+  const row = document.querySelector(`#amsModalRows .ams-row[data-filament-index="${i}"]`);
+  if(!row) return;
+  row.dataset.choice = String(value);
+  row.querySelectorAll('.ams2-chip').forEach(c => c.classList.toggle('selected', c.dataset.value === String(value)));
+  const sel = row.querySelector('.ams2-chip.selected');
+  const target = document.getElementById('ams2-chosen-' + i);
+  if(sel && target) target.textContent = sel.dataset.summary;
 }
 
 function closeAmsModal(){
@@ -12104,7 +12388,7 @@ function resetAmsProgress(){
   document.getElementById('amsProgressBar').style.width = '0%';
   document.getElementById('amsProgressLabel').textContent = '';
   document.getElementById('amsModalConfirmBtn').disabled = false;
-  document.getElementById('amsModalConfirmBtn').textContent = 'Drucken starten';
+  document.getElementById('amsModalConfirmBtn').textContent = t('btn_start_print');
   document.getElementById('amsModalCancelBtn').disabled = false;
 }
 
@@ -12155,9 +12439,9 @@ async function confirmAmsModal(){
   rows.forEach(row => {
     const i = row.dataset.filamentIndex;
     const trueIndex = parseInt(row.dataset.trueIndex, 10);
-    const suggested = parseInt(row.dataset.suggested, 10);
-    const chosen = row.querySelector(`input[name="ams-choice-${i}"]:checked`).value;
-    const value = (chosen === 'suggested') ? suggested : parseInt(document.getElementById('ams-other-' + i).value, 10);
+    // v2.18.0: Auswahl kommt aus den Fach-Kacheln (data-choice, Start =
+    // Vorschlag aus der Datei); Wert -1 = Extern wie bisher.
+    const value = parseInt(row.dataset.choice, 10);
     if(!Number.isNaN(trueIndex) && trueIndex >= 0 && trueIndex < mapping.length){
       mapping[trueIndex] = value;
       usedIdx.push(trueIndex);
@@ -12179,11 +12463,14 @@ async function confirmAmsModal(){
   // v2.13.0: Fluss-Kalibrierungs-Einstellung aus der Checkbox mitsenden -
   // siehe api_print_confirm()/_request_print() auf Backend-Seite.
   const flowCali = document.getElementById('amsModalFlowCali').checked;
+  // v2.18.0: Duesenversatz-Kalibrierung (nur Mehr-Duesen-Drucker; bei
+  // ausgeblendeter Option bleibt der Wert true = Befehl unveraendert).
+  const nozzleOffsetCali = document.getElementById('amsModalNozzleOffset').checked;
 
   try{
     const res = await fetch('/api/printers/' + printerId + '/print/confirm', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({job_id: jobId, mapping: mapping, timelapse: timelapse, bed_leveling: bedLeveling, flow_cali: flowCali, used: usedIdx})
+      body: JSON.stringify({job_id: jobId, mapping: mapping, timelapse: timelapse, bed_leveling: bedLeveling, flow_cali: flowCali, nozzle_offset_cali: nozzleOffsetCali, used: usedIdx})
     });
     const data = await res.json();
     if(!res.ok){

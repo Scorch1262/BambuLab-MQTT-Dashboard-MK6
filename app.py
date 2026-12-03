@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.18.1"
+APP_VERSION = "2.21.1"
 
 import os
 import sys
@@ -6576,6 +6576,149 @@ def rtsp_camera_stream(camera_id):
 
 
 # ----------------------------------------------------------------------
+# v2.19.0: Material-Reiter - Offline-Materialdatenbank (Bambu Lab) und
+# eigener Materialbestand.
+# Quellen/Lizenzen: Eigenschaften = Bambu Lab Technical Data Sheets bzw.
+# Filament Guide (Typwerte an Probekoerpern, keine Garantie; None = nicht
+# verifiziert); Farbwerte (hex) = SpoolmanDB (MIT); Filament-/Varianten-
+# codes = queengooborg/Bambu-Lab-RFID-Library (GPL-3.0, nur Fakten wie
+# Namen/Nummern uebernommen). Die Vorschaubilder sind generierte
+# Spulen-Illustrationen (keine Produktfotos), siehe matSpoolSvg().
+# ----------------------------------------------------------------------
+MATERIAL_DB = json.loads('''{"lines":[{"id":"PLA Basic","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24,"ts":39,"el":12.2,"hdt":57,"fs":76,"em":2750,"imp":26.6},"tags":[],"colors":[{"name":"Orange","code":"10300","variant":"A00-A0/A00-A00/A00-A1","hex":["FF6A13"],"dir":null},{"name":"Pumpkin Orange","code":"10301","variant":"A00-A1","hex":["FF9016"],"dir":null},{"name":"Blue Gray","code":"10602","variant":"A00-B01/A00-B1","hex":["5B6579"],"dir":null},{"name":"Cobalt Blue","code":"10604","variant":"A00-B3","hex":["0056B8"],"dir":null},{"name":"Turquoise","code":"10605","variant":"A00-B5","hex":["00B1B7"],"dir":null},{"name":"Cyan","code":"10603","variant":"A00-B08/A00-B8","hex":["0086D6"],"dir":null},{"name":"Blue","code":"10601","variant":"A00-B09/A00-B9","hex":["0A2989"],"dir":null},{"name":"Gray","code":"10103","variant":"A00-D0/A00-D00","hex":["8E9089"],"dir":null},{"name":"Silver","code":"10102","variant":"A00-D01/A00-D1","hex":["A6A9AA"],"dir":null},{"name":"Light Gray","code":"10104","variant":"A00-D02/A00-D2","hex":["D1D3D5"],"dir":null},{"name":"Dark Gray","code":"10105","variant":"A00-D03/A00-D3","hex":["545454"],"dir":null},{"name":"Mistletoe Green","code":"10502","variant":"A00-G02/A00-G2","hex":["3F8E43"],"dir":null},{"name":"Bright Green","code":"10503","variant":"A00-G3","hex":["BECF00"],"dir":null},{"name":"Bambu Green","code":"10501","variant":"A00-G06/A00-G1/A00-G6","hex":["00AE42"],"dir":null},{"name":"Black","code":"10101","variant":"A00-K0/A00-K00","hex":["000000"],"dir":null},{"name":"Brown","code":"10800","variant":"A00-N0","hex":["9D432C"],"dir":null},{"name":"Cocoa Brown","code":"10802","variant":"A00-N1","hex":["6F5034"],"dir":null},{"name":"Beige","code":"10201","variant":"A00-P0/A00-P00","hex":["F7E6DE"],"dir":null},{"name":"Pink","code":"10203","variant":"A00-A0/A00-P01/A00-P1","hex":["F55A74"],"dir":null},{"name":"Indigo Purple","code":"10701","variant":"A00-P2","hex":["482960"],"dir":null},{"name":"Purple","code":"10700","variant":"A00-P05/A00-P5","hex":["5E43B7"],"dir":null},{"name":"Magenta","code":"10202","variant":"A00-P06/A00-P6","hex":["EC008C"],"dir":null},{"name":"Red","code":"10200","variant":"A00-R0/A00-R00","hex":["C12E1F"],"dir":null},{"name":"Maroon Red","code":"10205","variant":"A00-R2","hex":["9D2235"],"dir":null},{"name":"Hot Pink","code":"10204","variant":"A00-R3","hex":["F5547C"],"dir":null},{"name":"Jade White","code":"10100","variant":"A00-W01/A00-W1","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"10400","variant":"A00-Y0/A00-Y00","hex":["F4EE2A"],"dir":null},{"name":"Sunflower Yellow","code":"10402","variant":"A00-Y2","hex":["FEC600"],"dir":null},{"name":"Bronze","code":"10801","variant":"A00-Y03/A00-Y3","hex":["847D48"],"dir":null},{"name":"Gold","code":"10401","variant":"A00-Y04/A00-Y4","hex":["E4BD68"],"dir":null},{"name":"Green","code":"10500","variant":"A00-G0","hex":["BECF00"],"dir":null}]},{"id":"PLA Lite","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Black","code":"16100","variant":"A18-K0","hex":["000000"],"dir":null},{"name":"Yellow","code":"16400","variant":"A18-Y0","hex":["EFE255"],"dir":null},{"name":"White","code":"16103","variant":"A18-W0","hex":["FFFFFF"],"dir":null},{"name":"Cyan","code":"16600","variant":"A18-B0","hex":["4DAFDA"],"dir":null},{"name":"Red","code":"16200","variant":"A18-R0","hex":["C6001A"],"dir":null},{"name":"Gray","code":"16101","variant":"A18-D0","hex":["999D9D"],"dir":null},{"name":"Blue","code":"16601","variant":"A18-B1","hex":["004EA8"],"dir":null},{"name":"Sunflower Yellow","code":"16401","variant":"A18-Y1","hex":["EFE255"],"dir":null},{"name":"Green","code":"16501","variant":"A18-G1","hex":[],"dir":null},{"name":"Orange","code":"16301","variant":"A18-A1","hex":[],"dir":null},{"name":"Matte Beige","code":"16700","variant":"A18-P0","hex":[],"dir":null},{"name":"Cocoa Brown","code":"16800","variant":"?","hex":[],"dir":null},{"name":"Dark Gray","code":"16102","variant":"?","hex":["999D9D"],"dir":null}]},{"id":"PLA Matte","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":32.8,"em":2360,"fs":53},"tags":["matte"],"colors":[{"name":"Mandarin Orange","code":"11300","variant":"A01-A2","hex":["F99963"],"dir":null},{"name":"Sky Blue","code":"11603","variant":"A01-B0","hex":["56B7E6"],"dir":null},{"name":"Marine Blue","code":"11600","variant":"A01-B3","hex":["0078BF"],"dir":null},{"name":"Ice Blue","code":"11601","variant":"A01-B4","hex":["A3D8E1"],"dir":null},{"name":"Dark Blue","code":"11602","variant":"A01-B6","hex":["042F56"],"dir":null},{"name":"Nardo Gray","code":"11104","variant":"A01-D0","hex":["757575"],"dir":null},{"name":"Ash Gray","code":"11102","variant":"A01-D03/A01-D3","hex":["9B9EA0"],"dir":null},{"name":"Apple Green","code":"11502","variant":"A01-G0","hex":["C2E189"],"dir":null},{"name":"Grass Green","code":"11500","variant":"A01-G1","hex":["61C680"],"dir":null},{"name":"Dark Green","code":"11501","variant":"A01-G7","hex":["68724D"],"dir":null},{"name":"Charcoal","code":"11101","variant":"A01-K01/A01-K1","hex":["000000"],"dir":null},{"name":"Dark Chocolate","code":"11802","variant":"A01-N0","hex":["4D3324"],"dir":null},{"name":"Latte Brown","code":"11800","variant":"A01-N1","hex":["D3B7A7"],"dir":null},{"name":"Dark Brown","code":"11801","variant":"A01-N2","hex":["7D6556"],"dir":null},{"name":"Caramel","code":"11803","variant":"A01-N3","hex":["AE835B"],"dir":null},{"name":"Sakura Pink","code":"11201","variant":"A01-P03/A01-P3","hex":["E8AFCF"],"dir":null},{"name":"Lilac Purple","code":"11700","variant":"A01-P4","hex":["AE96D4"],"dir":null},{"name":"Scarlet Red","code":"11200","variant":"A01-R1","hex":["DE4343"],"dir":null},{"name":"Terracotta","code":"11203","variant":"A01-R2","hex":["B15533"],"dir":null},{"name":"Plum","code":"11204","variant":"A01-R3","hex":["950051"],"dir":null},{"name":"Dark Red","code":"11202","variant":"A01-R4","hex":["BB3D43"],"dir":null},{"name":"Ivory White","code":"11100","variant":"A01-W02/A01-W2","hex":["FFFFFF"],"dir":null},{"name":"Bone White","code":"11103","variant":"A01-W3","hex":["CBC6B8"],"dir":null},{"name":"Lemon Yellow","code":"11400","variant":"A01-A2/A01-Y2","hex":["F7D959"],"dir":null},{"name":"Desert Tan","code":"11401","variant":"A01-Y3","hex":["E8DBB7"],"dir":null}]},{"id":"PLA Basic Gradient","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24},"tags":["multicolor"],"colors":[{"name":"Arctic Whisper","code":"10900","variant":"A00-M0","hex":["9CDBD9","FFFFFF"],"dir":"longitudinal"},{"name":"Solar Breeze","code":"10901","variant":"A00-M1","hex":["E94B3C","FFFFFF"],"dir":"longitudinal"},{"name":"Ocean to Meadow","code":"10902","variant":"A00-M2","hex":["307FE2","54FF9B"],"dir":"longitudinal"},{"name":"Pink Citrus","code":"10903","variant":"A00-M3","hex":["F78F77","E4505A"],"dir":"longitudinal"},{"name":"Mint Lime","code":"10904","variant":"A00-M4","hex":["B6FF43","4EC939"],"dir":"longitudinal"},{"name":"Blueberry Bubblegum","code":"10905","variant":"A00-M5","hex":["6FCAEF","8573DD"],"dir":"longitudinal"},{"name":"Dusk Glare","code":"10906","variant":"A00-M6","hex":["ED9558","CE4406"],"dir":"longitudinal"},{"name":"Cotton Candy Cloud","code":"10907","variant":"A00-M7","hex":["E7C1D5","8EC9E9"],"dir":"longitudinal"}]},{"id":"PLA Glow","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":8.6},"tags":["glow","abrasive"],"colors":[{"name":"Glow Orange","code":"15300","variant":"A12-A0","hex":["FF9D5B"],"dir":null},{"name":"Glow Blue","code":"15600","variant":"A12-B0","hex":["7AC0E9"],"dir":null},{"name":"Glow Green","code":"15500","variant":"A12-G0","hex":["A1FFAC"],"dir":null},{"name":"Glow Pink","code":"15200","variant":"A12-R0","hex":["F17B8F"],"dir":null},{"name":"Glow Yellow","code":"15400","variant":"A12-Y0","hex":["F8FF80"],"dir":null}]},{"id":"PLA Marble","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.22,"vicat":57,"hdt":56,"ts":42,"el":6.7,"em":2920},"tags":["marble"],"colors":[{"name":"White Marble","code":"13103","variant":"A07-D4","hex":["F7F3F0"],"dir":null},{"name":"Red Granite","code":"13201","variant":"A07-R5","hex":["AD4E38"],"dir":null}]},{"id":"PLA Aero","family":"PLA","props":{"noz":[220,260],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.21,"tm":153,"tg":55,"el":2.6,"em":1690,"ts":24},"tags":["foaming"],"colors":[{"name":"Gray","code":"14104","variant":"?","hex":[],"dir":null},{"name":"Black","code":"14103","variant":"A11-K0","hex":["000000"],"dir":null},{"name":"White","code":"14102","variant":"A11-W0","hex":["FFFFFF"],"dir":null}]},{"id":"PLA Sparkle","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":156,"tg":56,"vicat":57,"ts":33,"el":11.7,"em":2310},"tags":["sparkle"],"colors":[{"name":"Royal Purple Sparkle","code":"13700","variant":"A08-B7","hex":["483D8B"],"dir":null},{"name":"Slate Gray Sparkle","code":"13102","variant":"A08-D5","hex":["8E9089"],"dir":null},{"name":"Alpine Green Sparkle","code":"13501","variant":"A08-G3","hex":["3F5443"],"dir":null},{"name":"Onyx Black Sparkle","code":"13101","variant":"A08-K02/A08-K2","hex":["2D2B28"],"dir":null},{"name":"Crimson Red Sparkle","code":"13200","variant":"A08-R2","hex":["792B36"],"dir":null},{"name":"Classic Gold Sparkle","code":"13402","variant":"A08-Y1","hex":["CEA629"],"dir":null}]},{"id":"PLA Metal","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":34,"el":14.7},"tags":["metal"],"colors":[{"name":"Iron Gray Metallic","code":"13100","variant":"A02-D2","hex":["43403D"],"dir":null},{"name":"Iridium Gold Metallic","code":"13400","variant":"A02-Y1","hex":["B39B84"],"dir":null},{"name":"Oxide Green Metallic","code":"13500","variant":"A02-G2","hex":["1D7C6A"],"dir":null},{"name":"Cobalt Blue Metallic","code":"13600","variant":"A02-B2","hex":["39699E"],"dir":null},{"name":"Copper Brown Metallic","code":"13800","variant":"A02-N3","hex":["AA6443"],"dir":null}]},{"id":"PLA Translucent","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":["translucent"],"colors":[{"name":"Red","code":"13210","variant":"A17-R0","hex":["B50011"],"dir":null},{"name":"Cherry Pink","code":"13211","variant":"A17-R1","hex":["F5B6CD"],"dir":null},{"name":"Orange","code":"13301","variant":"A17-A0","hex":["F74E02"],"dir":null},{"name":"Mellow Yellow","code":"13410","variant":"A17-Y0","hex":["F5DBAB"],"dir":null},{"name":"Light Jade","code":"13510","variant":"A17-G0","hex":["96D8AF"],"dir":null},{"name":"Ice Blue","code":"13610","variant":"A17-B0","hex":["B8CDE9"],"dir":null},{"name":"Blue","code":"13611","variant":"A17-B1","hex":["0047BB"],"dir":null},{"name":"Teal","code":"13612","variant":"A17-B2","hex":["009FA1"],"dir":null},{"name":"Purple","code":"13710","variant":"A17-P0","hex":["8344B0"],"dir":null},{"name":"Lavender","code":"13711","variant":"A17-P1","hex":["B8ACD6"],"dir":null}]},{"id":"PLA Silk+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk"],"colors":[{"name":"Baby Blue","code":"13603","variant":"A06-B0/A06-B00","hex":["A8C6EE"],"dir":null},{"name":"Blue","code":"13604","variant":"A06-B01/A06-B1","hex":["008BDA"],"dir":null},{"name":"Titan Gray","code":"13108","variant":"A06-D0/A06-D00","hex":["5F6367"],"dir":null},{"name":"Silver","code":"13109","variant":"A06-D00/A06-D01/A06-D1","hex":["C8C8C8"],"dir":null},{"name":"Candy Green","code":"13506","variant":"A06-G0/A06-G00","hex":["018814"],"dir":null},{"name":"Mint","code":"13507","variant":"A06-G01/A06-G1","hex":["96DCB9"],"dir":null},{"name":"Purple","code":"13702","variant":"A06-P0/A06-P00","hex":["8671CB"],"dir":null},{"name":"Candy Red","code":"13205","variant":"A06-R0","hex":["D02727"],"dir":null},{"name":"Rose Gold","code":"13206","variant":"A06-R01/A06-R1","hex":["BA9594"],"dir":null},{"name":"Pink","code":"13207","variant":"A06-R2","hex":["F7ADA6"],"dir":null},{"name":"White","code":"13110","variant":"A06-W0/A06-W00","hex":["FFFFFF"],"dir":null},{"name":"Champagne","code":"13404","variant":"A06-Y0","hex":["F3CFB2"],"dir":null},{"name":"Gold","code":"13405","variant":"A06-Y1","hex":["F4A925"],"dir":null}]},{"id":"PLA Silk Multi-Color","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk","multicolor"],"colors":[{"name":"Gilded Rose","code":"13901","variant":"A00-M1/A05-T1","hex":["FF9425","FCA2BF"],"dir":"coaxial"},{"name":"Midnight Blaze","code":"13902","variant":"A05-T2/A05-T3","hex":["0047BB","7D1B49"],"dir":"coaxial"},{"name":"Neon City","code":"13903","variant":"A05-M4/A05-T3","hex":["0047BB","BB22A3"],"dir":"coaxial"},{"name":"Blue Hawaii","code":"13904","variant":"A05-T4","hex":["60A4E8","4CE4A0"],"dir":"coaxial"},{"name":"Velvet Eclipse (Black-Red)","code":"13905","variant":"A05-T5","hex":["000000","A34342"],"dir":"coaxial"},{"name":"South Beach","code":"13906","variant":"A05-M1","hex":["F772A4","00918B"],"dir":"longitudinal"},{"name":"Aurora Purple","code":"13909","variant":"A05-M4","hex":["7F3696","006EC9"],"dir":"longitudinal"},{"name":"Dawn Radiance","code":"13912","variant":"A05-M8","hex":["EC984C","6CD4BC","A66EB9","D87694"],"dir":"longitudinal"},{"name":"Mystic Magenta","code":"13913","variant":"A05-T7","hex":["720062","3A913F"],"dir":"coaxial"},{"name":"Phantom Blue","code":"13916","variant":"A05-T9","hex":["00629B","000000"],"dir":"coaxial"}]},{"id":"PLA Galaxy","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":9.3,"em":2200},"tags":["sparkle"],"colors":[{"name":"Purple","code":"13602","variant":"A15-B0","hex":["594177"],"dir":null},{"name":"Green","code":"13503","variant":"A15-G0","hex":["3B665E"],"dir":null},{"name":"Nebulae","code":"13504","variant":"A15-G01/A15-G1","hex":["424379"],"dir":null},{"name":"Brown","code":"13203","variant":"A15-R0","hex":["684A43"],"dir":null}]},{"id":"PLA Wood","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":15.3},"tags":["wood"],"colors":[{"name":"Classic Birch","code":"13505","variant":"A16-G0","hex":["918669"],"dir":null},{"name":"Black Walnut","code":"13107","variant":"A16-K0/A16-R0","hex":["4F3F24"],"dir":null},{"name":"Clay Brown","code":"13801","variant":"A16-N0","hex":["995F11"],"dir":null},{"name":"Rosewood","code":"13204","variant":"A16-R0","hex":["4C241C"],"dir":null},{"name":"White Oak","code":"13106","variant":"A16-W0","hex":["D6CCA3"],"dir":null},{"name":"Ochre Yellow","code":"13403","variant":"A16-Y0","hex":["C98935"],"dir":null}]},{"id":"PLA-CF","family":"PLA","props":{"noz":[210,240],"bed":[45,65],"dry":[55,8],"hard":1,"enc":1,"ts":38,"el":8.4,"hdt":55,"fs":89,"em":3950,"imp":23.2,"vicat":69,"dens":1.22,"tm":165,"tg":63},"tags":["cf","abrasive"],"colors":[{"name":"Royal Blue","code":"14601","variant":"A50-B6","hex":["2842AD"],"dir":null},{"name":"Jeans Blue","code":"14600","variant":"A50-B9","hex":["6E88BC"],"dir":null},{"name":"Lava Gray","code":"14101","variant":"A50-D6","hex":["4D5054"],"dir":null},{"name":"Matcha Green","code":"14500","variant":"A50-G7","hex":["5C9748"],"dir":null},{"name":"Black","code":"14100","variant":"A50-K0","hex":["000000"],"dir":null},{"name":"Iris Purple","code":"14700","variant":"A50-P7","hex":["69398E"],"dir":null},{"name":"Burgundy Red","code":"14200","variant":"A50-R4","hex":["951E23"],"dir":null}]},{"id":"PLA Tough+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":158,"tg":57,"vicat":58,"hdt":53,"dens":1.26,"el":8.2,"em":2730,"fs":92},"tags":["tough"],"colors":[{"name":"Black","code":"12104","variant":"A10-K0","hex":["000000"],"dir":null},{"name":"Gray","code":"12105","variant":"A10-D0","hex":["AFB1AE"],"dir":null},{"name":"Silver","code":"12106","variant":"A10-D1","hex":["959698"],"dir":null},{"name":"White","code":"12107","variant":"A10-W0","hex":["FFFFFF"],"dir":null},{"name":"Orange","code":"12301","variant":"A10-A0","hex":["DC3A27"],"dir":null},{"name":"Yellow","code":"12401","variant":"A10-Y0","hex":["F4D53F"],"dir":null},{"name":"Cyan","code":"12601","variant":"A10-B0","hex":["009BD8"],"dir":null}]},{"id":"PLA Pure","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Pure White","code":"17100","variant":"A19-W00","hex":["FFFFFF"],"dir":null},{"name":"Absolute Black","code":"17101","variant":"A19-K00","hex":["000000"],"dir":null},{"name":"Milky Pink","code":"17200","variant":"A19-P00","hex":["F7CED7"],"dir":null},{"name":"Baby Blue","code":"17600","variant":"A19-B00","hex":["A4DBE8"],"dir":null},{"name":"Apricot","code":"17300","variant":"A19-A00","hex":["FFB673"],"dir":null}]},{"id":"PLA Palette","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Cyan","code":"18600","variant":"A20-B00","hex":["0090DA"],"dir":null},{"name":"Magenta","code":"18200","variant":"A20-R00","hex":["E24585"],"dir":null},{"name":"Yellow","code":"18400","variant":"A20-Y00","hex":["FCE300"],"dir":null},{"name":"Key","code":"18101","variant":"?","hex":["000000"],"dir":null},{"name":"White","code":"18100","variant":"A20-W00","hex":["FFFFFF"],"dir":null}]},{"id":"PETG Basic","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":225,"tg":68,"vicat":78,"hdt":69,"ts":48,"em":1670,"fs":65,"imp":52.7},"tags":[],"colors":[{"name":"Black","code":"30105","variant":"G00-K0/G00-K00/G02-K0","hex":["000000"],"dir":null},{"name":"White","code":"30106","variant":"G00-W0/G00-W00","hex":["FFFFFF"],"dir":null},{"name":"Gray","code":"30107","variant":"G00-D0/G00-D00","hex":["7F7E83"],"dir":null},{"name":"Yellow","code":"30402","variant":"G00-Y0","hex":["FCE300"],"dir":null},{"name":"Red","code":"30201","variant":"G00-R0","hex":["D6001C"],"dir":null},{"name":"Reflex Blue","code":"30603","variant":"G00-B00","hex":["001489"],"dir":null},{"name":"Dark Brown","code":"30800","variant":"G00-N00","hex":["4F2C1D"],"dir":null},{"name":"Green","code":"30502","variant":"G00-G00","hex":["009639"],"dir":null},{"name":"Orange","code":"30301","variant":"G00-A00","hex":["FF671F"],"dir":null},{"name":"Pine Green","code":"30503","variant":"G00-G01","hex":["009639"],"dir":null},{"name":"Navy Blue","code":"30604","variant":"G00-B01","hex":["001489"],"dir":null},{"name":"Misty Blue","code":"30108","variant":"G00-D01","hex":["001489"],"dir":null},{"name":"Dark Beige","code":"30403","variant":"G00-Y01","hex":[],"dir":null},{"name":"Lime Green","code":"30404","variant":"G00-G8","hex":["7CD82B"],"dir":null},{"name":"Clear","code":"30103","variant":"G00-C1","hex":[],"dir":null}]},{"id":"PETG HF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":214,"tg":66,"vicat":70,"dens":1.28,"em":2050,"fs":64,"imp":31.5,"el":8.6},"tags":[],"colors":[{"name":"Orange","code":"33300","variant":"G02-A0","hex":["F75403"],"dir":null},{"name":"Blue","code":"33600","variant":"G02-B0","hex":["002E96"],"dir":null},{"name":"Lake Blue","code":"33601","variant":"G02-B1","hex":["1F79E5"],"dir":null},{"name":"Gray","code":"33101","variant":"G02-D0","hex":["ADB1B2"],"dir":null},{"name":"Dark Gray","code":"33103","variant":"G02-D1","hex":["515151"],"dir":null},{"name":"Green","code":"33500","variant":"G02-G0","hex":["00AE42"],"dir":null},{"name":"Lime Green","code":"33501","variant":"G02-G1","hex":["6EE53C"],"dir":null},{"name":"Forest Green","code":"33502","variant":"G02-G2","hex":["39541A"],"dir":null},{"name":"Black","code":"33102","variant":"G02-K0","hex":["000000"],"dir":null},{"name":"Peanut Brown","code":"33801","variant":"G02-N1","hex":["875718"],"dir":null},{"name":"Red","code":"33200","variant":"G02-R0","hex":["EB3A3A"],"dir":null},{"name":"White","code":"33100","variant":"G02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"33400","variant":"G02-Y0","hex":["FFD00B"],"dir":null},{"name":"Cream","code":"33401","variant":"G02-Y1","hex":["F9DFB9"],"dir":null}]},{"id":"PETG Matte","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1},"tags":["matte"],"colors":[{"name":"Black","code":"35101","variant":"G03-K00","hex":["000000"],"dir":null},{"name":"White","code":"35100","variant":"G03-W00","hex":["FFFFFF"],"dir":null},{"name":"Pink","code":"35700","variant":"G03-P00","hex":["FABBCB"],"dir":null},{"name":"Violet","code":"35702","variant":"G03-P02","hex":["A7A4E0"],"dir":null},{"name":"Baby Blue","code":"35600","variant":"G03-B00","hex":["B9D9EB"],"dir":null},{"name":"Avocado Green","code":"35501","variant":"G03-G01","hex":["BCE194"],"dir":null},{"name":"Lime","code":"35500","variant":"?","hex":["C0DF16"],"dir":null},{"name":"Gray","code":"35102","variant":"G03-D00","hex":["7F7E83"],"dir":null}]},{"id":"PETG Translucent","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"ts":33,"el":8.2},"tags":["translucent"],"colors":[{"name":"Translucent Orange","code":"32300","variant":"G01-A0/G02-A0","hex":["FF911A"],"dir":null},{"name":"Translucent Light Blue","code":"32600","variant":"G01-B0","hex":["61B0FF"],"dir":null},{"name":"Clear","code":"32101","variant":"G01-C0","hex":["FFFFFF"],"dir":null},{"name":"Translucent Gray","code":"32100","variant":"G01-D0","hex":["8E8E8E"],"dir":null},{"name":"Translucent Olive","code":"32500","variant":"G01-G0","hex":["748C45"],"dir":null},{"name":"Translucent Teal","code":"32501","variant":"G01-G1","hex":["77EDD7"],"dir":null},{"name":"Translucent Brown","code":"32800","variant":"G01-N0","hex":["C9A381"],"dir":null},{"name":"Translucent Purple","code":"32700","variant":"G01-P0","hex":["D6ABFF"],"dir":null},{"name":"Translucent Pink","code":"32200","variant":"G01-P1","hex":["F9C1BD"],"dir":null}]},{"id":"PETG-CF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":1,"enc":1,"dens":1.25,"tm":225,"tg":68,"ts":59,"el":10.4,"hdt":74,"fs":70,"em":2910,"imp":41.2},"tags":["cf","abrasive"],"colors":[{"name":"Indigo Blue","code":"31600","variant":"G50-B6","hex":["324585"],"dir":null},{"name":"Titan Gray","code":"31101","variant":"G50-D6","hex":["565656"],"dir":null},{"name":"Malachite Green","code":"31500","variant":"G50-G7","hex":["16B08E"],"dir":null},{"name":"Black","code":"31100","variant":"G50-K0","hex":["000000"],"dir":null},{"name":"Violet Purple","code":"31700","variant":"G50-P7","hex":["583061"],"dir":null},{"name":"Brick Red","code":"31200","variant":"G50-R4","hex":["9F332A"],"dir":null}]},{"id":"ABS","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":87,"fs":62,"em":1880,"imp":39.3,"ts":41,"el":10.5},"tags":["solvent"],"colors":[{"name":"Orange","code":"40300","variant":"B00-A0","hex":["FF6A13"],"dir":null},{"name":"Blue","code":"40600","variant":"B00-B0","hex":["0A2CA5"],"dir":null},{"name":"Azure","code":"40601","variant":"B00-B4","hex":["489FDF"],"dir":null},{"name":"Navy Blue","code":"40602","variant":"B00-B6","hex":["0C2340"],"dir":null},{"name":"Mint","code":"40501","variant":"?","hex":["7AE1BF"],"dir":null},{"name":"Silver","code":"40102","variant":"B00-D1","hex":["87909A"],"dir":null},{"name":"Bambu Green","code":"40500","variant":"B00-G6","hex":["00AE42"],"dir":null},{"name":"Olive","code":"40502","variant":"B00-G7","hex":["789D4A"],"dir":null},{"name":"Black","code":"40101","variant":"B00-K0","hex":["000000"],"dir":null},{"name":"Lavender","code":"40701","variant":"B00-P4","hex":["7248BD"],"dir":null},{"name":"Purple","code":"40700","variant":"?","hex":["AF1685"],"dir":null},{"name":"Red","code":"40200","variant":"B00-R0","hex":["D32941"],"dir":null},{"name":"White","code":"40100","variant":"B00-W0/B00-W00","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"40400","variant":"B00-Y0","hex":["FCE900"],"dir":null},{"name":"Tangerine Yellow","code":"40402","variant":"B00-Y1","hex":["FFC72C"],"dir":null},{"name":"Beige","code":"40401","variant":"?","hex":["DFD1A7"],"dir":null}]},{"id":"ABS-GF","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"ts":36,"el":6.3,"em":2860,"fs":68,"imp":14.5,"hdt":99},"tags":["gf","abrasive"],"colors":[{"name":"Orange","code":"41300","variant":"B50-A0","hex":["F48438"],"dir":null},{"name":"Blue","code":"41600","variant":"?","hex":["0C3B95"],"dir":null},{"name":"Gray","code":"41102","variant":"?","hex":["C6C6C6"],"dir":null},{"name":"Green","code":"41500","variant":"?","hex":["61BF36"],"dir":null},{"name":"Black","code":"41101","variant":"B50-K0","hex":["000000"],"dir":null},{"name":"Red","code":"41200","variant":"B50-R0","hex":["E83100"],"dir":null},{"name":"White","code":"41100","variant":"B50-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"41400","variant":"?","hex":["FFE133"],"dir":null}]},{"id":"ASA","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":100,"ts":52,"fs":65,"em":1920,"imp":41.0},"tags":["uv"],"colors":[{"name":"Blue","code":"45600","variant":"B01-B0","hex":["2140B4"],"dir":null},{"name":"Gray","code":"45102","variant":"B01-D0","hex":["8A949E"],"dir":null},{"name":"Green","code":"45500","variant":"B01-G0","hex":["00A6A0"],"dir":null},{"name":"Black","code":"45101","variant":"B01-K0","hex":["000000"],"dir":null},{"name":"Red","code":"45200","variant":"B01-R0","hex":["E02928"],"dir":null},{"name":"White","code":"45100","variant":"B01-W0","hex":["FFFAF2"],"dir":null}]},{"id":"ASA Aero","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["foaming","uv"],"colors":[{"name":"White","code":"46100","variant":"B02-W0","hex":["F5F1DD"],"dir":null}]},{"id":"ASA-CF","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"el":9.6,"em":3740},"tags":["cf","abrasive","uv"],"colors":[{"name":"Black","code":"46101","variant":"B51-K0","hex":["000000"],"dir":null}]},{"id":"PC","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"hdt":117,"fs":108,"em":2310,"imp":34.8},"tags":["hightemp"],"colors":[{"name":"Clear Black","code":"60102","variant":"C00-C0/C00-C1","hex":["000000"],"dir":null},{"name":"Transparent","code":"60103","variant":"C00-C1","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"60101","variant":"C00-K0","hex":["000000"],"dir":null},{"name":"White","code":"60100","variant":"C00-W0","hex":["FFFFFF"],"dir":null}]},{"id":"PC FR","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"vicat":114,"dens":1.18},"tags":["flame","hightemp"],"colors":[{"name":"Gray","code":"63102","variant":"C01-D0","hex":["A8A8AA"],"dir":null},{"name":"Black","code":"63100","variant":"C01-K0","hex":["000000"],"dir":null},{"name":"White","code":"63101","variant":"C01-W0","hex":["FFFFFF"],"dir":null}]},{"id":"TPU for AMS","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"68D","ts":22.4,"el":">650"},"tags":["flex"],"colors":[{"name":"Blue","code":"53600","variant":"U02-B0","hex":["5898DD"],"dir":null},{"name":"Gray","code":"53102","variant":"U02-D0","hex":["939393"],"dir":null},{"name":"Neon Green","code":"53500","variant":"U02-G0","hex":["90FF1A"],"dir":null},{"name":"Black","code":"53101","variant":"U02-K0","hex":["000000"],"dir":null},{"name":"Red","code":"53200","variant":"U02-R0","hex":["ED0000"],"dir":null},{"name":"White","code":"53100","variant":"U02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"53400","variant":"U02-Y0","hex":["F9EF41"],"dir":null}]},{"id":"TPU 75A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"75A"},"tags":["flex"],"colors":[{"name":"Black","code":"56100","variant":"U06-K00","hex":["000000"],"dir":null},{"name":"Grass Green","code":"56501","variant":"?","hex":["7CCC6C"],"dir":null},{"name":"Dark Green","code":"56500","variant":"?","hex":["617354"],"dir":null},{"name":"Red","code":"56200","variant":"?","hex":["E4002B"],"dir":null},{"name":"Pink","code":"56701","variant":"?","hex":["FABBCB"],"dir":null},{"name":"Purple","code":"56700","variant":"?","hex":["AD96DC"],"dir":null},{"name":"Dark Ivory","code":"56401","variant":"?","hex":["F1E6B2"],"dir":null},{"name":"Lemon Yellow","code":"56400","variant":"?","hex":["FBDB65"],"dir":null},{"name":"Cyan","code":"56600","variant":"?","hex":["00A3E1"],"dir":null},{"name":"Mandarin Orange","code":"56300","variant":"?","hex":["FFA06A"],"dir":null}]},{"id":"PAHT-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.06,"tm":225,"tg":70,"ts":92,"el":8.4,"hdt":194,"fs":125,"em":4230,"imp":57.5,"vicat":220},"tags":["cf","abrasive","hygro","hightemp"],"colors":[{"name":"Black","code":"70100","variant":"N04-K0/N03-K0","hex":["000000"],"dir":null}]},{"id":"PA6-GF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.14,"vicat":210,"hdt":182,"tm":219,"tg":67},"tags":["gf","abrasive","hygro"],"colors":[{"name":"Blue","code":"72600","variant":"N08-B0","hex":["75AED8"],"dir":null},{"name":"White","code":"72102","variant":"N08-D0","hex":["EAEAE4"],"dir":null},{"name":"Gray","code":"72103","variant":"N08-D1","hex":["353533"],"dir":null},{"name":"Lime","code":"72500","variant":"N08-G0","hex":["C5ED48"],"dir":null},{"name":"Black","code":"72104","variant":"N08-K0","hex":["000000"],"dir":null},{"name":"Brown","code":"72800","variant":"N08-N0","hex":["5B492F"],"dir":null},{"name":"Orange","code":"72200","variant":"N08-R0","hex":["FF4800"],"dir":null},{"name":"Yellow","code":"72400","variant":"N08-Y0","hex":["FFCE00"],"dir":null}]},{"id":"Support for PLA/PETG","family":"SUP","props":{"noz":[220,250],"bed":[35,70],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"Nature","code":"65102","variant":"S05-C0","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"65103","variant":"S05-C0/S05-K0","hex":["000000"],"dir":null}]},{"id":"Support for PLA","family":"SUP","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"White","code":"65104","variant":"S02-W1","hex":["FFFFFF"],"dir":null}]},{"id":"Support for ABS","family":"SUP","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["support"],"colors":[{"name":"White","code":"66100","variant":"S06-W0","hex":["FFFFFF"],"dir":null}]},{"id":"Support for PA/PET","family":"SUP","props":{"noz":[260,300],"bed":[70,100],"dry":[80,8],"hard":0,"enc":2,"dens":1.17,"tm":255},"tags":["support"],"colors":[{"name":"Green","code":"65500","variant":"S01-G1/S03-G1","hex":["BECF00"],"dir":null}]},{"id":"PVA","family":"PVA","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1,"dens":1.27,"tm":202},"tags":["soluble","hygro"],"colors":[{"name":"Clear","code":"66400","variant":"S04-Y0","hex":["F0F1A8"],"dir":null}]},{"id":"TPU 95A HF","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"imp":125.2,"dens":1.22,"tm":183,"ts":27.3,"el":">650","shore":"95A"},"tags":["flex"],"colors":[{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":null,"variant":null,"hex":["F3E600"],"dir":null},{"name":"Blue","code":null,"variant":null,"hex":["0072CE"],"dir":null},{"name":"Red","code":null,"variant":null,"hex":["C8102E"],"dir":null},{"name":"Gray","code":null,"variant":null,"hex":["898D8D"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["101820"],"dir":null}]},{"id":"TPU 90A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"90A"},"tags":["flex"],"colors":[{"name":"Frozen","code":null,"variant":null,"hex":["FFFFFF","40B6E4"],"dir":"longitudinal"},{"name":"Blaze","code":null,"variant":null,"hex":["F1AAA8","D21B3C"],"dir":"longitudinal"},{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"TPU 85A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"85A"},"tags":["flex"],"colors":[{"name":"Neon Orange","code":null,"variant":null,"hex":["F68B1B"],"dir":null},{"name":"Light Cyan","code":null,"variant":null,"hex":["C3E2D6"],"dir":null}]},{"id":"PA6-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"hdt":186,"fs":151,"em":5460,"imp":40.3,"dens":1.09,"vicat":212,"tm":223,"ts":102,"el":5.8},"tags":["cf","abrasive","hygro"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PET-CF","family":"PET","props":{"noz":[260,300],"bed":[70,100],"dry":[80,10],"hard":1,"enc":2,"hdt":205,"fs":131,"em":5320,"imp":36.0},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PPS-CF","family":"PPS","props":{"noz":[310,350],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2,"hdt":264},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PPA-CF","family":"PPA","props":{"noz":[280,320],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]}],"meta":{"sources":["Bambu Lab Technical Data Sheets / Filament Guide (Typwerte)","SpoolmanDB (MIT) - Farbwerte","queengooborg/Bambu-Lab-RFID-Library (GPL-3.0) - Filament-/Variantencodes (nur Fakten)"]}}''')
+MATERIAL_STOCK_PATH = os.path.join(base_dir(), "material_stock.json")
+_material_lock = threading.Lock()
+
+
+def _load_material_stock() -> dict:
+    try:
+        with open(MATERIAL_STOCK_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {"items": [], "fav_lines": [], "custom_lines": [], "line_order": []}
+
+
+@app.route("/api/materials/db", methods=["GET"])
+def api_materials_db():
+    return jsonify(MATERIAL_DB)
+
+
+@app.route("/api/materials/stock", methods=["GET"])
+def api_materials_stock():
+    with _material_lock:
+        return jsonify(_load_material_stock())
+
+
+MATERIAL_TAGS = {"matte", "silk", "multicolor", "tough", "metal", "sparkle", "marble",
+                 "foaming", "wood", "glow", "translucent", "cf", "gf", "abrasive",
+                 "solvent", "uv", "hightemp", "flame", "flex", "hygro", "soluble", "support"}
+MATERIAL_NUM_KEYS = ("tm", "tg", "vicat", "hdt", "dens", "ts", "el", "em", "fs", "imp")
+_HEX6 = re.compile(r"^[0-9A-Fa-f]{6}$")
+
+
+def _num(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return v if -1000 <= v <= 100000 else None
+
+
+def _pair(v):
+    if (isinstance(v, list) and len(v) == 2 and _num(v[0]) is not None
+            and _num(v[1]) is not None):
+        return [v[0], v[1]]
+    return None
+
+
+def _clean_custom_line(c):
+    """v2.20.0: eigenes Material validieren/normalisieren (None = verwerfen)."""
+    if not isinstance(c, dict):
+        return None
+    cid = str(c.get("id", "")).strip()[:60]
+    if not cid:
+        return None
+    props_in = c.get("props") if isinstance(c.get("props"), dict) else {}
+    props = {}
+    for k in MATERIAL_NUM_KEYS:
+        n = _num(props_in.get(k))
+        if n is not None:
+            props[k] = n
+    for k in ("noz", "bed", "dry"):
+        pr = _pair(props_in.get(k))
+        if pr:
+            props[k] = pr
+    if props_in.get("hard") in (0, 1):
+        props["hard"] = props_in["hard"]
+    if props_in.get("enc") in (0, 1, 2):
+        props["enc"] = props_in["enc"]
+    if isinstance(props_in.get("shore"), str) and props_in["shore"].strip():
+        props["shore"] = props_in["shore"].strip()[:10]
+    tags = [x for x in (c.get("tags") or []) if x in MATERIAL_TAGS]
+    colors = []
+    for col in (c.get("colors") or [])[:200]:
+        if not isinstance(col, dict) or not str(col.get("name", "")).strip():
+            continue
+        hexes = [h.lstrip("#").upper() for h in (col.get("hex") or [])[:4]
+                 if isinstance(h, str) and _HEX6.match(h.lstrip("#"))]
+        code = col.get("code")
+        colors.append({"name": str(col["name"]).strip()[:60], "code": (str(code)[:20] if code else None),
+                       "variant": None, "hex": hexes, "dir": None})
+    return {"id": cid, "family": (str(c.get("family", "")).strip()[:20] or "Eigene"),
+            "props": props, "tags": tags, "colors": colors, "custom": True}
+
+
+@app.route("/api/materials/stock", methods=["PUT"])
+def api_materials_stock_put():
+    data = request.get_json(force=True, silent=True) or {}
+    items_in = data.get("items", [])
+    favs_in = data.get("fav_lines", [])
+    custom_in = data.get("custom_lines", [])
+    if (not isinstance(items_in, list) or not isinstance(favs_in, list)
+            or not isinstance(custom_in, list)):
+        return jsonify({"error": "items, fav_lines und custom_lines muessen Listen sein."}), 400
+    if len(items_in) > 2000 or len(favs_in) > 200 or len(custom_in) > 200:
+        return jsonify({"error": "Zu viele Eintraege."}), 400
+    items = []
+    seen = set()
+    for it in items_in:
+        if not isinstance(it, dict):
+            continue
+        line = str(it.get("line", ""))[:80]
+        color = str(it.get("color", ""))[:120]
+        if not line or (line, color) in seen:
+            continue
+        seen.add((line, color))
+        photo = it.get("photo")
+        if not (isinstance(photo, str) and photo.startswith("data:image/")
+                and len(photo) <= 300_000):
+            photo = None
+        qty = it.get("qty", 1)
+        qty = qty if (isinstance(qty, int) and not isinstance(qty, bool) and 0 <= qty <= 9999) else 1
+        items.append({"line": line, "color": color, "fav": bool(it.get("fav")),
+                      "photo": photo, "qty": qty, "reorder": bool(it.get("reorder"))})
+    favs = [str(x)[:80] for x in favs_in if isinstance(x, str)][:200]
+    order_in = data.get("line_order", [])
+    order = ([str(x)[:80] for x in order_in if isinstance(x, str)][:400]
+             if isinstance(order_in, list) else [])
+    customs = []
+    cseen = set(l["id"] for l in MATERIAL_DB["lines"])
+    for c in custom_in:
+        cl = _clean_custom_line(c)
+        if cl and cl["id"] not in cseen:
+            cseen.add(cl["id"])
+            customs.append(cl)
+    out = {"items": items, "fav_lines": favs, "custom_lines": customs, "line_order": order}
+    with _material_lock:
+        tmp = MATERIAL_STOCK_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
+        os.replace(tmp, MATERIAL_STOCK_PATH)
+    return jsonify(out)
+
+
+# ----------------------------------------------------------------------
 # v2.3.0: Einstellungen (aktuell: maximale Anzahl Verlaufseintraege) -
 # siehe DashboardApp.get_settings()/update_history_max_jobs().
 # ----------------------------------------------------------------------
@@ -7730,7 +7873,7 @@ INDEX_HTML = r"""
     font-family:var(--sans); letter-spacing:0.1px;
   }
   header{
-    display:flex; align-items:center; justify-content:space-between;
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
     padding:22px 32px; border-bottom:1px solid var(--border);
     background:linear-gradient(180deg,#0d1014,#0a0c0f);
   }
@@ -8171,6 +8314,56 @@ INDEX_HTML = r"""
      enterSettingsMode()/exitSettingsMode() sowie Markup direkt nach
      <main id="printerList">. */
   #settingsPanel{ padding:28px 32px; max-width:900px; margin:0 auto; }
+
+  /* v2.19.0: Material-Reiter */
+  header h1{ grid-column:1; }
+  .main-tabs{ display:flex; gap:6px; grid-column:2; justify-self:center; }
+  #operatorControls,#settingsModeControls{ grid-column:3; justify-self:end; }
+  .main-tab{ background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:6px; padding:9px 20px; font-weight:600; font-size:13px; cursor:pointer; }
+  .main-tab.on{ background:var(--accent); color:#12100c; border-color:var(--accent); }
+  .mt-par > summary{ cursor:pointer; color:var(--text-dim); font-size:12px; margin:10px 0 4px; }
+  .mt-col.zero{ opacity:.6; } .mt-col .zl{ color:var(--text-dim); font-size:10px; }
+  .qty input{ width:46px; text-align:center; background:#0d1014; border:1px solid var(--border); color:var(--text); border-radius:5px; padding:3px; font-size:12px; }
+  .mt-wrap{ padding:24px 32px 60px; }
+  .mt-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; align-items:center; }
+  .mt-tab{ background:var(--panel); color:var(--text-dim); border:1px solid var(--border); border-radius:6px; padding:8px 16px; cursor:pointer; font-weight:600; font-size:13px; }
+  .mt-tab.on{ color:#12100c; background:var(--accent); border-color:var(--accent); }
+  .mt-bar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .mt-bar input,.mt-bar select,.mt-cmpsel select{ background:#0d1014; border:1px solid var(--border); color:var(--text); padding:9px 10px; border-radius:6px; font-size:13px; }
+  .mt-bar input{ min-width:260px; }
+  .mt-note{ color:var(--text-dim); font-size:12px; margin:14px 0; line-height:1.5; }
+  .mt-card{ background:var(--panel); border:1px solid var(--border); border-radius:10px; margin-bottom:14px; }
+  .mt-card > summary,.mt-card > .mt-head{ list-style:none; cursor:pointer; padding:14px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .mt-card > summary::-webkit-details-marker{ display:none; }
+  .mt-name{ font-weight:700; font-size:15px; }
+  .mt-fam{ font-family:var(--mono); font-size:11px; color:var(--text-dim); border:1px solid var(--border); border-radius:4px; padding:2px 6px; }
+  .mt-star{ background:none; border:none; cursor:pointer; font-size:18px; color:var(--text-dim); padding:0 4px; }
+  .mt-star.on{ color:var(--accent); }
+  .mt-body{ padding:0 18px 18px; }
+  .mt-props{ width:100%; border-collapse:collapse; font-size:12px; margin:6px 0 14px; }
+  .mt-props td,.mt-props th{ padding:6px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  .mt-props th{ color:var(--text-dim); font-weight:500; width:34%; }
+  .mt-props td.best{ color:var(--accent-2); font-weight:700; }
+  .mt-tag{ display:inline-block; font-size:11px; border:1px solid var(--border); border-radius:10px; padding:2px 8px; margin:2px 4px 2px 0; color:var(--text-dim); }
+  .mt-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:10px; }
+  .mt-col{ background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center; font-size:11px; position:relative; }
+  .mt-col.own{ border-color:var(--accent-2); }
+  .mt-col svg,.mt-col img.mt-photo{ width:64px; height:64px; display:block; margin:0 auto 4px; border-radius:50%; object-fit:cover; }
+  .mt-col .nm{ font-weight:600; line-height:1.25; min-height:28px; }
+  .mt-col .cd{ font-family:var(--mono); color:var(--text-dim); font-size:10px; margin:2px 0 6px; }
+  .mt-col .btn-mini{ margin:2px 1px; }
+  .mt-col .fv{ position:absolute; top:2px; right:2px; }
+  .mt-cmpsel{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+  .mt-col.reord{ border-color:var(--accent); }
+  .btn-mini.on{ background:var(--accent); color:#12100c; border-color:var(--accent); }
+  .mt-col .qty{ margin:4px 0; white-space:nowrap; }
+  .mt-form{ display:grid; grid-template-columns:minmax(180px,260px) 1fr; gap:8px 14px; align-items:center; font-size:12px; }
+  .mt-form label{ margin:0; color:var(--text-dim); } .mt-form input,.mt-form select,.mf-col input{ background:#0d1014; border:1px solid var(--border); color:var(--text); padding:7px 8px; border-radius:6px; font-size:13px; }
+  .mt-chk{ display:inline-block; margin:3px 12px 3px 0; font-size:12px; color:var(--text); }
+  .mf-col{ margin:6px 0; } .mf-col .mfc-h{ padding:0; width:40px; height:32px; }
+  .mt-empty{ color:var(--text-dim); padding:30px 0; }
+  .mt-props svg{ width:56px; height:56px; display:block; }
+  .mt-props.cmp th{ width:28%; } .mt-props.cmp td{ width:36%; }
   .settings-section{
     background:var(--panel); border:1px solid var(--border); border-radius:10px;
     padding:20px 24px; margin-bottom:22px;
@@ -8321,6 +8514,11 @@ INDEX_HTML = r"""
 
 <header>
   <h1>Drucker<span>Dashboard</span> <span class="ver-badge" id="verBadge"></span></h1>
+  <!-- v2.21.0: dauerhafte Haupt-Reiter Drucker / Materiallager -->
+  <nav class="main-tabs">
+    <button type="button" class="main-tab on" id="tabPrinters" onclick="showMainTab('printers')" data-i18n="tab_printers">Drucker</button>
+    <button type="button" class="main-tab" id="tabMaterial" onclick="showMainTab('material')" data-i18n="tab_material">Materiallager</button>
+  </nav>
   <!-- v2.3.0: Bedien-Modus (Standard) - Drucker-/Raum-Verwaltung, MQTT-
        Geraete-Verwaltung und Kamera-Verwaltung sind nur noch im
        Einstellungen-Modus erreichbar (siehe enterSettingsMode()/
@@ -8339,6 +8537,7 @@ INDEX_HTML = r"""
     </div>
     <button class="btn" onclick="enterSettingsMode()">&#9881; <span data-i18n="btn_settings">Einstellungen</span></button>
   </div>
+
   <div style="display:none; align-items:center; gap:14px;" id="settingsModeControls">
     <button class="btn" onclick="exitSettingsMode()">&larr; <span data-i18n="btn_back_to_operation">Zur Bedienung</span></button>
     <!-- v2.5.0: hierher verschoben (vorher im "Druckverlauf"-Abschnitt
@@ -8357,6 +8556,8 @@ INDEX_HTML = r"""
 <div id="farmbotPanel"></div>
 
 <main id="printerList"></main>
+
+<div id="materialPanel" class="mt-wrap" style="display:none;"></div>
 
 <!-- v2.3.0: Einstellungen-Modus - Drucker-/Raum-/Kamera-Verwaltung sowie
      Verlaufs-Einstellung, siehe enterSettingsMode()/refreshSettingsPanel().
@@ -8984,6 +9185,109 @@ de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
   upd_btn: "Update",
+  mat_move_up: "Nach oben",
+  mat_move_down: "Nach unten",
+  mat_move_left: "Nach links",
+  mat_move_right: "Nach rechts",
+  tab_printers: "Drucker",
+  tab_material: "Materiallager",
+  mat_edit_stock: "Bestand bearbeiten",
+  mat_done: "Fertig",
+  mat_export_json: "Export (JSON, komplett)",
+  mat_export_csv: "Export (CSV)",
+  mat_param: "Parameter",
+  mat_zero: "aufgebraucht (0 Rollen)",
+  mat_tab_order: "Nachbestellung",
+  mat_new: "Eigenes Material anlegen",
+  mat_custom: "Eigenes",
+  mat_edit: "Bearbeiten",
+  mat_delete: "Löschen",
+  mat_save: "Speichern",
+  mat_cancel: "Abbrechen",
+  mat_f_name: "Name des Materials",
+  mat_f_family: "Typ (z. B. PLA)",
+  mat_f_colors: "Farben",
+  mat_f_colname: "Farbname",
+  mat_f_code: "Nummer (optional)",
+  mat_f_addcolor: "Farbe hinzufügen",
+  mat_f_err_name: "Name fehlt oder ist bereits vergeben.",
+  mat_del_confirm: "Eigenes Material „{name}“ samt Bestand löschen?",
+  mat_p_shore: "Shore-Härte",
+  mat_qty: "Rollen",
+  mat_total_rolls: "Rollen insgesamt: {n}",
+  mat_reorder: "Zur Nachbestellung markieren",
+  mat_order_empty: "Nichts zur Nachbestellung markiert (Warenkorb-Symbol an einer Farbe).",
+  mat_order_copy: "Liste kopieren",
+  mat_order_copied: "Liste in die Zwischenablage kopiert.",
+  mat_order_n: "{n} Position(en)",
+  mat_order_unmark: "Markierung entfernen",
+  mat_btn: "Material",
+  mat_title: "Material",
+  mat_tab_stock: "Mein Bestand",
+  mat_tab_db: "Datenbank",
+  mat_tab_cmp: "Vergleich",
+  mat_search: "Suchen (Material oder Farbe)",
+  mat_all: "Alle Typen",
+  mat_colors_n: "{n} Farben",
+  mat_add: "In Bestand",
+  mat_in_stock: "Im Bestand",
+  mat_remove: "Entfernen",
+  mat_fav: "Bevorzugt",
+  mat_photo: "Eigenes Foto",
+  mat_photo_rm: "Foto entfernen",
+  mat_empty_stock: "Noch kein Bestand. Wechsle zur Datenbank und füge Farben mit „In Bestand“ hinzu.",
+  mat_cmp_pick: "Wähle zwei Materialien zum Vergleich.",
+  mat_cmp_a: "Material A",
+  mat_cmp_b: "Material B",
+  mat_cmp_set_a: "Als A",
+  mat_cmp_set_b: "Als B",
+  mat_code: "Bambu-Nr.",
+  mat_best_note: "Grün = besserer Wert (höher bei Festigkeit/Steifigkeit/Hitzebeständigkeit/Zähigkeit). Leer = im Datenblatt nicht verifiziert.",
+  mat_src_note: "Offline-Datenbank: Eigenschaften aus Bambu-Lab-Datenblättern (Typwerte, keine Garantie), Farbwerte SpoolmanDB (MIT), Nummern Bambu-Lab-RFID-Library. Vorschau = generierte Illustration, kein Produktfoto.",
+  mat_p_colors: "Farben",
+  mat_p_tm: "Schmelztemperatur (DSC)",
+  mat_p_tg: "Glasübergang (Tg)",
+  mat_p_vicat: "Erweichungstemp. (Vicat)",
+  mat_p_hdt: "Wärmeformbeständigkeit (HDT)",
+  mat_p_dens: "Dichte",
+  mat_p_ts: "Zugfestigkeit (XY)",
+  mat_p_el: "Bruchdehnung (XY)",
+  mat_p_em: "Biege-E-Modul (XY)",
+  mat_p_fs: "Biegefestigkeit (XY)",
+  mat_p_imp: "Schlagzähigkeit (XY)",
+  mat_p_noz: "Düsentemperatur",
+  mat_p_bed: "Betttemperatur",
+  mat_p_dry: "Trocknen",
+  mat_p_hard: "Gehärtete Düse",
+  mat_p_enc: "Gehäuse",
+  mat_p_tags: "Besonderheiten",
+  mat_hard_0: "nicht nötig",
+  mat_hard_1: "erforderlich",
+  mat_enc_0: "nein",
+  mat_enc_1: "optional",
+  mat_enc_2: "erforderlich",
+  mat_tag_matte: "matte Oberfläche",
+  mat_tag_silk: "seidenglänzend",
+  mat_tag_multicolor: "mehrfarbig / Verlauf",
+  mat_tag_tough: "schlagzäh",
+  mat_tag_metal: "Metallic-Partikel",
+  mat_tag_sparkle: "Glitzer-/Glaspartikel",
+  mat_tag_marble: "Marmoroptik (Steinpulver)",
+  mat_tag_foaming: "schäumt beim Druck (leicht)",
+  mat_tag_wood: "Holzpartikel",
+  mat_tag_glow: "nachleuchtend",
+  mat_tag_translucent: "transluzent",
+  mat_tag_cf: "Carbonfaser (CF)",
+  mat_tag_gf: "Glasfaser (GF)",
+  mat_tag_abrasive: "abrasiv (Düsenverschleiß)",
+  mat_tag_solvent: "Acetonglättung möglich",
+  mat_tag_uv: "UV-/wetterbeständig",
+  mat_tag_hightemp: "hitzebeständig",
+  mat_tag_flame: "flammhemmend (UL94 V-0)",
+  mat_tag_flex: "flexibel (TPU)",
+  mat_tag_hygro: "stark hygroskopisch",
+  mat_tag_soluble: "wasserlöslich",
+  mat_tag_support: "Stützmaterial",
   ams2_empty: "Leer",
   ams2_section_material: "Material",
   ams2_section_options: "Optionen fuer diesen Druck",
@@ -9173,6 +9477,109 @@ en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
   upd_btn: "Update",
+  mat_move_up: "Move up",
+  mat_move_down: "Move down",
+  mat_move_left: "Move left",
+  mat_move_right: "Move right",
+  tab_printers: "Printers",
+  tab_material: "Material stock",
+  mat_edit_stock: "Edit stock",
+  mat_done: "Done",
+  mat_export_json: "Export (JSON, complete)",
+  mat_export_csv: "Export (CSV)",
+  mat_param: "Parameters",
+  mat_zero: "used up (0 spools)",
+  mat_tab_order: "Reorder list",
+  mat_new: "Add own material",
+  mat_custom: "Custom",
+  mat_edit: "Edit",
+  mat_delete: "Delete",
+  mat_save: "Save",
+  mat_cancel: "Cancel",
+  mat_f_name: "Material name",
+  mat_f_family: "Type (e.g. PLA)",
+  mat_f_colors: "Colors",
+  mat_f_colname: "Color name",
+  mat_f_code: "Number (optional)",
+  mat_f_addcolor: "Add color",
+  mat_f_err_name: "Name missing or already used.",
+  mat_del_confirm: "Delete custom material \"{name}\" including its stock?",
+  mat_p_shore: "Shore hardness",
+  mat_qty: "Spools",
+  mat_total_rolls: "Total spools: {n}",
+  mat_reorder: "Mark for reorder",
+  mat_order_empty: "Nothing marked for reorder (cart icon on a color).",
+  mat_order_copy: "Copy list",
+  mat_order_copied: "List copied to clipboard.",
+  mat_order_n: "{n} item(s)",
+  mat_order_unmark: "Unmark",
+  mat_btn: "Material",
+  mat_title: "Materials",
+  mat_tab_stock: "My stock",
+  mat_tab_db: "Database",
+  mat_tab_cmp: "Compare",
+  mat_search: "Search (material or color)",
+  mat_all: "All types",
+  mat_colors_n: "{n} colors",
+  mat_add: "Add to stock",
+  mat_in_stock: "In stock",
+  mat_remove: "Remove",
+  mat_fav: "Favorite",
+  mat_photo: "Own photo",
+  mat_photo_rm: "Remove photo",
+  mat_empty_stock: "No stock yet. Open the database and add colors with “Add to stock”.",
+  mat_cmp_pick: "Pick two materials to compare.",
+  mat_cmp_a: "Material A",
+  mat_cmp_b: "Material B",
+  mat_cmp_set_a: "As A",
+  mat_cmp_set_b: "As B",
+  mat_code: "Bambu no.",
+  mat_best_note: "Green = better value (higher strength/stiffness/heat resistance/toughness). Empty = not verified in datasheet.",
+  mat_src_note: "Offline database: properties from Bambu Lab datasheets (typical values, no guarantee), colors from SpoolmanDB (MIT), codes from Bambu-Lab-RFID-Library. Preview = generated illustration, not a product photo.",
+  mat_p_colors: "Colors",
+  mat_p_tm: "Melting temp. (DSC)",
+  mat_p_tg: "Glass transition (Tg)",
+  mat_p_vicat: "Softening temp. (Vicat)",
+  mat_p_hdt: "Heat deflection (HDT)",
+  mat_p_dens: "Density",
+  mat_p_ts: "Tensile strength (XY)",
+  mat_p_el: "Elongation at break (XY)",
+  mat_p_em: "Flexural modulus (XY)",
+  mat_p_fs: "Flexural strength (XY)",
+  mat_p_imp: "Impact strength (XY)",
+  mat_p_noz: "Nozzle temp.",
+  mat_p_bed: "Bed temp.",
+  mat_p_dry: "Drying",
+  mat_p_hard: "Hardened nozzle",
+  mat_p_enc: "Enclosure",
+  mat_p_tags: "Features",
+  mat_hard_0: "not required",
+  mat_hard_1: "required",
+  mat_enc_0: "no",
+  mat_enc_1: "optional",
+  mat_enc_2: "required",
+  mat_tag_matte: "matte finish",
+  mat_tag_silk: "silky gloss",
+  mat_tag_multicolor: "multi-color / gradient",
+  mat_tag_tough: "impact-tough",
+  mat_tag_metal: "metallic particles",
+  mat_tag_sparkle: "sparkle / glass particles",
+  mat_tag_marble: "marble look (stone powder)",
+  mat_tag_foaming: "foams when printing (lightweight)",
+  mat_tag_wood: "wood particles",
+  mat_tag_glow: "glow in the dark",
+  mat_tag_translucent: "translucent",
+  mat_tag_cf: "carbon fiber (CF)",
+  mat_tag_gf: "glass fiber (GF)",
+  mat_tag_abrasive: "abrasive (nozzle wear)",
+  mat_tag_solvent: "acetone smoothing possible",
+  mat_tag_uv: "UV / weather resistant",
+  mat_tag_hightemp: "heat resistant",
+  mat_tag_flame: "flame retardant (UL94 V-0)",
+  mat_tag_flex: "flexible (TPU)",
+  mat_tag_hygro: "highly hygroscopic",
+  mat_tag_soluble: "water soluble",
+  mat_tag_support: "support material",
   ams2_empty: "Empty",
   ams2_section_material: "Material",
   ams2_section_options: "Options for this print",
@@ -9362,6 +9769,109 @@ fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
   upd_btn: "Mise a jour",
+  mat_move_up: "Monter",
+  mat_move_down: "Descendre",
+  mat_move_left: "Vers la gauche",
+  mat_move_right: "Vers la droite",
+  tab_printers: "Imprimantes",
+  tab_material: "Stock matériaux",
+  mat_edit_stock: "Modifier le stock",
+  mat_done: "Terminé",
+  mat_export_json: "Export (JSON, complet)",
+  mat_export_csv: "Export (CSV)",
+  mat_param: "Paramètres",
+  mat_zero: "épuisé (0 bobine)",
+  mat_tab_order: "À recommander",
+  mat_new: "Ajouter un matériau",
+  mat_custom: "Perso",
+  mat_edit: "Modifier",
+  mat_delete: "Supprimer",
+  mat_save: "Enregistrer",
+  mat_cancel: "Annuler",
+  mat_f_name: "Nom du matériau",
+  mat_f_family: "Type (ex. PLA)",
+  mat_f_colors: "Couleurs",
+  mat_f_colname: "Nom de couleur",
+  mat_f_code: "Numéro (facultatif)",
+  mat_f_addcolor: "Ajouter une couleur",
+  mat_f_err_name: "Nom manquant ou déjà utilisé.",
+  mat_del_confirm: "Supprimer « {name} » et son stock ?",
+  mat_p_shore: "Dureté Shore",
+  mat_qty: "Bobines",
+  mat_total_rolls: "Total de bobines : {n}",
+  mat_reorder: "Marquer à recommander",
+  mat_order_empty: "Rien à recommander (icône panier sur une couleur).",
+  mat_order_copy: "Copier la liste",
+  mat_order_copied: "Liste copiée.",
+  mat_order_n: "{n} article(s)",
+  mat_order_unmark: "Retirer",
+  mat_btn: "Matériau",
+  mat_title: "Matériaux",
+  mat_tab_stock: "Mon stock",
+  mat_tab_db: "Base de données",
+  mat_tab_cmp: "Comparer",
+  mat_search: "Rechercher (matériau ou couleur)",
+  mat_all: "Tous types",
+  mat_colors_n: "{n} couleurs",
+  mat_add: "Ajouter au stock",
+  mat_in_stock: "En stock",
+  mat_remove: "Retirer",
+  mat_fav: "Favori",
+  mat_photo: "Photo perso",
+  mat_photo_rm: "Retirer la photo",
+  mat_empty_stock: "Pas encore de stock. Ouvrez la base de données et ajoutez des couleurs.",
+  mat_cmp_pick: "Choisissez deux matériaux à comparer.",
+  mat_cmp_a: "Matériau A",
+  mat_cmp_b: "Matériau B",
+  mat_cmp_set_a: "Comme A",
+  mat_cmp_set_b: "Comme B",
+  mat_code: "N° Bambu",
+  mat_best_note: "Vert = meilleure valeur. Vide = non vérifié dans la fiche technique.",
+  mat_src_note: "Base hors ligne : propriétés des fiches Bambu Lab (valeurs typiques), couleurs SpoolmanDB (MIT), codes Bambu-Lab-RFID-Library. Aperçu = illustration générée.",
+  mat_p_colors: "Couleurs",
+  mat_p_tm: "Temp. de fusion (DSC)",
+  mat_p_tg: "Transition vitreuse (Tg)",
+  mat_p_vicat: "Ramollissement (Vicat)",
+  mat_p_hdt: "Déflexion thermique (HDT)",
+  mat_p_dens: "Densité",
+  mat_p_ts: "Résistance à la traction (XY)",
+  mat_p_el: "Allongement à la rupture (XY)",
+  mat_p_em: "Module de flexion (XY)",
+  mat_p_fs: "Résistance à la flexion (XY)",
+  mat_p_imp: "Résilience (XY)",
+  mat_p_noz: "Temp. buse",
+  mat_p_bed: "Temp. plateau",
+  mat_p_dry: "Séchage",
+  mat_p_hard: "Buse durcie",
+  mat_p_enc: "Caisson",
+  mat_p_tags: "Particularités",
+  mat_hard_0: "non requise",
+  mat_hard_1: "requise",
+  mat_enc_0: "non",
+  mat_enc_1: "optionnel",
+  mat_enc_2: "requis",
+  mat_tag_matte: "finition mate",
+  mat_tag_silk: "aspect soie",
+  mat_tag_multicolor: "multicolore / dégradé",
+  mat_tag_tough: "résistant aux chocs",
+  mat_tag_metal: "particules métalliques",
+  mat_tag_sparkle: "paillettes / particules de verre",
+  mat_tag_marble: "effet marbre (poudre de pierre)",
+  mat_tag_foaming: "mousse à l impression (léger)",
+  mat_tag_wood: "particules de bois",
+  mat_tag_glow: "phosphorescent",
+  mat_tag_translucent: "translucide",
+  mat_tag_cf: "fibre de carbone (CF)",
+  mat_tag_gf: "fibre de verre (GF)",
+  mat_tag_abrasive: "abrasif (usure de buse)",
+  mat_tag_solvent: "lissage à l acétone possible",
+  mat_tag_uv: "résistant UV / intempéries",
+  mat_tag_hightemp: "résistant à la chaleur",
+  mat_tag_flame: "ignifuge (UL94 V-0)",
+  mat_tag_flex: "flexible (TPU)",
+  mat_tag_hygro: "très hygroscopique",
+  mat_tag_soluble: "soluble dans l eau",
+  mat_tag_support: "matériau de support",
   ams2_empty: "Vide",
   ams2_section_material: "Materiau",
   ams2_section_options: "Options pour cette impression",
@@ -9551,6 +10061,109 @@ es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
   upd_btn: "Actualizar",
+  mat_move_up: "Subir",
+  mat_move_down: "Bajar",
+  mat_move_left: "A la izquierda",
+  mat_move_right: "A la derecha",
+  tab_printers: "Impresoras",
+  tab_material: "Almacén de material",
+  mat_edit_stock: "Editar stock",
+  mat_done: "Listo",
+  mat_export_json: "Exportar (JSON, completo)",
+  mat_export_csv: "Exportar (CSV)",
+  mat_param: "Parámetros",
+  mat_zero: "agotado (0 bobinas)",
+  mat_tab_order: "Reposición",
+  mat_new: "Añadir material propio",
+  mat_custom: "Propio",
+  mat_edit: "Editar",
+  mat_delete: "Eliminar",
+  mat_save: "Guardar",
+  mat_cancel: "Cancelar",
+  mat_f_name: "Nombre del material",
+  mat_f_family: "Tipo (p. ej. PLA)",
+  mat_f_colors: "Colores",
+  mat_f_colname: "Nombre del color",
+  mat_f_code: "Número (opcional)",
+  mat_f_addcolor: "Añadir color",
+  mat_f_err_name: "Falta el nombre o ya existe.",
+  mat_del_confirm: "¿Eliminar «{name}» y su stock?",
+  mat_p_shore: "Dureza Shore",
+  mat_qty: "Bobinas",
+  mat_total_rolls: "Total de bobinas: {n}",
+  mat_reorder: "Marcar para reponer",
+  mat_order_empty: "Nada marcado para reposición (icono de carrito en un color).",
+  mat_order_copy: "Copiar lista",
+  mat_order_copied: "Lista copiada.",
+  mat_order_n: "{n} artículo(s)",
+  mat_order_unmark: "Quitar marca",
+  mat_btn: "Material",
+  mat_title: "Materiales",
+  mat_tab_stock: "Mi stock",
+  mat_tab_db: "Base de datos",
+  mat_tab_cmp: "Comparar",
+  mat_search: "Buscar (material o color)",
+  mat_all: "Todos los tipos",
+  mat_colors_n: "{n} colores",
+  mat_add: "Añadir al stock",
+  mat_in_stock: "En stock",
+  mat_remove: "Quitar",
+  mat_fav: "Favorito",
+  mat_photo: "Foto propia",
+  mat_photo_rm: "Quitar foto",
+  mat_empty_stock: "Aún no hay stock. Abre la base de datos y añade colores.",
+  mat_cmp_pick: "Elige dos materiales para comparar.",
+  mat_cmp_a: "Material A",
+  mat_cmp_b: "Material B",
+  mat_cmp_set_a: "Como A",
+  mat_cmp_set_b: "Como B",
+  mat_code: "N.º Bambu",
+  mat_best_note: "Verde = mejor valor. Vacío = no verificado en la ficha técnica.",
+  mat_src_note: "Base offline: propiedades de fichas Bambu Lab (valores típicos), colores SpoolmanDB (MIT), códigos Bambu-Lab-RFID-Library. Vista previa = ilustración generada.",
+  mat_p_colors: "Colores",
+  mat_p_tm: "Temp. de fusión (DSC)",
+  mat_p_tg: "Transición vítrea (Tg)",
+  mat_p_vicat: "Reblandecimiento (Vicat)",
+  mat_p_hdt: "Deflexión térmica (HDT)",
+  mat_p_dens: "Densidad",
+  mat_p_ts: "Resistencia a tracción (XY)",
+  mat_p_el: "Alargamiento a rotura (XY)",
+  mat_p_em: "Módulo de flexión (XY)",
+  mat_p_fs: "Resistencia a flexión (XY)",
+  mat_p_imp: "Resistencia al impacto (XY)",
+  mat_p_noz: "Temp. boquilla",
+  mat_p_bed: "Temp. cama",
+  mat_p_dry: "Secado",
+  mat_p_hard: "Boquilla endurecida",
+  mat_p_enc: "Cámara cerrada",
+  mat_p_tags: "Particularidades",
+  mat_hard_0: "no necesaria",
+  mat_hard_1: "necesaria",
+  mat_enc_0: "no",
+  mat_enc_1: "opcional",
+  mat_enc_2: "necesaria",
+  mat_tag_matte: "acabado mate",
+  mat_tag_silk: "brillo sedoso",
+  mat_tag_multicolor: "multicolor / degradado",
+  mat_tag_tough: "tenaz",
+  mat_tag_metal: "partículas metálicas",
+  mat_tag_sparkle: "brillantina / partículas de vidrio",
+  mat_tag_marble: "efecto mármol (polvo de piedra)",
+  mat_tag_foaming: "espuma al imprimir (ligero)",
+  mat_tag_wood: "partículas de madera",
+  mat_tag_glow: "fosforescente",
+  mat_tag_translucent: "translúcido",
+  mat_tag_cf: "fibra de carbono (CF)",
+  mat_tag_gf: "fibra de vidrio (GF)",
+  mat_tag_abrasive: "abrasivo (desgaste de boquilla)",
+  mat_tag_solvent: "alisado con acetona posible",
+  mat_tag_uv: "resistente a UV / clima",
+  mat_tag_hightemp: "resistente al calor",
+  mat_tag_flame: "retardante de llama (UL94 V-0)",
+  mat_tag_flex: "flexible (TPU)",
+  mat_tag_hygro: "muy higroscópico",
+  mat_tag_soluble: "soluble en agua",
+  mat_tag_support: "material de soporte",
   ams2_empty: "Vacio",
   ams2_section_material: "Material",
   ams2_section_options: "Opciones de esta impresion",
@@ -9740,6 +10353,109 @@ zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
   upd_btn: "更新",
+  mat_move_up: "上移",
+  mat_move_down: "下移",
+  mat_move_left: "左移",
+  mat_move_right: "右移",
+  tab_printers: "打印机",
+  tab_material: "材料库",
+  mat_edit_stock: "编辑库存",
+  mat_done: "完成",
+  mat_export_json: "导出(JSON,完整)",
+  mat_export_csv: "导出(CSV)",
+  mat_param: "参数",
+  mat_zero: "已用完(0 卷)",
+  mat_tab_order: "待补货",
+  mat_new: "添加自定义材料",
+  mat_custom: "自定义",
+  mat_edit: "编辑",
+  mat_delete: "删除",
+  mat_save: "保存",
+  mat_cancel: "取消",
+  mat_f_name: "材料名称",
+  mat_f_family: "类型(如 PLA)",
+  mat_f_colors: "颜色",
+  mat_f_colname: "颜色名称",
+  mat_f_code: "编号(可选)",
+  mat_f_addcolor: "添加颜色",
+  mat_f_err_name: "名称为空或已存在。",
+  mat_del_confirm: "删除自定义材料“{name}”及其库存?",
+  mat_p_shore: "邵氏硬度",
+  mat_qty: "卷数",
+  mat_total_rolls: "总卷数:{n}",
+  mat_reorder: "标记待补货",
+  mat_order_empty: "没有待补货项目(点击颜色上的购物车图标)。",
+  mat_order_copy: "复制列表",
+  mat_order_copied: "列表已复制。",
+  mat_order_n: "{n} 项",
+  mat_order_unmark: "取消标记",
+  mat_btn: "材料",
+  mat_title: "材料",
+  mat_tab_stock: "我的库存",
+  mat_tab_db: "数据库",
+  mat_tab_cmp: "对比",
+  mat_search: "搜索(材料或颜色)",
+  mat_all: "所有类型",
+  mat_colors_n: "{n} 种颜色",
+  mat_add: "加入库存",
+  mat_in_stock: "已在库存",
+  mat_remove: "移除",
+  mat_fav: "偏好",
+  mat_photo: "自拍照片",
+  mat_photo_rm: "移除照片",
+  mat_empty_stock: "暂无库存。请到数据库中添加颜色。",
+  mat_cmp_pick: "请选择两种材料进行对比。",
+  mat_cmp_a: "材料 A",
+  mat_cmp_b: "材料 B",
+  mat_cmp_set_a: "设为 A",
+  mat_cmp_set_b: "设为 B",
+  mat_code: "Bambu 编号",
+  mat_best_note: "绿色 = 更优值。空白 = 技术数据表中未核实。",
+  mat_src_note: "离线数据库:性能来自 Bambu Lab 数据表(典型值),颜色来自 SpoolmanDB (MIT),编号来自 Bambu-Lab-RFID-Library。预览为生成的插图。",
+  mat_p_colors: "颜色",
+  mat_p_tm: "熔点 (DSC)",
+  mat_p_tg: "玻璃化转变 (Tg)",
+  mat_p_vicat: "维卡软化点",
+  mat_p_hdt: "热变形温度 (HDT)",
+  mat_p_dens: "密度",
+  mat_p_ts: "拉伸强度 (XY)",
+  mat_p_el: "断裂伸长率 (XY)",
+  mat_p_em: "弯曲模量 (XY)",
+  mat_p_fs: "弯曲强度 (XY)",
+  mat_p_imp: "冲击强度 (XY)",
+  mat_p_noz: "喷嘴温度",
+  mat_p_bed: "热床温度",
+  mat_p_dry: "干燥",
+  mat_p_hard: "硬化喷嘴",
+  mat_p_enc: "封闭腔体",
+  mat_p_tags: "特性",
+  mat_hard_0: "不需要",
+  mat_hard_1: "需要",
+  mat_enc_0: "否",
+  mat_enc_1: "可选",
+  mat_enc_2: "必需",
+  mat_tag_matte: "哑光表面",
+  mat_tag_silk: "丝绸光泽",
+  mat_tag_multicolor: "多色/渐变",
+  mat_tag_tough: "高韧性",
+  mat_tag_metal: "金属微粒",
+  mat_tag_sparkle: "闪粉/玻璃微珠",
+  mat_tag_marble: "大理石效果(石粉)",
+  mat_tag_foaming: "打印时发泡(轻量)",
+  mat_tag_wood: "木粉",
+  mat_tag_glow: "夜光",
+  mat_tag_translucent: "半透明",
+  mat_tag_cf: "碳纤维 (CF)",
+  mat_tag_gf: "玻璃纤维 (GF)",
+  mat_tag_abrasive: "磨损性(喷嘴磨损)",
+  mat_tag_solvent: "可用丙酮抛光",
+  mat_tag_uv: "耐紫外线/耐候",
+  mat_tag_hightemp: "耐高温",
+  mat_tag_flame: "阻燃 (UL94 V-0)",
+  mat_tag_flex: "柔性 (TPU)",
+  mat_tag_hygro: "强吸湿",
+  mat_tag_soluble: "水溶性",
+  mat_tag_support: "支撑材料",
   ams2_empty: "空",
   ams2_section_material: "材料",
   ams2_section_options: "本次打印选项",
@@ -9929,6 +10645,109 @@ ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
   upd_btn: "更新",
+  mat_move_up: "上へ",
+  mat_move_down: "下へ",
+  mat_move_left: "左へ",
+  mat_move_right: "右へ",
+  tab_printers: "プリンター",
+  tab_material: "材料在庫",
+  mat_edit_stock: "在庫を編集",
+  mat_done: "完了",
+  mat_export_json: "エクスポート(JSON・完全)",
+  mat_export_csv: "エクスポート(CSV)",
+  mat_param: "パラメータ",
+  mat_zero: "使い切り(0巻)",
+  mat_tab_order: "再注文",
+  mat_new: "独自の材料を追加",
+  mat_custom: "独自",
+  mat_edit: "編集",
+  mat_delete: "削除",
+  mat_save: "保存",
+  mat_cancel: "キャンセル",
+  mat_f_name: "材料名",
+  mat_f_family: "タイプ(例 PLA)",
+  mat_f_colors: "色",
+  mat_f_colname: "色名",
+  mat_f_code: "番号(任意)",
+  mat_f_addcolor: "色を追加",
+  mat_f_err_name: "名前が未入力または重複しています。",
+  mat_del_confirm: "「{name}」と在庫を削除しますか?",
+  mat_p_shore: "ショア硬度",
+  mat_qty: "巻数",
+  mat_total_rolls: "合計巻数:{n}",
+  mat_reorder: "再注文にマーク",
+  mat_order_empty: "再注文にマークされた項目はありません(色のカートアイコン)。",
+  mat_order_copy: "リストをコピー",
+  mat_order_copied: "リストをコピーしました。",
+  mat_order_n: "{n} 件",
+  mat_order_unmark: "マーク解除",
+  mat_btn: "材料",
+  mat_title: "材料",
+  mat_tab_stock: "在庫",
+  mat_tab_db: "データベース",
+  mat_tab_cmp: "比較",
+  mat_search: "検索(材料または色)",
+  mat_all: "すべてのタイプ",
+  mat_colors_n: "{n} 色",
+  mat_add: "在庫に追加",
+  mat_in_stock: "在庫あり",
+  mat_remove: "削除",
+  mat_fav: "お気に入り",
+  mat_photo: "自分の写真",
+  mat_photo_rm: "写真を削除",
+  mat_empty_stock: "在庫がありません。データベースから色を追加してください。",
+  mat_cmp_pick: "比較する材料を2つ選んでください。",
+  mat_cmp_a: "材料 A",
+  mat_cmp_b: "材料 B",
+  mat_cmp_set_a: "Aに設定",
+  mat_cmp_set_b: "Bに設定",
+  mat_code: "Bambu番号",
+  mat_best_note: "緑 = 優れた値。空欄 = データシートで未確認。",
+  mat_src_note: "オフラインDB:特性はBambu Labデータシート(代表値)、色はSpoolmanDB (MIT)、番号はBambu-Lab-RFID-Library。プレビューは生成イラストです。",
+  mat_p_colors: "色",
+  mat_p_tm: "融点 (DSC)",
+  mat_p_tg: "ガラス転移 (Tg)",
+  mat_p_vicat: "ビカット軟化点",
+  mat_p_hdt: "熱変形温度 (HDT)",
+  mat_p_dens: "密度",
+  mat_p_ts: "引張強度 (XY)",
+  mat_p_el: "破断伸び (XY)",
+  mat_p_em: "曲げ弾性率 (XY)",
+  mat_p_fs: "曲げ強度 (XY)",
+  mat_p_imp: "衝撃強度 (XY)",
+  mat_p_noz: "ノズル温度",
+  mat_p_bed: "ベッド温度",
+  mat_p_dry: "乾燥",
+  mat_p_hard: "硬化ノズル",
+  mat_p_enc: "エンクロージャ",
+  mat_p_tags: "特徴",
+  mat_hard_0: "不要",
+  mat_hard_1: "必要",
+  mat_enc_0: "不要",
+  mat_enc_1: "任意",
+  mat_enc_2: "必須",
+  mat_tag_matte: "マット仕上げ",
+  mat_tag_silk: "シルク光沢",
+  mat_tag_multicolor: "マルチカラー/グラデ",
+  mat_tag_tough: "高靭性",
+  mat_tag_metal: "メタリック粒子",
+  mat_tag_sparkle: "ラメ/ガラス粒子",
+  mat_tag_marble: "大理石調(石粉)",
+  mat_tag_foaming: "印刷時に発泡(軽量)",
+  mat_tag_wood: "木粉",
+  mat_tag_glow: "蓄光",
+  mat_tag_translucent: "半透明",
+  mat_tag_cf: "カーボンファイバー (CF)",
+  mat_tag_gf: "ガラス繊維 (GF)",
+  mat_tag_abrasive: "研磨性(ノズル摩耗)",
+  mat_tag_solvent: "アセトン平滑化可",
+  mat_tag_uv: "耐UV・耐候性",
+  mat_tag_hightemp: "耐熱",
+  mat_tag_flame: "難燃 (UL94 V-0)",
+  mat_tag_flex: "柔軟 (TPU)",
+  mat_tag_hygro: "高吸湿性",
+  mat_tag_soluble: "水溶性",
+  mat_tag_support: "サポート材",
   ams2_empty: "空",
   ams2_section_material: "材料",
   ams2_section_options: "この印刷のオプション",
@@ -10118,6 +10937,109 @@ tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
   upd_btn: "Guncelle",
+  mat_move_up: "Yukarı",
+  mat_move_down: "Aşağı",
+  mat_move_left: "Sola",
+  mat_move_right: "Sağa",
+  tab_printers: "Yazıcılar",
+  tab_material: "Malzeme deposu",
+  mat_edit_stock: "Stoğu düzenle",
+  mat_done: "Bitti",
+  mat_export_json: "Dışa aktar (JSON, tam)",
+  mat_export_csv: "Dışa aktar (CSV)",
+  mat_param: "Parametreler",
+  mat_zero: "bitti (0 makara)",
+  mat_tab_order: "Yeniden sipariş",
+  mat_new: "Kendi malzemeni ekle",
+  mat_custom: "Özel",
+  mat_edit: "Düzenle",
+  mat_delete: "Sil",
+  mat_save: "Kaydet",
+  mat_cancel: "İptal",
+  mat_f_name: "Malzeme adı",
+  mat_f_family: "Tür (ör. PLA)",
+  mat_f_colors: "Renkler",
+  mat_f_colname: "Renk adı",
+  mat_f_code: "Numara (isteğe bağlı)",
+  mat_f_addcolor: "Renk ekle",
+  mat_f_err_name: "Ad eksik veya zaten kullanılıyor.",
+  mat_del_confirm: "\"{name}\" ve stoğu silinsin mi?",
+  mat_p_shore: "Shore sertliği",
+  mat_qty: "Makara",
+  mat_total_rolls: "Toplam makara: {n}",
+  mat_reorder: "Yeniden sipariş için işaretle",
+  mat_order_empty: "Sipariş için işaretli yok (renkteki sepet simgesi).",
+  mat_order_copy: "Listeyi kopyala",
+  mat_order_copied: "Liste kopyalandı.",
+  mat_order_n: "{n} kalem",
+  mat_order_unmark: "İşareti kaldır",
+  mat_btn: "Malzeme",
+  mat_title: "Malzemeler",
+  mat_tab_stock: "Stokum",
+  mat_tab_db: "Veritabanı",
+  mat_tab_cmp: "Karşılaştır",
+  mat_search: "Ara (malzeme veya renk)",
+  mat_all: "Tüm türler",
+  mat_colors_n: "{n} renk",
+  mat_add: "Stoğa ekle",
+  mat_in_stock: "Stokta",
+  mat_remove: "Kaldır",
+  mat_fav: "Favori",
+  mat_photo: "Kendi fotoğrafım",
+  mat_photo_rm: "Fotoğrafı kaldır",
+  mat_empty_stock: "Henüz stok yok. Veritabanından renk ekleyin.",
+  mat_cmp_pick: "Karşılaştırmak için iki malzeme seçin.",
+  mat_cmp_a: "Malzeme A",
+  mat_cmp_b: "Malzeme B",
+  mat_cmp_set_a: "A olarak",
+  mat_cmp_set_b: "B olarak",
+  mat_code: "Bambu no.",
+  mat_best_note: "Yeşil = daha iyi değer. Boş = veri sayfasında doğrulanmadı.",
+  mat_src_note: "Çevrimdışı veritabanı: özellikler Bambu Lab veri sayfaları (tipik değerler), renkler SpoolmanDB (MIT), kodlar Bambu-Lab-RFID-Library. Önizleme üretilmiş çizimdir.",
+  mat_p_colors: "Renkler",
+  mat_p_tm: "Erime sıc. (DSC)",
+  mat_p_tg: "Camsı geçiş (Tg)",
+  mat_p_vicat: "Vicat yumuşama",
+  mat_p_hdt: "Isıl sapma (HDT)",
+  mat_p_dens: "Yoğunluk",
+  mat_p_ts: "Çekme dayanımı (XY)",
+  mat_p_el: "Kopma uzaması (XY)",
+  mat_p_em: "Eğilme modülü (XY)",
+  mat_p_fs: "Eğilme dayanımı (XY)",
+  mat_p_imp: "Darbe dayanımı (XY)",
+  mat_p_noz: "Nozul sıc.",
+  mat_p_bed: "Yatak sıc.",
+  mat_p_dry: "Kurutma",
+  mat_p_hard: "Sertleştirilmiş nozul",
+  mat_p_enc: "Kapalı kabin",
+  mat_p_tags: "Özellikler",
+  mat_hard_0: "gerekmez",
+  mat_hard_1: "gerekli",
+  mat_enc_0: "hayır",
+  mat_enc_1: "isteğe bağlı",
+  mat_enc_2: "gerekli",
+  mat_tag_matte: "mat yüzey",
+  mat_tag_silk: "ipek parlaklık",
+  mat_tag_multicolor: "çok renkli / geçişli",
+  mat_tag_tough: "darbeye dayanıklı",
+  mat_tag_metal: "metalik partikül",
+  mat_tag_sparkle: "parıltı / cam partikül",
+  mat_tag_marble: "mermer görünüm (taş tozu)",
+  mat_tag_foaming: "baskıda köpürür (hafif)",
+  mat_tag_wood: "ahşap partikül",
+  mat_tag_glow: "karanlıkta parlar",
+  mat_tag_translucent: "yarı saydam",
+  mat_tag_cf: "karbon elyaf (CF)",
+  mat_tag_gf: "cam elyaf (GF)",
+  mat_tag_abrasive: "aşındırıcı (nozul aşınması)",
+  mat_tag_solvent: "aseton ile düzeltilebilir",
+  mat_tag_uv: "UV / hava dayanımlı",
+  mat_tag_hightemp: "ısıya dayanıklı",
+  mat_tag_flame: "alev geciktirici (UL94 V-0)",
+  mat_tag_flex: "esnek (TPU)",
+  mat_tag_hygro: "çok nem çeker",
+  mat_tag_soluble: "suda çözünür",
+  mat_tag_support: "destek malzemesi",
   ams2_empty: "Bos",
   ams2_section_material: "Malzeme",
   ams2_section_options: "Bu baski icin secenekler",
@@ -13044,6 +13966,449 @@ function openExternalCam(camId){
 // /api/printers/<id>/group, /api/settings.
 // ----------------------------------------------------------------------
 let settingsMode = false;
+
+
+// ======================================================================
+// v2.19.0: Material-Reiter (Bestand / Datenbank / Vergleich)
+// v2.20.0: eigene Materialien, Rollen-Lagerbestand, Nachbestellliste
+// Datenquellen: siehe MATERIAL_DB im Backend. Vorschaubilder sind
+// generierte Spulen-Illustrationen (matSpoolSvg), keine Produktfotos.
+// ======================================================================
+let matDb = null, matStock = {items:[], fav_lines:[], custom_lines:[]}, matView = 'stock';
+let matCmp = [null, null], matQ = '', matFam = '', matGid = 0, matOpen = {}, matForm = null;
+const MAT_PROPS = [
+  ['tm','mat_p_tm','°C',null],['tg','mat_p_tg','°C',null],['vicat','mat_p_vicat','°C','max'],
+  ['hdt','mat_p_hdt','°C','max'],['dens','mat_p_dens','g/cm³',null],['shore','mat_p_shore','',null],
+  ['ts','mat_p_ts','MPa','max'],
+  ['el','mat_p_el','%','max'],['em','mat_p_em','MPa','max'],['fs','mat_p_fs','MPa','max'],
+  ['imp','mat_p_imp','kJ/m²','max'],['noz','mat_p_noz','°C',null],['bed','mat_p_bed','°C',null],
+  ['dry','mat_p_dry','',null],['hard','mat_p_hard','',null],['enc','mat_p_enc','',null]
+];
+const MAT_NUM_KEYS = ['tm','tg','vicat','hdt','dens','ts','el','em','fs','imp'];
+const MAT_TAGS = ['matte','silk','multicolor','tough','metal','sparkle','marble','foaming','wood','glow','translucent','cf','gf','abrasive','solvent','uv','hightemp','flame','flex','hygro','soluble','support'];
+function matEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function matJa(s){ return JSON.stringify(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function matAllLines(){ return (matDb ? matDb.lines : []).concat(matStock.custom_lines || []); }
+function matHas(line, color){ return matStock.items.some(i => i.line === line && i.color === color); }
+function matItem(line, color){ return matStock.items.find(i => i.line === line && i.color === color); }
+function matLine(id){ return matAllLines().find(l => l.id === id); }
+function matFmt(l, k){
+  const v = l.props[k];
+  if(v === undefined || v === null || v === '') return '';
+  if(k === 'noz' || k === 'bed') return v[0] + ' – ' + v[1] + ' °C';
+  if(k === 'dry') return v[0] + ' °C / ' + v[1] + ' h';
+  if(k === 'hard') return t('mat_hard_' + v);
+  if(k === 'enc') return t('mat_enc_' + v);
+  const unit = MAT_PROPS.find(p => p[0] === k)[2];
+  return (v + ' ' + unit).trim();
+}
+function matSpoolSvg(hexes, tags, isClear){
+  const id = 'mg' + (++matGid);
+  const hx = (hexes && hexes.length) ? hexes.map(h => '#' + h) : null;
+  let fill;
+  if(!hx) fill = '#3a4250';
+  else if(hx.length === 1) fill = hx[0];
+  else fill = 'url(#' + id + 'g)';
+  const stops = hx && hx.length > 1 ? hx.map((h,i) => '<stop offset="' + Math.round(i*100/(hx.length-1)) + '%" stop-color="' + h + '"/>').join('') : '';
+  const shiny = tags.some(x => ['silk','metal','sparkle','marble'].includes(x));
+  const clear = tags.includes('translucent') || isClear;
+  const glow = tags.includes('glow');
+  let s = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">';
+  s += '<defs>' + (stops ? '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1">' + stops + '</linearGradient>' : '')
+     + '<linearGradient id="' + id + 's" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>';
+  s += '<circle cx="32" cy="32" r="30" fill="#20252c" stroke="' + (glow ? '#7dff9a' : '#3a4250') + '" stroke-width="' + (glow ? 2.5 : 1.5) + '"/>';
+  s += '<circle cx="32" cy="32" r="24" fill="' + fill + '"' + (clear ? ' fill-opacity=".55"' : '') + '/>';
+  if(shiny) s += '<circle cx="32" cy="32" r="24" fill="url(#' + id + 's)"/>';
+  if(tags.includes('sparkle')) s += '<g fill="#fff" fill-opacity=".8"><circle cx="20" cy="22" r="1"/><circle cx="40" cy="16" r="1.2"/><circle cx="46" cy="38" r="1"/><circle cx="26" cy="44" r="1.1"/><circle cx="36" cy="30" r=".8"/></g>';
+  s += '<circle cx="32" cy="32" r="9" fill="#12151a" stroke="#3a4250"/><circle cx="32" cy="32" r="3" fill="#0a0c0f"/>';
+  if(!hx) s += '<text x="32" y="38" text-anchor="middle" font-size="18" fill="#8891a0">?</text>';
+  return s + '</svg>';
+}
+function matSaveStock(){
+  return fetch('/api/materials/stock', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(matStock)})
+    .then(r => r.json()).then(d => { if(d && d.items) matStock = d; }).catch(() => {});
+}
+function showMainTab(name){
+  const matOpenNow = document.getElementById('materialPanel').style.display === 'block';
+  if(name === 'material'){
+    if(settingsMode) exitSettingsMode();
+    if(!matOpenNow) openMaterial();
+  } else {
+    if(matOpenNow) closeMaterial();
+    if(settingsMode) exitSettingsMode();
+  }
+}
+async function openMaterial(){
+  document.getElementById('operatorControls').style.display = 'none';
+  document.getElementById('tabPrinters').classList.remove('on');
+  document.getElementById('tabMaterial').classList.add('on');
+  document.getElementById('printerList').style.display = 'none';
+  document.getElementById('farmbotPanel').style.display = 'none';
+  document.getElementById('materialPanel').style.display = 'block';
+  try{
+    if(!matDb) matDb = await fetch('/api/materials/db').then(r => r.json());
+    matStock = await fetch('/api/materials/stock').then(r => r.json());
+  }catch(e){ /* Offline-Daten fehlen: leere Ansicht */ }
+  if(!matDb) matDb = {lines:[]};
+  matStock.custom_lines = matStock.custom_lines || [];
+  renderMaterial();
+}
+function closeMaterial(){
+  document.getElementById('operatorControls').style.display = 'flex';
+  document.getElementById('tabPrinters').classList.add('on');
+  document.getElementById('tabMaterial').classList.remove('on');
+  document.getElementById('printerList').style.display = '';
+  document.getElementById('farmbotPanel').style.display = '';
+  document.getElementById('materialPanel').style.display = 'none';
+  refresh();
+}
+function matSetView(v){ matView = v; matForm = null; renderMaterial(); }
+function matQtySet(line, color, v){
+  const it = matItem(line, color); if(!it) return;
+  const n = parseInt(v, 10);
+  it.qty = isNaN(n) ? 0 : Math.max(0, Math.min(9999, n));
+  matSaveStock().then(renderMaterial);
+}
+function matDownload(name, text, mime){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type:mime}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function matExportJson(){
+  const d = {format:'mk6-material-stock', version:1, exported:new Date().toISOString(),
+    items:matStock.items, fav_lines:matStock.fav_lines, line_order:matStock.line_order || [], custom_lines:matStock.custom_lines || []};
+  matDownload('materiallager_' + new Date().toISOString().slice(0,10) + '.json', JSON.stringify(d, null, 1), 'application/json');
+}
+function matExportCsv(){
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+  const rows = [[t('mat_title'), t('mat_f_family'), t('mat_f_colname'), t('mat_code'), t('mat_qty'), t('mat_fav'), t('mat_reorder'), t('mat_custom')]];
+  matStock.items.forEach(i => {
+    const l = matLine(i.line); if(!l) return;
+    const c = l.colors.find(x => x.name === i.color);
+    rows.push([l.id, l.family, i.color, c && c.code ? c.code : '', i.qty == null ? 1 : i.qty, i.fav ? 1 : 0, i.reorder ? 1 : 0, l.custom ? 1 : 0]);
+  });
+  matDownload('materiallager_' + new Date().toISOString().slice(0,10) + '.csv', '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+function matLineOrder(){
+  const present = Array.from(new Set(matStock.items.map(i => i.line).concat(matStock.fav_lines))).filter(id => matLine(id));
+  const ord = (matStock.line_order || []).filter(id => present.includes(id));
+  const rest = present.filter(id => !ord.includes(id)).sort((a,b) => (matStock.fav_lines.includes(b) - matStock.fav_lines.includes(a)) || a.localeCompare(b));
+  return ord.concat(rest);
+}
+function matMoveLine(id, d){
+  const o = matLineOrder(), i = o.indexOf(id), j = i + d;
+  if(i < 0 || j < 0 || j >= o.length) return;
+  o.splice(j, 0, o.splice(i, 1)[0]);
+  matStock.line_order = o;
+  matSaveStock().then(renderMaterial);
+}
+function matMoveItem(line, color, d){
+  const idx = matStock.items.map((x,k) => x.line === line ? k : -1).filter(k => k >= 0);
+  const pos = idx.findIndex(k => matStock.items[k].color === color), np = pos + d;
+  if(pos < 0 || np < 0 || np >= idx.length) return;
+  const a = idx[pos], b = idx[np], tmp = matStock.items[a];
+  matStock.items[a] = matStock.items[b]; matStock.items[b] = tmp;
+  matSaveStock().then(renderMaterial);
+}
+function matToggleLineFav(id){
+  const f = matStock.fav_lines, i = f.indexOf(id);
+  if(i >= 0) f.splice(i,1); else f.push(id);
+  matSaveStock().then(renderMaterial);
+}
+function matToggleItem(line, color){
+  const i = matStock.items.findIndex(x => x.line === line && x.color === color);
+  if(i >= 0) matStock.items.splice(i,1); else matStock.items.push({line:line, color:color, fav:false, photo:null, qty:1, reorder:false});
+  matSaveStock().then(renderMaterial);
+}
+function matToggleItemFav(line, color){
+  const it = matItem(line, color);
+  if(it){ it.fav = !it.fav; matSaveStock().then(renderMaterial); }
+}
+function matQty(line, color, d){
+  const it = matItem(line, color);
+  if(it){ it.qty = Math.max(0, Math.min(9999, (it.qty == null ? 1 : it.qty) + d)); matSaveStock().then(renderMaterial); }
+}
+function matToggleReorder(line, color){
+  let it = matItem(line, color);
+  if(!it){ it = {line:line, color:color, fav:false, photo:null, qty:0, reorder:true}; matStock.items.push(it); }
+  else it.reorder = !it.reorder;
+  matSaveStock().then(renderMaterial);
+}
+function matPhoto(line, color){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files[0]; if(!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const m = 160, sc = Math.min(1, m / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const it = matItem(line, color);
+      if(it){ it.photo = c.toDataURL('image/jpeg', 0.7); matSaveStock().then(renderMaterial); }
+    };
+    img.src = url;
+  };
+  inp.click();
+}
+function matPhotoRm(line, color){
+  const it = matItem(line, color);
+  if(it){ it.photo = null; matSaveStock().then(renderMaterial); }
+}
+function matSetCmp(slot, id){ matCmp[slot] = id || null; renderMaterial(); }
+function matCmpFrom(slot, id){ matCmp[slot] = id; matView = 'cmp'; renderMaterial(); }
+function matTagsHtml(l){ return l.tags.map(x => '<span class="mt-tag">' + matEsc(t('mat_tag_' + x)) + '</span>').join(''); }
+function matColorTile(l, c, inStock, owned){
+  const clear = /clear/i.test(c.name);
+  const ja = matJa;
+  const A = ja(l.id) + ',' + ja(c.name);
+  const isZero = owned && owned.qty === 0;
+  let h = '<div class="mt-col' + (inStock ? ' own' : '') + (isZero ? ' zero' : '') + '">';
+  if(owned && owned.photo) h += '<img class="mt-photo" src="' + owned.photo + '" alt="">';
+  else h += matSpoolSvg(c.hex, l.tags, clear);
+  h += '<div class="nm">' + matEsc(c.name) + '</div>';
+  const code = c.code ? (c.code + (c.variant ? ' · ' + c.variant : '')) : '–';
+  h += '<div class="cd" title="' + matEsc(t('mat_code')) + '">' + matEsc(code) + '</div>';
+  if(owned){
+    h += '<div class="qty"><button class="btn-mini" onclick=\'matQty(' + A + ',-1)\'>−</button> <input type="number" min="0" max="9999" value="' + (owned.qty == null ? 1 : owned.qty) + '" title="' + matEsc(t('mat_qty')) + '" onchange=\'matQtySet(' + A + ',this.value)\'> <button class="btn-mini" onclick=\'matQty(' + A + ',1)\'>+</button> ' + (isZero ? '<div class="zl">' + matEsc(t('mat_zero')) + '</div>' : '') + '</div>';
+    h += '<div style="margin-bottom:2px"><button class="btn-mini" title="' + matEsc(t('mat_move_left')) + '" onclick=\'matMoveItem(' + A + ',-1)\'>&#9664;</button> <button class="btn-mini" title="' + matEsc(t('mat_move_right')) + '" onclick=\'matMoveItem(' + A + ',1)\'>&#9654;</button></div>';
+    h += '<button class="mt-star fv' + (owned.fav ? ' on' : '') + '" title="' + matEsc(t('mat_fav')) + '" onclick=\'matToggleItemFav(' + A + ')\'>&#9733;</button>';
+    h += '<button class="btn-mini" title="' + matEsc(t('mat_reorder')) + '" onclick=\'matToggleReorder(' + A + ')\'>&#128722;</button>';
+    h += '<button class="btn-mini" title="' + matEsc(t('mat_photo')) + '" onclick=\'matPhoto(' + A + ')\'>&#128247;</button>';
+    if(owned.photo) h += '<button class="btn-mini" title="' + matEsc(t('mat_photo_rm')) + '" onclick=\'matPhotoRm(' + A + ')\'>&#8856;</button>';
+    h += '<button class="btn-mini" title="' + matEsc(t('mat_remove')) + '" onclick=\'matToggleItem(' + A + ')\'>&#10005;</button>';
+  } else {
+    h += '<button class="btn-mini" onclick=\'matToggleItem(' + A + ')\'>' + (inStock ? '&#10003; ' + matEsc(t('mat_in_stock')) : '+ ' + matEsc(t('mat_add'))) + '</button>';
+    h += '<button class="btn-mini" title="' + matEsc(t('mat_reorder')) + '" onclick=\'matToggleReorder(' + A + ')\'>&#128722;</button>';
+  }
+  return h + '</div>';
+}
+function matPropsTable(l){
+  let h = '<table class="mt-props">';
+  for(const [k,lab] of MAT_PROPS){
+    const v = matFmt(l,k); if(!v) continue;
+    h += '<tr><th>' + matEsc(t(lab)) + '</th><td>' + matEsc(v) + '</td></tr>';
+  }
+  return h + '<tr><th>' + matEsc(t('mat_p_tags')) + '</th><td>' + (matTagsHtml(l) || '–') + '</td></tr></table>';
+}
+function matCardHead(l, nShown){
+  const fav = matStock.fav_lines.includes(l.id);
+  const ja = matJa(l.id);
+  let h = '<button class="mt-star' + (fav ? ' on' : '') + '" title="' + matEsc(t('mat_fav')) + '" onclick="event.preventDefault();event.stopPropagation();matToggleLineFav(' + ja + ')">&#9733;</button>'
+    + '<span class="mt-name">' + matEsc(l.id) + '</span><span class="mt-fam">' + matEsc(l.family) + '</span>';
+  if(l.custom) h += '<span class="mt-fam" style="color:var(--accent)">' + matEsc(t('mat_custom')) + '</span>';
+  h += '<span style="color:var(--text-dim);font-size:12px">' + matEsc(t('mat_colors_n', {n:(nShown == null ? l.colors.length : nShown)})) + '</span>';
+  if(l.custom) h += '<button class="btn-mini" onclick="event.preventDefault();event.stopPropagation();matFormOpen(' + ja + ')">' + matEsc(t('mat_edit')) + '</button>'
+    + '<button class="btn-mini" onclick="event.preventDefault();event.stopPropagation();matCustomDelete(' + ja + ')">' + matEsc(t('mat_delete')) + '</button>';
+  return h;
+}
+function matRenderStock(){
+  const byLine = {};
+  matStock.items.forEach(i => { (byLine[i.line] = byLine[i.line] || []).push(i); });
+  const all = matLineOrder();
+  let rolls = 0; matStock.items.forEach(i => { rolls += (i.qty == null ? 1 : i.qty); });
+  let h = '<div class="mt-note">' + matEsc(t('mat_total_rolls', {n:rolls})) + '</div>';
+  if(!all.length) return h + '<div class="mt-empty">' + matEsc(t('mat_empty_stock')) + '</div>';
+  all.forEach((id, n) => {
+    const l = matLine(id);
+    const items = byLine[id] || [];
+    h += '<div class="mt-card"><div class="mt-head">' + matCardHead(l, items.length)
+      + '<span style="margin-left:auto"><button class="btn-mini" title="' + matEsc(t('mat_move_up')) + '"' + (n === 0 ? ' disabled' : '') + ' onclick="matMoveLine(' + matJa(id) + ',-1)">&#9650;</button> <button class="btn-mini" title="' + matEsc(t('mat_move_down')) + '"' + (n === all.length - 1 ? ' disabled' : '') + ' onclick="matMoveLine(' + matJa(id) + ',1)">&#9660;</button></span></div><div class="mt-body"><div class="mt-grid">';
+    for(const it of items){
+      const c = l.colors.find(x => x.name === it.color) || {name:it.color, hex:[], code:null, variant:null};
+      h += matColorTile(l, c, true, it);
+    }
+    h += '</div><details class="mt-par"><summary>' + matEsc(t('mat_param')) + '</summary>'
+      + '<div style="margin-bottom:8px"><button class="btn-mini" onclick="matCmpFrom(0,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_a')) + '</button> <button class="btn-mini" onclick="matCmpFrom(1,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_b')) + '</button></div>'
+      + matPropsTable(l) + '</details></div></div>';
+  });
+  return h;
+}
+function matRenderOrder(){
+  const rows = [];
+  matStock.items.filter(i => i.reorder).forEach(i => {
+    const l = matLine(i.line); if(!l) return;
+    const c = l.colors.find(x => x.name === i.color) || {name:i.color, hex:[], code:null, variant:null};
+    rows.push({l:l, c:c, it:i});
+  });
+  if(!rows.length) return '<div class="mt-empty">' + matEsc(t('mat_order_empty')) + '</div>';
+  rows.sort((a,b) => a.l.id.localeCompare(b.l.id) || a.c.name.localeCompare(b.c.name));
+  let h = '<div class="mt-bar"><button class="btn" onclick="matOrderCopy()">' + matEsc(t('mat_order_copy')) + '</button> <span class="mt-note" style="margin:8px 0">' + matEsc(t('mat_order_n', {n:rows.length})) + '</span></div>';
+  h += '<table class="mt-props"><tr><th></th><th>' + matEsc(t('mat_title')) + '</th><th>' + matEsc(t('mat_code')) + '</th><th>' + matEsc(t('mat_qty')) + '</th><th></th></tr>';
+  for(const r of rows){
+    const A = matJa(r.l.id) + ',' + matJa(r.c.name);
+    h += '<tr><td style="width:56px">' + (r.it.photo ? '<img class="mt-photo" style="width:44px;height:44px;border-radius:50%;object-fit:cover" src="' + r.it.photo + '" alt="">' : '<div style="width:44px">' + matSpoolSvg(r.c.hex, r.l.tags, /clear/i.test(r.c.name)) + '</div>') + '</td>'
+      + '<td>' + matEsc(r.l.id) + ' – <b>' + matEsc(r.c.name) + '</b></td><td style="font-family:var(--mono)">' + matEsc(r.c.code || '–') + '</td><td>' + (r.it.qty == null ? 1 : r.it.qty) + '</td>'
+      + '<td><button class="btn-mini" onclick=\'matToggleReorder(' + A + ')\'>' + matEsc(t('mat_order_unmark')) + '</button></td></tr>';
+  }
+  return h + '</table>';
+}
+function matOrderCopy(){
+  const lines = [];
+  matStock.items.filter(i => i.reorder).forEach(i => {
+    const l = matLine(i.line); if(!l) return;
+    const c = l.colors.find(x => x.name === i.color);
+    lines.push(l.id + ' – ' + i.color + (c && c.code ? ' (' + c.code + ')' : '') + ' – ' + t('mat_qty') + ': ' + (i.qty == null ? 1 : i.qty));
+  });
+  lines.sort();
+  const txt = lines.join('\n');
+  const done = () => alert(t('mat_order_copied'));
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt('', txt));
+  else prompt('', txt);
+}
+function matRenderDb(){
+  const fams = Array.from(new Set(matAllLines().map(l => l.family)));
+  return '<div class="mt-bar"><input type="search" value="' + matEsc(matQ) + '" placeholder="' + matEsc(t('mat_search')) + '" oninput="matQ=this.value;matRerenderList()">'
+    + '<select onchange="matFam=this.value;matRerenderList()"><option value="">' + matEsc(t('mat_all')) + '</option>'
+    + fams.map(f => '<option' + (f === matFam ? ' selected' : '') + '>' + matEsc(f) + '</option>').join('') + '</select>'
+    + '<button class="btn" onclick="matFormOpen(null)">+ ' + matEsc(t('mat_new')) + '</button></div><div id="matList"></div>';
+}
+function matRerenderList(){
+  const q = matQ.trim().toLowerCase(), box = document.getElementById('matList');
+  if(!box) return;
+  let h = '';
+  for(const l of matAllLines()){
+    if(matFam && l.family !== matFam) continue;
+    const cols = q ? l.colors.filter(c => c.name.toLowerCase().includes(q) || (c.code || '').includes(q)) : l.colors;
+    if(q && !cols.length && !l.id.toLowerCase().includes(q)) continue;
+    const shown = (q && cols.length) ? cols : l.colors;
+    const ja = matJa(l.id);
+    h += '<details class="mt-card"' + ((matOpen[l.id] || q) ? ' open' : '') + ' ontoggle="matOpen[' + ja + ']=this.open"><summary>' + matCardHead(l) + '</summary><div class="mt-body">'
+      + '<div style="margin-bottom:8px"><button class="btn-mini" onclick="matCmpFrom(0,' + ja + ')">' + matEsc(t('mat_cmp_set_a')) + '</button> <button class="btn-mini" onclick="matCmpFrom(1,' + ja + ')">' + matEsc(t('mat_cmp_set_b')) + '</button></div>'
+      + matPropsTable(l) + '<div class="mt-grid">';
+    if(matOpen[l.id] || q) for(const c of shown) h += matColorTile(l, c, matHas(l.id, c.name), matItem(l.id, c.name) || null);
+    h += '</div></div></details>';
+  }
+  box.innerHTML = h || '<div class="mt-empty">–</div>';
+  box.querySelectorAll('details.mt-card').forEach(d => {
+    d.addEventListener('toggle', () => { if(d.open && !d.querySelector('.mt-col')) matRerenderList(); });
+  });
+}
+function matRenderCmp(){
+  const opts = (sel) => '<option value="">–</option>' + matAllLines().map(l => '<option value="' + matEsc(l.id) + '"' + (l.id === sel ? ' selected' : '') + '>' + matEsc(l.id) + '</option>').join('');
+  let h = '<div class="mt-cmpsel"><span>' + matEsc(t('mat_cmp_a')) + '</span><select onchange="matSetCmp(0,this.value)">' + opts(matCmp[0]) + '</select>'
+    + '<span>' + matEsc(t('mat_cmp_b')) + '</span><select onchange="matSetCmp(1,this.value)">' + opts(matCmp[1]) + '</select></div>';
+  const a = matCmp[0] && matLine(matCmp[0]), b = matCmp[1] && matLine(matCmp[1]);
+  if(!a || !b) return h + '<div class="mt-empty">' + matEsc(t('mat_cmp_pick')) + '</div>';
+  h += '<table class="mt-props cmp"><tr><th></th><th>' + matEsc(a.id) + '</th><th>' + matEsc(b.id) + '</th></tr>';
+  h += '<tr><th></th><td>' + matSpoolSvg((a.colors.find(c => c.hex.length) || {}).hex, a.tags, false) + '</td><td>' + matSpoolSvg((b.colors.find(c => c.hex.length) || {}).hex, b.tags, false) + '</td></tr>';
+  h += '<tr><th>' + matEsc(t('mat_p_colors')) + '</th><td>' + a.colors.length + '</td><td>' + b.colors.length + '</td></tr>';
+  for(const [k,lab,unit,better] of MAT_PROPS){
+    const va = a.props[k], vb = b.props[k];
+    if((va === undefined || va === null) && (vb === undefined || vb === null)) continue;
+    let ca = '', cb = '';
+    if(better === 'max' && typeof va === 'number' && typeof vb === 'number' && va !== vb){ if(va > vb) ca = 'best'; else cb = 'best'; }
+    h += '<tr><th>' + matEsc(t(lab)) + '</th><td class="' + ca + '">' + matEsc(matFmt(a,k)) + '</td><td class="' + cb + '">' + matEsc(matFmt(b,k)) + '</td></tr>';
+  }
+  h += '<tr><th>' + matEsc(t('mat_p_tags')) + '</th><td>' + (matTagsHtml(a) || '–') + '</td><td>' + (matTagsHtml(b) || '–') + '</td></tr></table>';
+  return h + '<div class="mt-note">' + matEsc(t('mat_best_note')) + '</div>';
+}
+// ---- Eigene Materialien (v2.20.0) ----
+function matFormOpen(id){
+  const src = id ? matLine(id) : null;
+  matForm = src ? JSON.parse(JSON.stringify(src)) : {id:'', family:'', props:{}, tags:[], colors:[{name:'', hex:['808080'], code:''}]};
+  matForm._orig = id || null;
+  matView = 'db'; renderMaterial();
+}
+function matFormCancel(){ matForm = null; renderMaterial(); }
+function matFormCollect(){
+  const g = (i) => { const e = document.getElementById(i); return e ? e.value.trim() : ''; };
+  const f = matForm; if(!f) return;
+  f.id = g('mfName'); f.family = g('mfFam');
+  const props = {};
+  for(const k of MAT_NUM_KEYS){ const v = g('mf_' + k); if(v !== '' && !isNaN(Number(v))) props[k] = Number(v); }
+  for(const k of ['noz','bed','dry']){
+    const a = g('mf_' + k + '0'), b = g('mf_' + k + '1');
+    if(a !== '' && b !== '' && !isNaN(Number(a)) && !isNaN(Number(b))) props[k] = [Number(a), Number(b)];
+  }
+  const hd = g('mf_hard'); if(hd !== '') props.hard = Number(hd);
+  const en = g('mf_enc'); if(en !== '') props.enc = Number(en);
+  const sh = g('mf_shore'); if(sh) props.shore = sh;
+  f.props = props;
+  f.tags = MAT_TAGS.filter(x => { const e = document.getElementById('mft_' + x); return e && e.checked; });
+  const cols = [];
+  document.querySelectorAll('.mf-col').forEach(r => {
+    cols.push({name:r.querySelector('.mfc-n').value.trim(), hex:[r.querySelector('.mfc-h').value.replace('#','').toUpperCase()], code:r.querySelector('.mfc-c').value.trim()});
+  });
+  f.colors = cols;
+}
+function matFormAddColor(){ matFormCollect(); matForm.colors.push({name:'', hex:['808080'], code:''}); renderMaterial(); }
+function matFormRmColor(i){ matFormCollect(); matForm.colors.splice(i,1); renderMaterial(); }
+function matFormSave(){
+  matFormCollect();
+  const f = matForm, err = document.getElementById('mfErr');
+  const dup = matAllLines().some(l => l.id === f.id && l.id !== f._orig);
+  if(!f.id || dup){ err.textContent = t('mat_f_err_name'); return; }
+  const cl = {id:f.id, family:f.family || t('mat_custom'), props:f.props, tags:f.tags, custom:true,
+    colors:f.colors.filter(c => c.name).map(c => ({name:c.name, hex:c.hex, code:c.code || null, variant:null}))};
+  const list = matStock.custom_lines;
+  if(f._orig){
+    const i = list.findIndex(l => l.id === f._orig);
+    if(i >= 0) list[i] = cl;
+    if(f._orig !== cl.id){
+      matStock.items.forEach(it => { if(it.line === f._orig) it.line = cl.id; });
+      matStock.fav_lines = matStock.fav_lines.map(x => x === f._orig ? cl.id : x);
+    }
+  } else list.push(cl);
+  matForm = null;
+  matSaveStock().then(renderMaterial);
+}
+function matCustomDelete(id){
+  if(!confirm(t('mat_del_confirm', {name:id}))) return;
+  matStock.custom_lines = matStock.custom_lines.filter(l => l.id !== id);
+  matStock.items = matStock.items.filter(i => i.line !== id);
+  matStock.fav_lines = matStock.fav_lines.filter(x => x !== id);
+  matSaveStock().then(renderMaterial);
+}
+function matRenderForm(){
+  const f = matForm, inp = (id, v, w) => '<input id="' + id + '" value="' + matEsc(v == null ? '' : v) + '" style="width:' + (w || 90) + 'px">';
+  const P = f.props;
+  let h = '<div class="mt-card"><div class="mt-body" style="padding-top:16px"><div class="mt-form">';
+  h += '<label>' + matEsc(t('mat_f_name')) + '</label>' + inp('mfName', f.id, 240)
+     + '<label>' + matEsc(t('mat_f_family')) + '</label>' + inp('mfFam', f.family, 140);
+  for(const k of MAT_NUM_KEYS){
+    const lab = MAT_PROPS.find(p => p[0] === k);
+    h += '<label>' + matEsc(t(lab[1])) + ' (' + lab[2] + ')</label>' + inp('mf_' + k, P[k], 90);
+  }
+  for(const k of ['noz','bed','dry']){
+    const lab = MAT_PROPS.find(p => p[0] === k), v = P[k] || ['',''];
+    h += '<label>' + matEsc(t(lab[1])) + ' (' + (k === 'dry' ? '°C / h' : '°C') + ')</label><span>' + inp('mf_' + k + '0', v[0], 70) + ' – ' + inp('mf_' + k + '1', v[1], 70) + '</span>';
+  }
+  h += '<label>' + matEsc(t('mat_p_shore')) + '</label>' + inp('mf_shore', P.shore, 90);
+  h += '<label>' + matEsc(t('mat_p_hard')) + '</label><select id="mf_hard"><option value="">–</option><option value="0"' + (P.hard === 0 ? ' selected' : '') + '>' + matEsc(t('mat_hard_0')) + '</option><option value="1"' + (P.hard === 1 ? ' selected' : '') + '>' + matEsc(t('mat_hard_1')) + '</option></select>';
+  h += '<label>' + matEsc(t('mat_p_enc')) + '</label><select id="mf_enc"><option value="">–</option>' + [0,1,2].map(n => '<option value="' + n + '"' + (P.enc === n ? ' selected' : '') + '>' + matEsc(t('mat_enc_' + n)) + '</option>').join('') + '</select>';
+  h += '</div><div style="margin:12px 0"><b>' + matEsc(t('mat_p_tags')) + '</b><br>'
+     + MAT_TAGS.map(x => '<label class="mt-chk"><input type="checkbox" id="mft_' + x + '"' + (f.tags.includes(x) ? ' checked' : '') + '> ' + matEsc(t('mat_tag_' + x)) + '</label>').join('') + '</div>';
+  h += '<div><b>' + matEsc(t('mat_f_colors')) + '</b></div>';
+  f.colors.forEach((c, i) => {
+    h += '<div class="mf-col"><input class="mfc-n" placeholder="' + matEsc(t('mat_f_colname')) + '" value="' + matEsc(c.name) + '"> <input class="mfc-h" type="color" value="#' + ((c.hex && c.hex[0]) || '808080') + '"> <input class="mfc-c" placeholder="' + matEsc(t('mat_f_code')) + '" value="' + matEsc(c.code || '') + '" style="width:130px"> <button class="btn-mini" onclick="matFormRmColor(' + i + ')">&#10005;</button></div>';
+  });
+  h += '<div style="margin:8px 0"><button class="btn-mini" onclick="matFormAddColor()">+ ' + matEsc(t('mat_f_addcolor')) + '</button></div>';
+  h += '<div id="mfErr" style="color:var(--danger);min-height:18px;font-size:12px"></div>';
+  h += '<button class="btn" onclick="matFormSave()">' + matEsc(t('mat_save')) + '</button> <button class="btn btn-ghost" onclick="matFormCancel()">' + matEsc(t('mat_cancel')) + '</button>';
+  return h + '</div></div>';
+}
+function renderMaterial(){
+  const box = document.getElementById('materialPanel'); if(!box) return;
+  const tab = (v, key) => '<button class="mt-tab' + (matView === v ? ' on' : '') + '" onclick="matSetView(\'' + v + '\')">' + matEsc(t(key)) + '</button>';
+  const nOrd = matStock.items.filter(i => i.reorder && matLine(i.line)).length;
+  const editing = matView === 'db' || !!matForm;
+  let h = '<div class="mt-tabs">';
+  if(editing) h += '<span style="font-weight:700">' + matEsc(t('mat_edit_stock')) + '</span><button class="btn" onclick="matSetView(\'stock\')">&#10003; ' + matEsc(t('mat_done')) + '</button>';
+  else h += tab('stock','mat_tab_stock') + tab('cmp','mat_tab_cmp') + tab('order','mat_tab_order') + (nOrd ? '<span class="mt-fam">' + nOrd + '</span>' : '')
+    + '<span style="flex:1"></span><button class="btn" onclick="matSetView(\'db\')">&#9998; ' + matEsc(t('mat_edit_stock')) + '</button>'
+    + '<button class="btn btn-ghost" onclick="matExportJson()">&#8681; ' + matEsc(t('mat_export_json')) + '</button><button class="btn btn-ghost" onclick="matExportCsv()">&#8681; ' + matEsc(t('mat_export_csv')) + '</button>';
+  h += '</div>';
+  if(matForm) h += matRenderForm();
+  else if(matView === 'stock') h += matRenderStock();
+  else if(matView === 'db') h += matRenderDb();
+  else if(matView === 'order') h += matRenderOrder();
+  else h += matRenderCmp();
+  h += '<div class="mt-note">' + matEsc(t('mat_src_note')) + '</div>';
+  box.innerHTML = h;
+  if(matView === 'db' && !matForm) matRerenderList();
+}
 
 function enterSettingsMode(){
   checkUpdateSilent();

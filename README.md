@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.18.1**.
+**v2.21.1**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -31,6 +31,7 @@ Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
 8. [Einstellungen: Update, Log, App-Symbol](#8-einstellungen-update-log-app-symbol)
 9. [Build & Release (GitHub Actions)](#9-build--release-github-actions)
 10. [Fehlersuche & Grenzen](#10-fehlersuche--grenzen)
+11. [Materiallager (Bestand, Vergleich, Nachbestellung, Datenbank)](#11-materiallager-bestand-vergleich-nachbestellung-datenbank)
 
 ---
 
@@ -321,3 +322,63 @@ MAJOR = Breaking Change.
 
 Fuer Architektur-Details, Codestellen und die vollstaendige
 Entwicklungshistorie (inkl. MK5) siehe `UEBERGABE.md`.
+
+---
+
+## 11. Materiallager (Bestand, Vergleich, Nachbestellung, Datenbank)
+
+Oben in der Kopfzeile stehen dauerhaft zwei Reiter: **Drucker** und **Materiallager**
+(seit v2.21.0, auch aus dem Einstellungen-Modus erreichbar; ab v2.21.1
+immer an derselben, mittigen Stelle).
+
+Das Materiallager hat die Ansichten:
+
+- **Mein Bestand** - deine Rollen, nach Materialtyp gruppiert, bevorzugte Typen
+  (Stern am Typ) und Farben (Stern an der Farbe) oben. Standardmaessig zeigt
+  jede Karte nur Farbrolle, Bezeichnung und Lagerbestand; die technischen
+  **Parameter** sind eingeklappt. Die Zahl neben dem Typ ist die Anzahl der
+  Farben *im Bestand*. Die Reihenfolge ist aenderbar: ▲/▼ am Typ verschiebt den Typ, ◀/▶ an der
+  Farbe die Farbe innerhalb des Typs (wird gespeichert). Zur Nachbestellung
+  markierte Rollen werden im Bestand bewusst nicht hervorgehoben - sie stehen
+  im Reiter „Nachbestellung“. Pro Farbe: Rollenzahl (direkt tippbar, auch **0** fuer
+  frueher vorhandenes/aufgebrauchtes Material), Stern, Warenkorb, optional
+  eigenes Foto.
+- **Vergleich** - zwei Materialien als Tabelle, der bessere Wert ist gruen.
+- **Nachbestellung** - alle markierten Rollen, mit „Liste kopieren“.
+- **Bestand bearbeiten** - nur hier erscheint die **Datenbank** (der komplette
+  Bambu-Lab-Stock offline, 46 Produktlinien/ca. 300 Farben, Suche, Typfilter,
+  „In Bestand“, „Eigenes Material anlegen“); „Fertig“ kehrt zurueck.
+- **Export** - „JSON (komplett)“ enthaelt Bestand, Favoriten, Fotos und alle
+  selbst angelegten Materialien; „CSV“ ist eine Tabelle fuer Excel
+  (Semikolon, UTF-8). Einen Import gibt es bisher nicht.
+
+Die Datenbank liefert je Linie Schmelztemperatur, Glasuebergang, Vicat, HDT,
+Dichte, Zug-/Biegefestigkeit, Bruchdehnung, Biege-E-Modul, Schlagzaehigkeit,
+Druck-/Betttemperatur, Trocknen, Duese, Gehaeuse und Besonderheiten; je Farbe
+Vorschau, Name und **Bambu-Nummer** (Filament-Code · Variant-ID).
+
+Der Bestand liegt in `material_stock.json` neben der `config.json`
+(Schnittstellen: `GET /api/materials/db`, `GET`/`PUT /api/materials/stock`).
+
+**Eigene Materialien (v2.20.0).** In der Datenbank legt „Eigenes Material anlegen“
+ein Material mit allen Eigenschaftsfeldern (Temperaturen, Festigkeiten, Dichte,
+Shore-Haerte, Druck-/Bett-/Trockenwerte, Besonderheiten) und beliebig vielen
+Farben (Name, Farbwahl, optionale Nummer) an. Eigene Materialien lassen sich
+bearbeiten, loeschen, vergleichen und in den Bestand uebernehmen.
+
+**Lagerbestand & Nachbestellung (v2.20.0).** Jede Bestandsfarbe hat einen
+Rollenzaehler (+/−, auch 0 moeglich). Das Warenkorb-Symbol markiert eine
+Farbe zur Nachbestellung (auch fuer Farben, die noch nicht im Bestand sind).
+Der Reiter **Nachbestellung** listet alle markierten Rollen mit Nummer und
+Bestand; „Liste kopieren“ legt sie als Text in die Zwischenablage.
+
+**Ehrliche Grenzen:** Die Vorschaubilder sind *generierte Spulen-Illustrationen*
+(Farbe + Oberflaechen-Effekt), keine Produktfotos - eigene Fotos koennen pro
+Bestandsfarbe hinterlegt werden. Die Eigenschaftswerte sind Typwerte aus den
+Bambu-Lab-Datenblaettern/dem Filament Guide; **leere Felder sind im Datenblatt
+nicht verifiziert** (fuer 13 von 46 Linien (PLA Lite/Pure/Palette/Translucent, PETG Matte,
+ASA Aero, TPU 75A/85A/90A, PPA-CF, Support for PLA/ABS/PLA-PETG) liegen nur
+Temperatur-/Handhabungsdaten vor - dort bitte ggf. eigene Werte pflegen). Einzelne Datenblaetter
+enthalten offensichtliche Druckfehler; Werte koennen sich zwischen
+Datenblattversionen unterscheiden. Farbwerte: SpoolmanDB (MIT), Nummern:
+Bambu-Lab-RFID-Library (GPL-3.0, nur Fakten uebernommen).

@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.21.1"
+APP_VERSION = "2.28.0"
 
 import os
 import sys
@@ -6585,7 +6585,7 @@ def rtsp_camera_stream(camera_id):
 # Namen/Nummern uebernommen). Die Vorschaubilder sind generierte
 # Spulen-Illustrationen (keine Produktfotos), siehe matSpoolSvg().
 # ----------------------------------------------------------------------
-MATERIAL_DB = json.loads('''{"lines":[{"id":"PLA Basic","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24,"ts":39,"el":12.2,"hdt":57,"fs":76,"em":2750,"imp":26.6},"tags":[],"colors":[{"name":"Orange","code":"10300","variant":"A00-A0/A00-A00/A00-A1","hex":["FF6A13"],"dir":null},{"name":"Pumpkin Orange","code":"10301","variant":"A00-A1","hex":["FF9016"],"dir":null},{"name":"Blue Gray","code":"10602","variant":"A00-B01/A00-B1","hex":["5B6579"],"dir":null},{"name":"Cobalt Blue","code":"10604","variant":"A00-B3","hex":["0056B8"],"dir":null},{"name":"Turquoise","code":"10605","variant":"A00-B5","hex":["00B1B7"],"dir":null},{"name":"Cyan","code":"10603","variant":"A00-B08/A00-B8","hex":["0086D6"],"dir":null},{"name":"Blue","code":"10601","variant":"A00-B09/A00-B9","hex":["0A2989"],"dir":null},{"name":"Gray","code":"10103","variant":"A00-D0/A00-D00","hex":["8E9089"],"dir":null},{"name":"Silver","code":"10102","variant":"A00-D01/A00-D1","hex":["A6A9AA"],"dir":null},{"name":"Light Gray","code":"10104","variant":"A00-D02/A00-D2","hex":["D1D3D5"],"dir":null},{"name":"Dark Gray","code":"10105","variant":"A00-D03/A00-D3","hex":["545454"],"dir":null},{"name":"Mistletoe Green","code":"10502","variant":"A00-G02/A00-G2","hex":["3F8E43"],"dir":null},{"name":"Bright Green","code":"10503","variant":"A00-G3","hex":["BECF00"],"dir":null},{"name":"Bambu Green","code":"10501","variant":"A00-G06/A00-G1/A00-G6","hex":["00AE42"],"dir":null},{"name":"Black","code":"10101","variant":"A00-K0/A00-K00","hex":["000000"],"dir":null},{"name":"Brown","code":"10800","variant":"A00-N0","hex":["9D432C"],"dir":null},{"name":"Cocoa Brown","code":"10802","variant":"A00-N1","hex":["6F5034"],"dir":null},{"name":"Beige","code":"10201","variant":"A00-P0/A00-P00","hex":["F7E6DE"],"dir":null},{"name":"Pink","code":"10203","variant":"A00-A0/A00-P01/A00-P1","hex":["F55A74"],"dir":null},{"name":"Indigo Purple","code":"10701","variant":"A00-P2","hex":["482960"],"dir":null},{"name":"Purple","code":"10700","variant":"A00-P05/A00-P5","hex":["5E43B7"],"dir":null},{"name":"Magenta","code":"10202","variant":"A00-P06/A00-P6","hex":["EC008C"],"dir":null},{"name":"Red","code":"10200","variant":"A00-R0/A00-R00","hex":["C12E1F"],"dir":null},{"name":"Maroon Red","code":"10205","variant":"A00-R2","hex":["9D2235"],"dir":null},{"name":"Hot Pink","code":"10204","variant":"A00-R3","hex":["F5547C"],"dir":null},{"name":"Jade White","code":"10100","variant":"A00-W01/A00-W1","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"10400","variant":"A00-Y0/A00-Y00","hex":["F4EE2A"],"dir":null},{"name":"Sunflower Yellow","code":"10402","variant":"A00-Y2","hex":["FEC600"],"dir":null},{"name":"Bronze","code":"10801","variant":"A00-Y03/A00-Y3","hex":["847D48"],"dir":null},{"name":"Gold","code":"10401","variant":"A00-Y04/A00-Y4","hex":["E4BD68"],"dir":null},{"name":"Green","code":"10500","variant":"A00-G0","hex":["BECF00"],"dir":null}]},{"id":"PLA Lite","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Black","code":"16100","variant":"A18-K0","hex":["000000"],"dir":null},{"name":"Yellow","code":"16400","variant":"A18-Y0","hex":["EFE255"],"dir":null},{"name":"White","code":"16103","variant":"A18-W0","hex":["FFFFFF"],"dir":null},{"name":"Cyan","code":"16600","variant":"A18-B0","hex":["4DAFDA"],"dir":null},{"name":"Red","code":"16200","variant":"A18-R0","hex":["C6001A"],"dir":null},{"name":"Gray","code":"16101","variant":"A18-D0","hex":["999D9D"],"dir":null},{"name":"Blue","code":"16601","variant":"A18-B1","hex":["004EA8"],"dir":null},{"name":"Sunflower Yellow","code":"16401","variant":"A18-Y1","hex":["EFE255"],"dir":null},{"name":"Green","code":"16501","variant":"A18-G1","hex":[],"dir":null},{"name":"Orange","code":"16301","variant":"A18-A1","hex":[],"dir":null},{"name":"Matte Beige","code":"16700","variant":"A18-P0","hex":[],"dir":null},{"name":"Cocoa Brown","code":"16800","variant":"?","hex":[],"dir":null},{"name":"Dark Gray","code":"16102","variant":"?","hex":["999D9D"],"dir":null}]},{"id":"PLA Matte","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":32.8,"em":2360,"fs":53},"tags":["matte"],"colors":[{"name":"Mandarin Orange","code":"11300","variant":"A01-A2","hex":["F99963"],"dir":null},{"name":"Sky Blue","code":"11603","variant":"A01-B0","hex":["56B7E6"],"dir":null},{"name":"Marine Blue","code":"11600","variant":"A01-B3","hex":["0078BF"],"dir":null},{"name":"Ice Blue","code":"11601","variant":"A01-B4","hex":["A3D8E1"],"dir":null},{"name":"Dark Blue","code":"11602","variant":"A01-B6","hex":["042F56"],"dir":null},{"name":"Nardo Gray","code":"11104","variant":"A01-D0","hex":["757575"],"dir":null},{"name":"Ash Gray","code":"11102","variant":"A01-D03/A01-D3","hex":["9B9EA0"],"dir":null},{"name":"Apple Green","code":"11502","variant":"A01-G0","hex":["C2E189"],"dir":null},{"name":"Grass Green","code":"11500","variant":"A01-G1","hex":["61C680"],"dir":null},{"name":"Dark Green","code":"11501","variant":"A01-G7","hex":["68724D"],"dir":null},{"name":"Charcoal","code":"11101","variant":"A01-K01/A01-K1","hex":["000000"],"dir":null},{"name":"Dark Chocolate","code":"11802","variant":"A01-N0","hex":["4D3324"],"dir":null},{"name":"Latte Brown","code":"11800","variant":"A01-N1","hex":["D3B7A7"],"dir":null},{"name":"Dark Brown","code":"11801","variant":"A01-N2","hex":["7D6556"],"dir":null},{"name":"Caramel","code":"11803","variant":"A01-N3","hex":["AE835B"],"dir":null},{"name":"Sakura Pink","code":"11201","variant":"A01-P03/A01-P3","hex":["E8AFCF"],"dir":null},{"name":"Lilac Purple","code":"11700","variant":"A01-P4","hex":["AE96D4"],"dir":null},{"name":"Scarlet Red","code":"11200","variant":"A01-R1","hex":["DE4343"],"dir":null},{"name":"Terracotta","code":"11203","variant":"A01-R2","hex":["B15533"],"dir":null},{"name":"Plum","code":"11204","variant":"A01-R3","hex":["950051"],"dir":null},{"name":"Dark Red","code":"11202","variant":"A01-R4","hex":["BB3D43"],"dir":null},{"name":"Ivory White","code":"11100","variant":"A01-W02/A01-W2","hex":["FFFFFF"],"dir":null},{"name":"Bone White","code":"11103","variant":"A01-W3","hex":["CBC6B8"],"dir":null},{"name":"Lemon Yellow","code":"11400","variant":"A01-A2/A01-Y2","hex":["F7D959"],"dir":null},{"name":"Desert Tan","code":"11401","variant":"A01-Y3","hex":["E8DBB7"],"dir":null}]},{"id":"PLA Basic Gradient","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24},"tags":["multicolor"],"colors":[{"name":"Arctic Whisper","code":"10900","variant":"A00-M0","hex":["9CDBD9","FFFFFF"],"dir":"longitudinal"},{"name":"Solar Breeze","code":"10901","variant":"A00-M1","hex":["E94B3C","FFFFFF"],"dir":"longitudinal"},{"name":"Ocean to Meadow","code":"10902","variant":"A00-M2","hex":["307FE2","54FF9B"],"dir":"longitudinal"},{"name":"Pink Citrus","code":"10903","variant":"A00-M3","hex":["F78F77","E4505A"],"dir":"longitudinal"},{"name":"Mint Lime","code":"10904","variant":"A00-M4","hex":["B6FF43","4EC939"],"dir":"longitudinal"},{"name":"Blueberry Bubblegum","code":"10905","variant":"A00-M5","hex":["6FCAEF","8573DD"],"dir":"longitudinal"},{"name":"Dusk Glare","code":"10906","variant":"A00-M6","hex":["ED9558","CE4406"],"dir":"longitudinal"},{"name":"Cotton Candy Cloud","code":"10907","variant":"A00-M7","hex":["E7C1D5","8EC9E9"],"dir":"longitudinal"}]},{"id":"PLA Glow","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":8.6},"tags":["glow","abrasive"],"colors":[{"name":"Glow Orange","code":"15300","variant":"A12-A0","hex":["FF9D5B"],"dir":null},{"name":"Glow Blue","code":"15600","variant":"A12-B0","hex":["7AC0E9"],"dir":null},{"name":"Glow Green","code":"15500","variant":"A12-G0","hex":["A1FFAC"],"dir":null},{"name":"Glow Pink","code":"15200","variant":"A12-R0","hex":["F17B8F"],"dir":null},{"name":"Glow Yellow","code":"15400","variant":"A12-Y0","hex":["F8FF80"],"dir":null}]},{"id":"PLA Marble","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.22,"vicat":57,"hdt":56,"ts":42,"el":6.7,"em":2920},"tags":["marble"],"colors":[{"name":"White Marble","code":"13103","variant":"A07-D4","hex":["F7F3F0"],"dir":null},{"name":"Red Granite","code":"13201","variant":"A07-R5","hex":["AD4E38"],"dir":null}]},{"id":"PLA Aero","family":"PLA","props":{"noz":[220,260],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.21,"tm":153,"tg":55,"el":2.6,"em":1690,"ts":24},"tags":["foaming"],"colors":[{"name":"Gray","code":"14104","variant":"?","hex":[],"dir":null},{"name":"Black","code":"14103","variant":"A11-K0","hex":["000000"],"dir":null},{"name":"White","code":"14102","variant":"A11-W0","hex":["FFFFFF"],"dir":null}]},{"id":"PLA Sparkle","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":156,"tg":56,"vicat":57,"ts":33,"el":11.7,"em":2310},"tags":["sparkle"],"colors":[{"name":"Royal Purple Sparkle","code":"13700","variant":"A08-B7","hex":["483D8B"],"dir":null},{"name":"Slate Gray Sparkle","code":"13102","variant":"A08-D5","hex":["8E9089"],"dir":null},{"name":"Alpine Green Sparkle","code":"13501","variant":"A08-G3","hex":["3F5443"],"dir":null},{"name":"Onyx Black Sparkle","code":"13101","variant":"A08-K02/A08-K2","hex":["2D2B28"],"dir":null},{"name":"Crimson Red Sparkle","code":"13200","variant":"A08-R2","hex":["792B36"],"dir":null},{"name":"Classic Gold Sparkle","code":"13402","variant":"A08-Y1","hex":["CEA629"],"dir":null}]},{"id":"PLA Metal","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":34,"el":14.7},"tags":["metal"],"colors":[{"name":"Iron Gray Metallic","code":"13100","variant":"A02-D2","hex":["43403D"],"dir":null},{"name":"Iridium Gold Metallic","code":"13400","variant":"A02-Y1","hex":["B39B84"],"dir":null},{"name":"Oxide Green Metallic","code":"13500","variant":"A02-G2","hex":["1D7C6A"],"dir":null},{"name":"Cobalt Blue Metallic","code":"13600","variant":"A02-B2","hex":["39699E"],"dir":null},{"name":"Copper Brown Metallic","code":"13800","variant":"A02-N3","hex":["AA6443"],"dir":null}]},{"id":"PLA Translucent","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":["translucent"],"colors":[{"name":"Red","code":"13210","variant":"A17-R0","hex":["B50011"],"dir":null},{"name":"Cherry Pink","code":"13211","variant":"A17-R1","hex":["F5B6CD"],"dir":null},{"name":"Orange","code":"13301","variant":"A17-A0","hex":["F74E02"],"dir":null},{"name":"Mellow Yellow","code":"13410","variant":"A17-Y0","hex":["F5DBAB"],"dir":null},{"name":"Light Jade","code":"13510","variant":"A17-G0","hex":["96D8AF"],"dir":null},{"name":"Ice Blue","code":"13610","variant":"A17-B0","hex":["B8CDE9"],"dir":null},{"name":"Blue","code":"13611","variant":"A17-B1","hex":["0047BB"],"dir":null},{"name":"Teal","code":"13612","variant":"A17-B2","hex":["009FA1"],"dir":null},{"name":"Purple","code":"13710","variant":"A17-P0","hex":["8344B0"],"dir":null},{"name":"Lavender","code":"13711","variant":"A17-P1","hex":["B8ACD6"],"dir":null}]},{"id":"PLA Silk+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk"],"colors":[{"name":"Baby Blue","code":"13603","variant":"A06-B0/A06-B00","hex":["A8C6EE"],"dir":null},{"name":"Blue","code":"13604","variant":"A06-B01/A06-B1","hex":["008BDA"],"dir":null},{"name":"Titan Gray","code":"13108","variant":"A06-D0/A06-D00","hex":["5F6367"],"dir":null},{"name":"Silver","code":"13109","variant":"A06-D00/A06-D01/A06-D1","hex":["C8C8C8"],"dir":null},{"name":"Candy Green","code":"13506","variant":"A06-G0/A06-G00","hex":["018814"],"dir":null},{"name":"Mint","code":"13507","variant":"A06-G01/A06-G1","hex":["96DCB9"],"dir":null},{"name":"Purple","code":"13702","variant":"A06-P0/A06-P00","hex":["8671CB"],"dir":null},{"name":"Candy Red","code":"13205","variant":"A06-R0","hex":["D02727"],"dir":null},{"name":"Rose Gold","code":"13206","variant":"A06-R01/A06-R1","hex":["BA9594"],"dir":null},{"name":"Pink","code":"13207","variant":"A06-R2","hex":["F7ADA6"],"dir":null},{"name":"White","code":"13110","variant":"A06-W0/A06-W00","hex":["FFFFFF"],"dir":null},{"name":"Champagne","code":"13404","variant":"A06-Y0","hex":["F3CFB2"],"dir":null},{"name":"Gold","code":"13405","variant":"A06-Y1","hex":["F4A925"],"dir":null}]},{"id":"PLA Silk Multi-Color","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk","multicolor"],"colors":[{"name":"Gilded Rose","code":"13901","variant":"A00-M1/A05-T1","hex":["FF9425","FCA2BF"],"dir":"coaxial"},{"name":"Midnight Blaze","code":"13902","variant":"A05-T2/A05-T3","hex":["0047BB","7D1B49"],"dir":"coaxial"},{"name":"Neon City","code":"13903","variant":"A05-M4/A05-T3","hex":["0047BB","BB22A3"],"dir":"coaxial"},{"name":"Blue Hawaii","code":"13904","variant":"A05-T4","hex":["60A4E8","4CE4A0"],"dir":"coaxial"},{"name":"Velvet Eclipse (Black-Red)","code":"13905","variant":"A05-T5","hex":["000000","A34342"],"dir":"coaxial"},{"name":"South Beach","code":"13906","variant":"A05-M1","hex":["F772A4","00918B"],"dir":"longitudinal"},{"name":"Aurora Purple","code":"13909","variant":"A05-M4","hex":["7F3696","006EC9"],"dir":"longitudinal"},{"name":"Dawn Radiance","code":"13912","variant":"A05-M8","hex":["EC984C","6CD4BC","A66EB9","D87694"],"dir":"longitudinal"},{"name":"Mystic Magenta","code":"13913","variant":"A05-T7","hex":["720062","3A913F"],"dir":"coaxial"},{"name":"Phantom Blue","code":"13916","variant":"A05-T9","hex":["00629B","000000"],"dir":"coaxial"}]},{"id":"PLA Galaxy","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":9.3,"em":2200},"tags":["sparkle"],"colors":[{"name":"Purple","code":"13602","variant":"A15-B0","hex":["594177"],"dir":null},{"name":"Green","code":"13503","variant":"A15-G0","hex":["3B665E"],"dir":null},{"name":"Nebulae","code":"13504","variant":"A15-G01/A15-G1","hex":["424379"],"dir":null},{"name":"Brown","code":"13203","variant":"A15-R0","hex":["684A43"],"dir":null}]},{"id":"PLA Wood","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":15.3},"tags":["wood"],"colors":[{"name":"Classic Birch","code":"13505","variant":"A16-G0","hex":["918669"],"dir":null},{"name":"Black Walnut","code":"13107","variant":"A16-K0/A16-R0","hex":["4F3F24"],"dir":null},{"name":"Clay Brown","code":"13801","variant":"A16-N0","hex":["995F11"],"dir":null},{"name":"Rosewood","code":"13204","variant":"A16-R0","hex":["4C241C"],"dir":null},{"name":"White Oak","code":"13106","variant":"A16-W0","hex":["D6CCA3"],"dir":null},{"name":"Ochre Yellow","code":"13403","variant":"A16-Y0","hex":["C98935"],"dir":null}]},{"id":"PLA-CF","family":"PLA","props":{"noz":[210,240],"bed":[45,65],"dry":[55,8],"hard":1,"enc":1,"ts":38,"el":8.4,"hdt":55,"fs":89,"em":3950,"imp":23.2,"vicat":69,"dens":1.22,"tm":165,"tg":63},"tags":["cf","abrasive"],"colors":[{"name":"Royal Blue","code":"14601","variant":"A50-B6","hex":["2842AD"],"dir":null},{"name":"Jeans Blue","code":"14600","variant":"A50-B9","hex":["6E88BC"],"dir":null},{"name":"Lava Gray","code":"14101","variant":"A50-D6","hex":["4D5054"],"dir":null},{"name":"Matcha Green","code":"14500","variant":"A50-G7","hex":["5C9748"],"dir":null},{"name":"Black","code":"14100","variant":"A50-K0","hex":["000000"],"dir":null},{"name":"Iris Purple","code":"14700","variant":"A50-P7","hex":["69398E"],"dir":null},{"name":"Burgundy Red","code":"14200","variant":"A50-R4","hex":["951E23"],"dir":null}]},{"id":"PLA Tough+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":158,"tg":57,"vicat":58,"hdt":53,"dens":1.26,"el":8.2,"em":2730,"fs":92},"tags":["tough"],"colors":[{"name":"Black","code":"12104","variant":"A10-K0","hex":["000000"],"dir":null},{"name":"Gray","code":"12105","variant":"A10-D0","hex":["AFB1AE"],"dir":null},{"name":"Silver","code":"12106","variant":"A10-D1","hex":["959698"],"dir":null},{"name":"White","code":"12107","variant":"A10-W0","hex":["FFFFFF"],"dir":null},{"name":"Orange","code":"12301","variant":"A10-A0","hex":["DC3A27"],"dir":null},{"name":"Yellow","code":"12401","variant":"A10-Y0","hex":["F4D53F"],"dir":null},{"name":"Cyan","code":"12601","variant":"A10-B0","hex":["009BD8"],"dir":null}]},{"id":"PLA Pure","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Pure White","code":"17100","variant":"A19-W00","hex":["FFFFFF"],"dir":null},{"name":"Absolute Black","code":"17101","variant":"A19-K00","hex":["000000"],"dir":null},{"name":"Milky Pink","code":"17200","variant":"A19-P00","hex":["F7CED7"],"dir":null},{"name":"Baby Blue","code":"17600","variant":"A19-B00","hex":["A4DBE8"],"dir":null},{"name":"Apricot","code":"17300","variant":"A19-A00","hex":["FFB673"],"dir":null}]},{"id":"PLA Palette","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Cyan","code":"18600","variant":"A20-B00","hex":["0090DA"],"dir":null},{"name":"Magenta","code":"18200","variant":"A20-R00","hex":["E24585"],"dir":null},{"name":"Yellow","code":"18400","variant":"A20-Y00","hex":["FCE300"],"dir":null},{"name":"Key","code":"18101","variant":"?","hex":["000000"],"dir":null},{"name":"White","code":"18100","variant":"A20-W00","hex":["FFFFFF"],"dir":null}]},{"id":"PETG Basic","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":225,"tg":68,"vicat":78,"hdt":69,"ts":48,"em":1670,"fs":65,"imp":52.7},"tags":[],"colors":[{"name":"Black","code":"30105","variant":"G00-K0/G00-K00/G02-K0","hex":["000000"],"dir":null},{"name":"White","code":"30106","variant":"G00-W0/G00-W00","hex":["FFFFFF"],"dir":null},{"name":"Gray","code":"30107","variant":"G00-D0/G00-D00","hex":["7F7E83"],"dir":null},{"name":"Yellow","code":"30402","variant":"G00-Y0","hex":["FCE300"],"dir":null},{"name":"Red","code":"30201","variant":"G00-R0","hex":["D6001C"],"dir":null},{"name":"Reflex Blue","code":"30603","variant":"G00-B00","hex":["001489"],"dir":null},{"name":"Dark Brown","code":"30800","variant":"G00-N00","hex":["4F2C1D"],"dir":null},{"name":"Green","code":"30502","variant":"G00-G00","hex":["009639"],"dir":null},{"name":"Orange","code":"30301","variant":"G00-A00","hex":["FF671F"],"dir":null},{"name":"Pine Green","code":"30503","variant":"G00-G01","hex":["009639"],"dir":null},{"name":"Navy Blue","code":"30604","variant":"G00-B01","hex":["001489"],"dir":null},{"name":"Misty Blue","code":"30108","variant":"G00-D01","hex":["001489"],"dir":null},{"name":"Dark Beige","code":"30403","variant":"G00-Y01","hex":[],"dir":null},{"name":"Lime Green","code":"30404","variant":"G00-G8","hex":["7CD82B"],"dir":null},{"name":"Clear","code":"30103","variant":"G00-C1","hex":[],"dir":null}]},{"id":"PETG HF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":214,"tg":66,"vicat":70,"dens":1.28,"em":2050,"fs":64,"imp":31.5,"el":8.6},"tags":[],"colors":[{"name":"Orange","code":"33300","variant":"G02-A0","hex":["F75403"],"dir":null},{"name":"Blue","code":"33600","variant":"G02-B0","hex":["002E96"],"dir":null},{"name":"Lake Blue","code":"33601","variant":"G02-B1","hex":["1F79E5"],"dir":null},{"name":"Gray","code":"33101","variant":"G02-D0","hex":["ADB1B2"],"dir":null},{"name":"Dark Gray","code":"33103","variant":"G02-D1","hex":["515151"],"dir":null},{"name":"Green","code":"33500","variant":"G02-G0","hex":["00AE42"],"dir":null},{"name":"Lime Green","code":"33501","variant":"G02-G1","hex":["6EE53C"],"dir":null},{"name":"Forest Green","code":"33502","variant":"G02-G2","hex":["39541A"],"dir":null},{"name":"Black","code":"33102","variant":"G02-K0","hex":["000000"],"dir":null},{"name":"Peanut Brown","code":"33801","variant":"G02-N1","hex":["875718"],"dir":null},{"name":"Red","code":"33200","variant":"G02-R0","hex":["EB3A3A"],"dir":null},{"name":"White","code":"33100","variant":"G02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"33400","variant":"G02-Y0","hex":["FFD00B"],"dir":null},{"name":"Cream","code":"33401","variant":"G02-Y1","hex":["F9DFB9"],"dir":null}]},{"id":"PETG Matte","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1},"tags":["matte"],"colors":[{"name":"Black","code":"35101","variant":"G03-K00","hex":["000000"],"dir":null},{"name":"White","code":"35100","variant":"G03-W00","hex":["FFFFFF"],"dir":null},{"name":"Pink","code":"35700","variant":"G03-P00","hex":["FABBCB"],"dir":null},{"name":"Violet","code":"35702","variant":"G03-P02","hex":["A7A4E0"],"dir":null},{"name":"Baby Blue","code":"35600","variant":"G03-B00","hex":["B9D9EB"],"dir":null},{"name":"Avocado Green","code":"35501","variant":"G03-G01","hex":["BCE194"],"dir":null},{"name":"Lime","code":"35500","variant":"?","hex":["C0DF16"],"dir":null},{"name":"Gray","code":"35102","variant":"G03-D00","hex":["7F7E83"],"dir":null}]},{"id":"PETG Translucent","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"ts":33,"el":8.2},"tags":["translucent"],"colors":[{"name":"Translucent Orange","code":"32300","variant":"G01-A0/G02-A0","hex":["FF911A"],"dir":null},{"name":"Translucent Light Blue","code":"32600","variant":"G01-B0","hex":["61B0FF"],"dir":null},{"name":"Clear","code":"32101","variant":"G01-C0","hex":["FFFFFF"],"dir":null},{"name":"Translucent Gray","code":"32100","variant":"G01-D0","hex":["8E8E8E"],"dir":null},{"name":"Translucent Olive","code":"32500","variant":"G01-G0","hex":["748C45"],"dir":null},{"name":"Translucent Teal","code":"32501","variant":"G01-G1","hex":["77EDD7"],"dir":null},{"name":"Translucent Brown","code":"32800","variant":"G01-N0","hex":["C9A381"],"dir":null},{"name":"Translucent Purple","code":"32700","variant":"G01-P0","hex":["D6ABFF"],"dir":null},{"name":"Translucent Pink","code":"32200","variant":"G01-P1","hex":["F9C1BD"],"dir":null}]},{"id":"PETG-CF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":1,"enc":1,"dens":1.25,"tm":225,"tg":68,"ts":59,"el":10.4,"hdt":74,"fs":70,"em":2910,"imp":41.2},"tags":["cf","abrasive"],"colors":[{"name":"Indigo Blue","code":"31600","variant":"G50-B6","hex":["324585"],"dir":null},{"name":"Titan Gray","code":"31101","variant":"G50-D6","hex":["565656"],"dir":null},{"name":"Malachite Green","code":"31500","variant":"G50-G7","hex":["16B08E"],"dir":null},{"name":"Black","code":"31100","variant":"G50-K0","hex":["000000"],"dir":null},{"name":"Violet Purple","code":"31700","variant":"G50-P7","hex":["583061"],"dir":null},{"name":"Brick Red","code":"31200","variant":"G50-R4","hex":["9F332A"],"dir":null}]},{"id":"ABS","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":87,"fs":62,"em":1880,"imp":39.3,"ts":41,"el":10.5},"tags":["solvent"],"colors":[{"name":"Orange","code":"40300","variant":"B00-A0","hex":["FF6A13"],"dir":null},{"name":"Blue","code":"40600","variant":"B00-B0","hex":["0A2CA5"],"dir":null},{"name":"Azure","code":"40601","variant":"B00-B4","hex":["489FDF"],"dir":null},{"name":"Navy Blue","code":"40602","variant":"B00-B6","hex":["0C2340"],"dir":null},{"name":"Mint","code":"40501","variant":"?","hex":["7AE1BF"],"dir":null},{"name":"Silver","code":"40102","variant":"B00-D1","hex":["87909A"],"dir":null},{"name":"Bambu Green","code":"40500","variant":"B00-G6","hex":["00AE42"],"dir":null},{"name":"Olive","code":"40502","variant":"B00-G7","hex":["789D4A"],"dir":null},{"name":"Black","code":"40101","variant":"B00-K0","hex":["000000"],"dir":null},{"name":"Lavender","code":"40701","variant":"B00-P4","hex":["7248BD"],"dir":null},{"name":"Purple","code":"40700","variant":"?","hex":["AF1685"],"dir":null},{"name":"Red","code":"40200","variant":"B00-R0","hex":["D32941"],"dir":null},{"name":"White","code":"40100","variant":"B00-W0/B00-W00","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"40400","variant":"B00-Y0","hex":["FCE900"],"dir":null},{"name":"Tangerine Yellow","code":"40402","variant":"B00-Y1","hex":["FFC72C"],"dir":null},{"name":"Beige","code":"40401","variant":"?","hex":["DFD1A7"],"dir":null}]},{"id":"ABS-GF","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"ts":36,"el":6.3,"em":2860,"fs":68,"imp":14.5,"hdt":99},"tags":["gf","abrasive"],"colors":[{"name":"Orange","code":"41300","variant":"B50-A0","hex":["F48438"],"dir":null},{"name":"Blue","code":"41600","variant":"?","hex":["0C3B95"],"dir":null},{"name":"Gray","code":"41102","variant":"?","hex":["C6C6C6"],"dir":null},{"name":"Green","code":"41500","variant":"?","hex":["61BF36"],"dir":null},{"name":"Black","code":"41101","variant":"B50-K0","hex":["000000"],"dir":null},{"name":"Red","code":"41200","variant":"B50-R0","hex":["E83100"],"dir":null},{"name":"White","code":"41100","variant":"B50-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"41400","variant":"?","hex":["FFE133"],"dir":null}]},{"id":"ASA","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":100,"ts":52,"fs":65,"em":1920,"imp":41.0},"tags":["uv"],"colors":[{"name":"Blue","code":"45600","variant":"B01-B0","hex":["2140B4"],"dir":null},{"name":"Gray","code":"45102","variant":"B01-D0","hex":["8A949E"],"dir":null},{"name":"Green","code":"45500","variant":"B01-G0","hex":["00A6A0"],"dir":null},{"name":"Black","code":"45101","variant":"B01-K0","hex":["000000"],"dir":null},{"name":"Red","code":"45200","variant":"B01-R0","hex":["E02928"],"dir":null},{"name":"White","code":"45100","variant":"B01-W0","hex":["FFFAF2"],"dir":null}]},{"id":"ASA Aero","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["foaming","uv"],"colors":[{"name":"White","code":"46100","variant":"B02-W0","hex":["F5F1DD"],"dir":null}]},{"id":"ASA-CF","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"el":9.6,"em":3740},"tags":["cf","abrasive","uv"],"colors":[{"name":"Black","code":"46101","variant":"B51-K0","hex":["000000"],"dir":null}]},{"id":"PC","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"hdt":117,"fs":108,"em":2310,"imp":34.8},"tags":["hightemp"],"colors":[{"name":"Clear Black","code":"60102","variant":"C00-C0/C00-C1","hex":["000000"],"dir":null},{"name":"Transparent","code":"60103","variant":"C00-C1","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"60101","variant":"C00-K0","hex":["000000"],"dir":null},{"name":"White","code":"60100","variant":"C00-W0","hex":["FFFFFF"],"dir":null}]},{"id":"PC FR","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"vicat":114,"dens":1.18},"tags":["flame","hightemp"],"colors":[{"name":"Gray","code":"63102","variant":"C01-D0","hex":["A8A8AA"],"dir":null},{"name":"Black","code":"63100","variant":"C01-K0","hex":["000000"],"dir":null},{"name":"White","code":"63101","variant":"C01-W0","hex":["FFFFFF"],"dir":null}]},{"id":"TPU for AMS","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"68D","ts":22.4,"el":">650"},"tags":["flex"],"colors":[{"name":"Blue","code":"53600","variant":"U02-B0","hex":["5898DD"],"dir":null},{"name":"Gray","code":"53102","variant":"U02-D0","hex":["939393"],"dir":null},{"name":"Neon Green","code":"53500","variant":"U02-G0","hex":["90FF1A"],"dir":null},{"name":"Black","code":"53101","variant":"U02-K0","hex":["000000"],"dir":null},{"name":"Red","code":"53200","variant":"U02-R0","hex":["ED0000"],"dir":null},{"name":"White","code":"53100","variant":"U02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"53400","variant":"U02-Y0","hex":["F9EF41"],"dir":null}]},{"id":"TPU 75A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"75A"},"tags":["flex"],"colors":[{"name":"Black","code":"56100","variant":"U06-K00","hex":["000000"],"dir":null},{"name":"Grass Green","code":"56501","variant":"?","hex":["7CCC6C"],"dir":null},{"name":"Dark Green","code":"56500","variant":"?","hex":["617354"],"dir":null},{"name":"Red","code":"56200","variant":"?","hex":["E4002B"],"dir":null},{"name":"Pink","code":"56701","variant":"?","hex":["FABBCB"],"dir":null},{"name":"Purple","code":"56700","variant":"?","hex":["AD96DC"],"dir":null},{"name":"Dark Ivory","code":"56401","variant":"?","hex":["F1E6B2"],"dir":null},{"name":"Lemon Yellow","code":"56400","variant":"?","hex":["FBDB65"],"dir":null},{"name":"Cyan","code":"56600","variant":"?","hex":["00A3E1"],"dir":null},{"name":"Mandarin Orange","code":"56300","variant":"?","hex":["FFA06A"],"dir":null}]},{"id":"PAHT-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.06,"tm":225,"tg":70,"ts":92,"el":8.4,"hdt":194,"fs":125,"em":4230,"imp":57.5,"vicat":220},"tags":["cf","abrasive","hygro","hightemp"],"colors":[{"name":"Black","code":"70100","variant":"N04-K0/N03-K0","hex":["000000"],"dir":null}]},{"id":"PA6-GF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.14,"vicat":210,"hdt":182,"tm":219,"tg":67},"tags":["gf","abrasive","hygro"],"colors":[{"name":"Blue","code":"72600","variant":"N08-B0","hex":["75AED8"],"dir":null},{"name":"White","code":"72102","variant":"N08-D0","hex":["EAEAE4"],"dir":null},{"name":"Gray","code":"72103","variant":"N08-D1","hex":["353533"],"dir":null},{"name":"Lime","code":"72500","variant":"N08-G0","hex":["C5ED48"],"dir":null},{"name":"Black","code":"72104","variant":"N08-K0","hex":["000000"],"dir":null},{"name":"Brown","code":"72800","variant":"N08-N0","hex":["5B492F"],"dir":null},{"name":"Orange","code":"72200","variant":"N08-R0","hex":["FF4800"],"dir":null},{"name":"Yellow","code":"72400","variant":"N08-Y0","hex":["FFCE00"],"dir":null}]},{"id":"Support for PLA/PETG","family":"SUP","props":{"noz":[220,250],"bed":[35,70],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"Nature","code":"65102","variant":"S05-C0","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"65103","variant":"S05-C0/S05-K0","hex":["000000"],"dir":null}]},{"id":"Support for PLA","family":"SUP","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"White","code":"65104","variant":"S02-W1","hex":["FFFFFF"],"dir":null}]},{"id":"Support for ABS","family":"SUP","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["support"],"colors":[{"name":"White","code":"66100","variant":"S06-W0","hex":["FFFFFF"],"dir":null}]},{"id":"Support for PA/PET","family":"SUP","props":{"noz":[260,300],"bed":[70,100],"dry":[80,8],"hard":0,"enc":2,"dens":1.17,"tm":255},"tags":["support"],"colors":[{"name":"Green","code":"65500","variant":"S01-G1/S03-G1","hex":["BECF00"],"dir":null}]},{"id":"PVA","family":"PVA","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1,"dens":1.27,"tm":202},"tags":["soluble","hygro"],"colors":[{"name":"Clear","code":"66400","variant":"S04-Y0","hex":["F0F1A8"],"dir":null}]},{"id":"TPU 95A HF","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"imp":125.2,"dens":1.22,"tm":183,"ts":27.3,"el":">650","shore":"95A"},"tags":["flex"],"colors":[{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":null,"variant":null,"hex":["F3E600"],"dir":null},{"name":"Blue","code":null,"variant":null,"hex":["0072CE"],"dir":null},{"name":"Red","code":null,"variant":null,"hex":["C8102E"],"dir":null},{"name":"Gray","code":null,"variant":null,"hex":["898D8D"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["101820"],"dir":null}]},{"id":"TPU 90A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"90A"},"tags":["flex"],"colors":[{"name":"Frozen","code":null,"variant":null,"hex":["FFFFFF","40B6E4"],"dir":"longitudinal"},{"name":"Blaze","code":null,"variant":null,"hex":["F1AAA8","D21B3C"],"dir":"longitudinal"},{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"TPU 85A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"85A"},"tags":["flex"],"colors":[{"name":"Neon Orange","code":null,"variant":null,"hex":["F68B1B"],"dir":null},{"name":"Light Cyan","code":null,"variant":null,"hex":["C3E2D6"],"dir":null}]},{"id":"PA6-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"hdt":186,"fs":151,"em":5460,"imp":40.3,"dens":1.09,"vicat":212,"tm":223,"ts":102,"el":5.8},"tags":["cf","abrasive","hygro"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PET-CF","family":"PET","props":{"noz":[260,300],"bed":[70,100],"dry":[80,10],"hard":1,"enc":2,"hdt":205,"fs":131,"em":5320,"imp":36.0},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PPS-CF","family":"PPS","props":{"noz":[310,350],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2,"hdt":264},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]},{"id":"PPA-CF","family":"PPA","props":{"noz":[280,320],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}]}],"meta":{"sources":["Bambu Lab Technical Data Sheets / Filament Guide (Typwerte)","SpoolmanDB (MIT) - Farbwerte","queengooborg/Bambu-Lab-RFID-Library (GPL-3.0) - Filament-/Variantencodes (nur Fakten)"]}}''')
+MATERIAL_DB = json.loads('''{"lines":[{"id":"PLA Basic","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24,"ts":39,"el":12.2,"hdt":57,"fs":76,"em":2750,"imp":26.6},"tags":[],"colors":[{"name":"Orange","code":"10300","variant":"A00-A0/A00-A00/A00-A1","hex":["FF6A13"],"dir":null},{"name":"Pumpkin Orange","code":"10301","variant":"A00-A1","hex":["FF9016"],"dir":null},{"name":"Blue Gray","code":"10602","variant":"A00-B01/A00-B1","hex":["5B6579"],"dir":null},{"name":"Cobalt Blue","code":"10604","variant":"A00-B3","hex":["0056B8"],"dir":null},{"name":"Turquoise","code":"10605","variant":"A00-B5","hex":["00B1B7"],"dir":null},{"name":"Cyan","code":"10603","variant":"A00-B08/A00-B8","hex":["0086D6"],"dir":null},{"name":"Blue","code":"10601","variant":"A00-B09/A00-B9","hex":["0A2989"],"dir":null},{"name":"Gray","code":"10103","variant":"A00-D0/A00-D00","hex":["8E9089"],"dir":null},{"name":"Silver","code":"10102","variant":"A00-D01/A00-D1","hex":["A6A9AA"],"dir":null},{"name":"Light Gray","code":"10104","variant":"A00-D02/A00-D2","hex":["D1D3D5"],"dir":null},{"name":"Dark Gray","code":"10105","variant":"A00-D03/A00-D3","hex":["545454"],"dir":null},{"name":"Mistletoe Green","code":"10502","variant":"A00-G02/A00-G2","hex":["3F8E43"],"dir":null},{"name":"Bright Green","code":"10503","variant":"A00-G3","hex":["BECF00"],"dir":null},{"name":"Bambu Green","code":"10501","variant":"A00-G06/A00-G1/A00-G6","hex":["00AE42"],"dir":null},{"name":"Black","code":"10101","variant":"A00-K0/A00-K00","hex":["000000"],"dir":null},{"name":"Brown","code":"10800","variant":"A00-N0","hex":["9D432C"],"dir":null},{"name":"Cocoa Brown","code":"10802","variant":"A00-N1","hex":["6F5034"],"dir":null},{"name":"Beige","code":"10201","variant":"A00-P0/A00-P00","hex":["F7E6DE"],"dir":null},{"name":"Pink","code":"10203","variant":"A00-A0/A00-P01/A00-P1","hex":["F55A74"],"dir":null},{"name":"Indigo Purple","code":"10701","variant":"A00-P2","hex":["482960"],"dir":null},{"name":"Purple","code":"10700","variant":"A00-P05/A00-P5","hex":["5E43B7"],"dir":null},{"name":"Magenta","code":"10202","variant":"A00-P06/A00-P6","hex":["EC008C"],"dir":null},{"name":"Red","code":"10200","variant":"A00-R0/A00-R00","hex":["C12E1F"],"dir":null},{"name":"Maroon Red","code":"10205","variant":"A00-R2","hex":["9D2235"],"dir":null},{"name":"Hot Pink","code":"10204","variant":"A00-R3","hex":["F5547C"],"dir":null},{"name":"Jade White","code":"10100","variant":"A00-W01/A00-W1","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"10400","variant":"A00-Y0/A00-Y00","hex":["F4EE2A"],"dir":null},{"name":"Sunflower Yellow","code":"10402","variant":"A00-Y2","hex":["FEC600"],"dir":null},{"name":"Bronze","code":"10801","variant":"A00-Y03/A00-Y3","hex":["847D48"],"dir":null},{"name":"Gold","code":"10401","variant":"A00-Y04/A00-Y4","hex":["E4BD68"],"dir":null},{"name":"Green","code":"10500","variant":"A00-G0","hex":["BECF00"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Lite","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Black","code":"16100","variant":"A18-K0","hex":["000000"],"dir":null},{"name":"Yellow","code":"16400","variant":"A18-Y0","hex":["EFE255"],"dir":null},{"name":"White","code":"16103","variant":"A18-W0","hex":["FFFFFF"],"dir":null},{"name":"Cyan","code":"16600","variant":"A18-B0","hex":["4DAFDA"],"dir":null},{"name":"Red","code":"16200","variant":"A18-R0","hex":["C6001A"],"dir":null},{"name":"Gray","code":"16101","variant":"A18-D0","hex":["999D9D"],"dir":null},{"name":"Blue","code":"16601","variant":"A18-B1","hex":["004EA8"],"dir":null},{"name":"Sunflower Yellow","code":"16401","variant":"A18-Y1","hex":["EFE255"],"dir":null},{"name":"Green","code":"16501","variant":"A18-G1","hex":[],"dir":null},{"name":"Orange","code":"16301","variant":"A18-A1","hex":[],"dir":null},{"name":"Matte Beige","code":"16700","variant":"A18-P0","hex":[],"dir":null},{"name":"Cocoa Brown","code":"16800","variant":"?","hex":[],"dir":null},{"name":"Dark Gray","code":"16102","variant":"?","hex":["999D9D"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Matte","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":32.8,"em":2360,"fs":53},"tags":["matte"],"colors":[{"name":"Mandarin Orange","code":"11300","variant":"A01-A2","hex":["F99963"],"dir":null},{"name":"Sky Blue","code":"11603","variant":"A01-B0","hex":["56B7E6"],"dir":null},{"name":"Marine Blue","code":"11600","variant":"A01-B3","hex":["0078BF"],"dir":null},{"name":"Ice Blue","code":"11601","variant":"A01-B4","hex":["A3D8E1"],"dir":null},{"name":"Dark Blue","code":"11602","variant":"A01-B6","hex":["042F56"],"dir":null},{"name":"Nardo Gray","code":"11104","variant":"A01-D0","hex":["757575"],"dir":null},{"name":"Ash Gray","code":"11102","variant":"A01-D03/A01-D3","hex":["9B9EA0"],"dir":null},{"name":"Apple Green","code":"11502","variant":"A01-G0","hex":["C2E189"],"dir":null},{"name":"Grass Green","code":"11500","variant":"A01-G1","hex":["61C680"],"dir":null},{"name":"Dark Green","code":"11501","variant":"A01-G7","hex":["68724D"],"dir":null},{"name":"Charcoal","code":"11101","variant":"A01-K01/A01-K1","hex":["000000"],"dir":null},{"name":"Dark Chocolate","code":"11802","variant":"A01-N0","hex":["4D3324"],"dir":null},{"name":"Latte Brown","code":"11800","variant":"A01-N1","hex":["D3B7A7"],"dir":null},{"name":"Dark Brown","code":"11801","variant":"A01-N2","hex":["7D6556"],"dir":null},{"name":"Caramel","code":"11803","variant":"A01-N3","hex":["AE835B"],"dir":null},{"name":"Sakura Pink","code":"11201","variant":"A01-P03/A01-P3","hex":["E8AFCF"],"dir":null},{"name":"Lilac Purple","code":"11700","variant":"A01-P4","hex":["AE96D4"],"dir":null},{"name":"Scarlet Red","code":"11200","variant":"A01-R1","hex":["DE4343"],"dir":null},{"name":"Terracotta","code":"11203","variant":"A01-R2","hex":["B15533"],"dir":null},{"name":"Plum","code":"11204","variant":"A01-R3","hex":["950051"],"dir":null},{"name":"Dark Red","code":"11202","variant":"A01-R4","hex":["BB3D43"],"dir":null},{"name":"Ivory White","code":"11100","variant":"A01-W02/A01-W2","hex":["FFFFFF"],"dir":null},{"name":"Bone White","code":"11103","variant":"A01-W3","hex":["CBC6B8"],"dir":null},{"name":"Lemon Yellow","code":"11400","variant":"A01-A2/A01-Y2","hex":["F7D959"],"dir":null},{"name":"Desert Tan","code":"11401","variant":"A01-Y3","hex":["E8DBB7"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Basic Gradient","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":160,"tg":60,"dens":1.24},"tags":["multicolor"],"colors":[{"name":"Arctic Whisper","code":"10900","variant":"A00-M0","hex":["9CDBD9","FFFFFF"],"dir":"longitudinal"},{"name":"Solar Breeze","code":"10901","variant":"A00-M1","hex":["E94B3C","FFFFFF"],"dir":"longitudinal"},{"name":"Ocean to Meadow","code":"10902","variant":"A00-M2","hex":["307FE2","54FF9B"],"dir":"longitudinal"},{"name":"Pink Citrus","code":"10903","variant":"A00-M3","hex":["F78F77","E4505A"],"dir":"longitudinal"},{"name":"Mint Lime","code":"10904","variant":"A00-M4","hex":["B6FF43","4EC939"],"dir":"longitudinal"},{"name":"Blueberry Bubblegum","code":"10905","variant":"A00-M5","hex":["6FCAEF","8573DD"],"dir":"longitudinal"},{"name":"Dusk Glare","code":"10906","variant":"A00-M6","hex":["ED9558","CE4406"],"dir":"longitudinal"},{"name":"Cotton Candy Cloud","code":"10907","variant":"A00-M7","hex":["E7C1D5","8EC9E9"],"dir":"longitudinal"}],"brand":"bambu","diam":1.75},{"id":"PLA Glow","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":32,"el":8.6},"tags":["glow","abrasive"],"colors":[{"name":"Glow Orange","code":"15300","variant":"A12-A0","hex":["FF9D5B"],"dir":null},{"name":"Glow Blue","code":"15600","variant":"A12-B0","hex":["7AC0E9"],"dir":null},{"name":"Glow Green","code":"15500","variant":"A12-G0","hex":["A1FFAC"],"dir":null},{"name":"Glow Pink","code":"15200","variant":"A12-R0","hex":["F17B8F"],"dir":null},{"name":"Glow Yellow","code":"15400","variant":"A12-Y0","hex":["F8FF80"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Marble","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.22,"vicat":57,"hdt":56,"ts":42,"el":6.7,"em":2920},"tags":["marble"],"colors":[{"name":"White Marble","code":"13103","variant":"A07-D4","hex":["F7F3F0"],"dir":null},{"name":"Red Granite","code":"13201","variant":"A07-R5","hex":["AD4E38"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Aero","family":"PLA","props":{"noz":[220,260],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"dens":1.21,"tm":153,"tg":55,"el":2.6,"em":1690,"ts":24},"tags":["foaming"],"colors":[{"name":"Gray","code":"14104","variant":"?","hex":[],"dir":null},{"name":"Black","code":"14103","variant":"A11-K0","hex":["000000"],"dir":null},{"name":"White","code":"14102","variant":"A11-W0","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Sparkle","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":156,"tg":56,"vicat":57,"ts":33,"el":11.7,"em":2310},"tags":["sparkle"],"colors":[{"name":"Royal Purple Sparkle","code":"13700","variant":"A08-B7","hex":["483D8B"],"dir":null},{"name":"Slate Gray Sparkle","code":"13102","variant":"A08-D5","hex":["8E9089"],"dir":null},{"name":"Alpine Green Sparkle","code":"13501","variant":"A08-G3","hex":["3F5443"],"dir":null},{"name":"Onyx Black Sparkle","code":"13101","variant":"A08-K02/A08-K2","hex":["2D2B28"],"dir":null},{"name":"Crimson Red Sparkle","code":"13200","variant":"A08-R2","hex":["792B36"],"dir":null},{"name":"Classic Gold Sparkle","code":"13402","variant":"A08-Y1","hex":["CEA629"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Metal","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":34,"el":14.7},"tags":["metal"],"colors":[{"name":"Iron Gray Metallic","code":"13100","variant":"A02-D2","hex":["43403D"],"dir":null},{"name":"Iridium Gold Metallic","code":"13400","variant":"A02-Y1","hex":["B39B84"],"dir":null},{"name":"Oxide Green Metallic","code":"13500","variant":"A02-G2","hex":["1D7C6A"],"dir":null},{"name":"Cobalt Blue Metallic","code":"13600","variant":"A02-B2","hex":["39699E"],"dir":null},{"name":"Copper Brown Metallic","code":"13800","variant":"A02-N3","hex":["AA6443"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Translucent","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":["translucent"],"colors":[{"name":"Red","code":"13210","variant":"A17-R0","hex":["B50011"],"dir":null},{"name":"Cherry Pink","code":"13211","variant":"A17-R1","hex":["F5B6CD"],"dir":null},{"name":"Orange","code":"13301","variant":"A17-A0","hex":["F74E02"],"dir":null},{"name":"Mellow Yellow","code":"13410","variant":"A17-Y0","hex":["F5DBAB"],"dir":null},{"name":"Light Jade","code":"13510","variant":"A17-G0","hex":["96D8AF"],"dir":null},{"name":"Ice Blue","code":"13610","variant":"A17-B0","hex":["B8CDE9"],"dir":null},{"name":"Blue","code":"13611","variant":"A17-B1","hex":["0047BB"],"dir":null},{"name":"Teal","code":"13612","variant":"A17-B2","hex":["009FA1"],"dir":null},{"name":"Purple","code":"13710","variant":"A17-P0","hex":["8344B0"],"dir":null},{"name":"Lavender","code":"13711","variant":"A17-P1","hex":["B8ACD6"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Silk+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk"],"colors":[{"name":"Baby Blue","code":"13603","variant":"A06-B0/A06-B00","hex":["A8C6EE"],"dir":null},{"name":"Blue","code":"13604","variant":"A06-B01/A06-B1","hex":["008BDA"],"dir":null},{"name":"Titan Gray","code":"13108","variant":"A06-D0/A06-D00","hex":["5F6367"],"dir":null},{"name":"Silver","code":"13109","variant":"A06-D00/A06-D01/A06-D1","hex":["C8C8C8"],"dir":null},{"name":"Candy Green","code":"13506","variant":"A06-G0/A06-G00","hex":["018814"],"dir":null},{"name":"Mint","code":"13507","variant":"A06-G01/A06-G1","hex":["96DCB9"],"dir":null},{"name":"Purple","code":"13702","variant":"A06-P0/A06-P00","hex":["8671CB"],"dir":null},{"name":"Candy Red","code":"13205","variant":"A06-R0","hex":["D02727"],"dir":null},{"name":"Rose Gold","code":"13206","variant":"A06-R01/A06-R1","hex":["BA9594"],"dir":null},{"name":"Pink","code":"13207","variant":"A06-R2","hex":["F7ADA6"],"dir":null},{"name":"White","code":"13110","variant":"A06-W0/A06-W00","hex":["FFFFFF"],"dir":null},{"name":"Champagne","code":"13404","variant":"A06-Y0","hex":["F3CFB2"],"dir":null},{"name":"Gold","code":"13405","variant":"A06-Y1","hex":["F4A925"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Silk Multi-Color","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":27,"el":3.5,"em":2370,"fs":66},"tags":["silk","multicolor"],"colors":[{"name":"Gilded Rose","code":"13901","variant":"A00-M1/A05-T1","hex":["FF9425","FCA2BF"],"dir":"coaxial"},{"name":"Midnight Blaze","code":"13902","variant":"A05-T2/A05-T3","hex":["0047BB","7D1B49"],"dir":"coaxial"},{"name":"Neon City","code":"13903","variant":"A05-M4/A05-T3","hex":["0047BB","BB22A3"],"dir":"coaxial"},{"name":"Blue Hawaii","code":"13904","variant":"A05-T4","hex":["60A4E8","4CE4A0"],"dir":"coaxial"},{"name":"Velvet Eclipse (Black-Red)","code":"13905","variant":"A05-T5","hex":["000000","A34342"],"dir":"coaxial"},{"name":"South Beach","code":"13906","variant":"A05-M1","hex":["F772A4","00918B"],"dir":"longitudinal"},{"name":"Aurora Purple","code":"13909","variant":"A05-M4","hex":["7F3696","006EC9"],"dir":"longitudinal"},{"name":"Dawn Radiance","code":"13912","variant":"A05-M8","hex":["EC984C","6CD4BC","A66EB9","D87694"],"dir":"longitudinal"},{"name":"Mystic Magenta","code":"13913","variant":"A05-T7","hex":["720062","3A913F"],"dir":"coaxial"},{"name":"Phantom Blue","code":"13916","variant":"A05-T9","hex":["00629B","000000"],"dir":"coaxial"}],"brand":"bambu","diam":1.75},{"id":"PLA Galaxy","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":9.3,"em":2200},"tags":["sparkle"],"colors":[{"name":"Purple","code":"13602","variant":"A15-B0","hex":["594177"],"dir":null},{"name":"Green","code":"13503","variant":"A15-G0","hex":["3B665E"],"dir":null},{"name":"Nebulae","code":"13504","variant":"A15-G01/A15-G1","hex":["424379"],"dir":null},{"name":"Brown","code":"13203","variant":"A15-R0","hex":["684A43"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Wood","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"ts":26,"el":15.3},"tags":["wood"],"colors":[{"name":"Classic Birch","code":"13505","variant":"A16-G0","hex":["918669"],"dir":null},{"name":"Black Walnut","code":"13107","variant":"A16-K0/A16-R0","hex":["4F3F24"],"dir":null},{"name":"Clay Brown","code":"13801","variant":"A16-N0","hex":["995F11"],"dir":null},{"name":"Rosewood","code":"13204","variant":"A16-R0","hex":["4C241C"],"dir":null},{"name":"White Oak","code":"13106","variant":"A16-W0","hex":["D6CCA3"],"dir":null},{"name":"Ochre Yellow","code":"13403","variant":"A16-Y0","hex":["C98935"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA-CF","family":"PLA","props":{"noz":[210,240],"bed":[45,65],"dry":[55,8],"hard":1,"enc":1,"ts":38,"el":8.4,"hdt":55,"fs":89,"em":3950,"imp":23.2,"vicat":69,"dens":1.22,"tm":165,"tg":63},"tags":["cf","abrasive"],"colors":[{"name":"Royal Blue","code":"14601","variant":"A50-B6","hex":["2842AD"],"dir":null},{"name":"Jeans Blue","code":"14600","variant":"A50-B9","hex":["6E88BC"],"dir":null},{"name":"Lava Gray","code":"14101","variant":"A50-D6","hex":["4D5054"],"dir":null},{"name":"Matcha Green","code":"14500","variant":"A50-G7","hex":["5C9748"],"dir":null},{"name":"Black","code":"14100","variant":"A50-K0","hex":["000000"],"dir":null},{"name":"Iris Purple","code":"14700","variant":"A50-P7","hex":["69398E"],"dir":null},{"name":"Burgundy Red","code":"14200","variant":"A50-R4","hex":["951E23"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Tough+","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1,"tm":158,"tg":57,"vicat":58,"hdt":53,"dens":1.26,"el":8.2,"em":2730,"fs":92},"tags":["tough"],"colors":[{"name":"Black","code":"12104","variant":"A10-K0","hex":["000000"],"dir":null},{"name":"Gray","code":"12105","variant":"A10-D0","hex":["AFB1AE"],"dir":null},{"name":"Silver","code":"12106","variant":"A10-D1","hex":["959698"],"dir":null},{"name":"White","code":"12107","variant":"A10-W0","hex":["FFFFFF"],"dir":null},{"name":"Orange","code":"12301","variant":"A10-A0","hex":["DC3A27"],"dir":null},{"name":"Yellow","code":"12401","variant":"A10-Y0","hex":["F4D53F"],"dir":null},{"name":"Cyan","code":"12601","variant":"A10-B0","hex":["009BD8"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Pure","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Pure White","code":"17100","variant":"A19-W00","hex":["FFFFFF"],"dir":null},{"name":"Absolute Black","code":"17101","variant":"A19-K00","hex":["000000"],"dir":null},{"name":"Milky Pink","code":"17200","variant":"A19-P00","hex":["F7CED7"],"dir":null},{"name":"Baby Blue","code":"17600","variant":"A19-B00","hex":["A4DBE8"],"dir":null},{"name":"Apricot","code":"17300","variant":"A19-A00","hex":["FFB673"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PLA Palette","family":"PLA","props":{"noz":[190,230],"bed":[35,65],"dry":[55,8],"hard":0,"enc":1},"tags":[],"colors":[{"name":"Cyan","code":"18600","variant":"A20-B00","hex":["0090DA"],"dir":null},{"name":"Magenta","code":"18200","variant":"A20-R00","hex":["E24585"],"dir":null},{"name":"Yellow","code":"18400","variant":"A20-Y00","hex":["FCE300"],"dir":null},{"name":"Key","code":"18101","variant":"?","hex":["000000"],"dir":null},{"name":"White","code":"18100","variant":"A20-W00","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PETG Basic","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":225,"tg":68,"vicat":78,"hdt":69,"ts":48,"em":1670,"fs":65,"imp":52.7},"tags":[],"colors":[{"name":"Black","code":"30105","variant":"G00-K0/G00-K00/G02-K0","hex":["000000"],"dir":null},{"name":"White","code":"30106","variant":"G00-W0/G00-W00","hex":["FFFFFF"],"dir":null},{"name":"Gray","code":"30107","variant":"G00-D0/G00-D00","hex":["7F7E83"],"dir":null},{"name":"Yellow","code":"30402","variant":"G00-Y0","hex":["FCE300"],"dir":null},{"name":"Red","code":"30201","variant":"G00-R0","hex":["D6001C"],"dir":null},{"name":"Reflex Blue","code":"30603","variant":"G00-B00","hex":["001489"],"dir":null},{"name":"Dark Brown","code":"30800","variant":"G00-N00","hex":["4F2C1D"],"dir":null},{"name":"Green","code":"30502","variant":"G00-G00","hex":["009639"],"dir":null},{"name":"Orange","code":"30301","variant":"G00-A00","hex":["FF671F"],"dir":null},{"name":"Pine Green","code":"30503","variant":"G00-G01","hex":["009639"],"dir":null},{"name":"Navy Blue","code":"30604","variant":"G00-B01","hex":["001489"],"dir":null},{"name":"Misty Blue","code":"30108","variant":"G00-D01","hex":["001489"],"dir":null},{"name":"Dark Beige","code":"30403","variant":"G00-Y01","hex":[],"dir":null},{"name":"Lime Green","code":"30404","variant":"G00-G8","hex":["7CD82B"],"dir":null},{"name":"Clear","code":"30103","variant":"G00-C1","hex":[],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PETG HF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"tm":214,"tg":66,"vicat":70,"dens":1.28,"em":2050,"fs":64,"imp":31.5,"el":8.6},"tags":[],"colors":[{"name":"Orange","code":"33300","variant":"G02-A0","hex":["F75403"],"dir":null},{"name":"Blue","code":"33600","variant":"G02-B0","hex":["002E96"],"dir":null},{"name":"Lake Blue","code":"33601","variant":"G02-B1","hex":["1F79E5"],"dir":null},{"name":"Gray","code":"33101","variant":"G02-D0","hex":["ADB1B2"],"dir":null},{"name":"Dark Gray","code":"33103","variant":"G02-D1","hex":["515151"],"dir":null},{"name":"Green","code":"33500","variant":"G02-G0","hex":["00AE42"],"dir":null},{"name":"Lime Green","code":"33501","variant":"G02-G1","hex":["6EE53C"],"dir":null},{"name":"Forest Green","code":"33502","variant":"G02-G2","hex":["39541A"],"dir":null},{"name":"Black","code":"33102","variant":"G02-K0","hex":["000000"],"dir":null},{"name":"Peanut Brown","code":"33801","variant":"G02-N1","hex":["875718"],"dir":null},{"name":"Red","code":"33200","variant":"G02-R0","hex":["EB3A3A"],"dir":null},{"name":"White","code":"33100","variant":"G02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"33400","variant":"G02-Y0","hex":["FFD00B"],"dir":null},{"name":"Cream","code":"33401","variant":"G02-Y1","hex":["F9DFB9"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PETG Matte","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1},"tags":["matte"],"colors":[{"name":"Black","code":"35101","variant":"G03-K00","hex":["000000"],"dir":null},{"name":"White","code":"35100","variant":"G03-W00","hex":["FFFFFF"],"dir":null},{"name":"Pink","code":"35700","variant":"G03-P00","hex":["FABBCB"],"dir":null},{"name":"Violet","code":"35702","variant":"G03-P02","hex":["A7A4E0"],"dir":null},{"name":"Baby Blue","code":"35600","variant":"G03-B00","hex":["B9D9EB"],"dir":null},{"name":"Avocado Green","code":"35501","variant":"G03-G01","hex":["BCE194"],"dir":null},{"name":"Lime","code":"35500","variant":"?","hex":["C0DF16"],"dir":null},{"name":"Gray","code":"35102","variant":"G03-D00","hex":["7F7E83"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PETG Translucent","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":0,"enc":1,"ts":33,"el":8.2},"tags":["translucent"],"colors":[{"name":"Translucent Orange","code":"32300","variant":"G01-A0/G02-A0","hex":["FF911A"],"dir":null},{"name":"Translucent Light Blue","code":"32600","variant":"G01-B0","hex":["61B0FF"],"dir":null},{"name":"Clear","code":"32101","variant":"G01-C0","hex":["FFFFFF"],"dir":null},{"name":"Translucent Gray","code":"32100","variant":"G01-D0","hex":["8E8E8E"],"dir":null},{"name":"Translucent Olive","code":"32500","variant":"G01-G0","hex":["748C45"],"dir":null},{"name":"Translucent Teal","code":"32501","variant":"G01-G1","hex":["77EDD7"],"dir":null},{"name":"Translucent Brown","code":"32800","variant":"G01-N0","hex":["C9A381"],"dir":null},{"name":"Translucent Purple","code":"32700","variant":"G01-P0","hex":["D6ABFF"],"dir":null},{"name":"Translucent Pink","code":"32200","variant":"G01-P1","hex":["F9C1BD"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PETG-CF","family":"PETG","props":{"noz":[240,270],"bed":[60,80],"dry":[65,8],"hard":1,"enc":1,"dens":1.25,"tm":225,"tg":68,"ts":59,"el":10.4,"hdt":74,"fs":70,"em":2910,"imp":41.2},"tags":["cf","abrasive"],"colors":[{"name":"Indigo Blue","code":"31600","variant":"G50-B6","hex":["324585"],"dir":null},{"name":"Titan Gray","code":"31101","variant":"G50-D6","hex":["565656"],"dir":null},{"name":"Malachite Green","code":"31500","variant":"G50-G7","hex":["16B08E"],"dir":null},{"name":"Black","code":"31100","variant":"G50-K0","hex":["000000"],"dir":null},{"name":"Violet Purple","code":"31700","variant":"G50-P7","hex":["583061"],"dir":null},{"name":"Brick Red","code":"31200","variant":"G50-R4","hex":["9F332A"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"ABS","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":87,"fs":62,"em":1880,"imp":39.3,"ts":41,"el":10.5},"tags":["solvent"],"colors":[{"name":"Orange","code":"40300","variant":"B00-A0","hex":["FF6A13"],"dir":null},{"name":"Blue","code":"40600","variant":"B00-B0","hex":["0A2CA5"],"dir":null},{"name":"Azure","code":"40601","variant":"B00-B4","hex":["489FDF"],"dir":null},{"name":"Navy Blue","code":"40602","variant":"B00-B6","hex":["0C2340"],"dir":null},{"name":"Mint","code":"40501","variant":"?","hex":["7AE1BF"],"dir":null},{"name":"Silver","code":"40102","variant":"B00-D1","hex":["87909A"],"dir":null},{"name":"Bambu Green","code":"40500","variant":"B00-G6","hex":["00AE42"],"dir":null},{"name":"Olive","code":"40502","variant":"B00-G7","hex":["789D4A"],"dir":null},{"name":"Black","code":"40101","variant":"B00-K0","hex":["000000"],"dir":null},{"name":"Lavender","code":"40701","variant":"B00-P4","hex":["7248BD"],"dir":null},{"name":"Purple","code":"40700","variant":"?","hex":["AF1685"],"dir":null},{"name":"Red","code":"40200","variant":"B00-R0","hex":["D32941"],"dir":null},{"name":"White","code":"40100","variant":"B00-W0/B00-W00","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"40400","variant":"B00-Y0","hex":["FCE900"],"dir":null},{"name":"Tangerine Yellow","code":"40402","variant":"B00-Y1","hex":["FFC72C"],"dir":null},{"name":"Beige","code":"40401","variant":"?","hex":["DFD1A7"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"ABS-GF","family":"ABS","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"ts":36,"el":6.3,"em":2860,"fs":68,"imp":14.5,"hdt":99},"tags":["gf","abrasive"],"colors":[{"name":"Orange","code":"41300","variant":"B50-A0","hex":["F48438"],"dir":null},{"name":"Blue","code":"41600","variant":"?","hex":["0C3B95"],"dir":null},{"name":"Gray","code":"41102","variant":"?","hex":["C6C6C6"],"dir":null},{"name":"Green","code":"41500","variant":"?","hex":["61BF36"],"dir":null},{"name":"Black","code":"41101","variant":"B50-K0","hex":["000000"],"dir":null},{"name":"Red","code":"41200","variant":"B50-R0","hex":["E83100"],"dir":null},{"name":"White","code":"41100","variant":"B50-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"41400","variant":"?","hex":["FFE133"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"ASA","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2,"hdt":100,"ts":52,"fs":65,"em":1920,"imp":41.0},"tags":["uv"],"colors":[{"name":"Blue","code":"45600","variant":"B01-B0","hex":["2140B4"],"dir":null},{"name":"Gray","code":"45102","variant":"B01-D0","hex":["8A949E"],"dir":null},{"name":"Green","code":"45500","variant":"B01-G0","hex":["00A6A0"],"dir":null},{"name":"Black","code":"45101","variant":"B01-K0","hex":["000000"],"dir":null},{"name":"Red","code":"45200","variant":"B01-R0","hex":["E02928"],"dir":null},{"name":"White","code":"45100","variant":"B01-W0","hex":["FFFAF2"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"ASA Aero","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["foaming","uv"],"colors":[{"name":"White","code":"46100","variant":"B02-W0","hex":["F5F1DD"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"ASA-CF","family":"ASA","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":1,"enc":2,"el":9.6,"em":3740},"tags":["cf","abrasive","uv"],"colors":[{"name":"Black","code":"46101","variant":"B51-K0","hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PC","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"hdt":117,"fs":108,"em":2310,"imp":34.8},"tags":["hightemp"],"colors":[{"name":"Clear Black","code":"60102","variant":"C00-C0/C00-C1","hex":["000000"],"dir":null},{"name":"Transparent","code":"60103","variant":"C00-C1","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"60101","variant":"C00-K0","hex":["000000"],"dir":null},{"name":"White","code":"60100","variant":"C00-W0","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PC FR","family":"PC","props":{"noz":[260,290],"bed":[100,120],"dry":[80,8],"hard":0,"enc":2,"vicat":114,"dens":1.18},"tags":["flame","hightemp"],"colors":[{"name":"Gray","code":"63102","variant":"C01-D0","hex":["A8A8AA"],"dir":null},{"name":"Black","code":"63100","variant":"C01-K0","hex":["000000"],"dir":null},{"name":"White","code":"63101","variant":"C01-W0","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"TPU for AMS","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"68D","ts":22.4,"el":">650"},"tags":["flex"],"colors":[{"name":"Blue","code":"53600","variant":"U02-B0","hex":["5898DD"],"dir":null},{"name":"Gray","code":"53102","variant":"U02-D0","hex":["939393"],"dir":null},{"name":"Neon Green","code":"53500","variant":"U02-G0","hex":["90FF1A"],"dir":null},{"name":"Black","code":"53101","variant":"U02-K0","hex":["000000"],"dir":null},{"name":"Red","code":"53200","variant":"U02-R0","hex":["ED0000"],"dir":null},{"name":"White","code":"53100","variant":"U02-W0","hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":"53400","variant":"U02-Y0","hex":["F9EF41"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"TPU 75A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"75A"},"tags":["flex"],"colors":[{"name":"Black","code":"56100","variant":"U06-K00","hex":["000000"],"dir":null},{"name":"Grass Green","code":"56501","variant":"?","hex":["7CCC6C"],"dir":null},{"name":"Dark Green","code":"56500","variant":"?","hex":["617354"],"dir":null},{"name":"Red","code":"56200","variant":"?","hex":["E4002B"],"dir":null},{"name":"Pink","code":"56701","variant":"?","hex":["FABBCB"],"dir":null},{"name":"Purple","code":"56700","variant":"?","hex":["AD96DC"],"dir":null},{"name":"Dark Ivory","code":"56401","variant":"?","hex":["F1E6B2"],"dir":null},{"name":"Lemon Yellow","code":"56400","variant":"?","hex":["FBDB65"],"dir":null},{"name":"Cyan","code":"56600","variant":"?","hex":["00A3E1"],"dir":null},{"name":"Mandarin Orange","code":"56300","variant":"?","hex":["FFA06A"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PAHT-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.06,"tm":225,"tg":70,"ts":92,"el":8.4,"hdt":194,"fs":125,"em":4230,"imp":57.5,"vicat":220},"tags":["cf","abrasive","hygro","hightemp"],"colors":[{"name":"Black","code":"70100","variant":"N04-K0/N03-K0","hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PA6-GF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"dens":1.14,"vicat":210,"hdt":182,"tm":219,"tg":67},"tags":["gf","abrasive","hygro"],"colors":[{"name":"Blue","code":"72600","variant":"N08-B0","hex":["75AED8"],"dir":null},{"name":"White","code":"72102","variant":"N08-D0","hex":["EAEAE4"],"dir":null},{"name":"Gray","code":"72103","variant":"N08-D1","hex":["353533"],"dir":null},{"name":"Lime","code":"72500","variant":"N08-G0","hex":["C5ED48"],"dir":null},{"name":"Black","code":"72104","variant":"N08-K0","hex":["000000"],"dir":null},{"name":"Brown","code":"72800","variant":"N08-N0","hex":["5B492F"],"dir":null},{"name":"Orange","code":"72200","variant":"N08-R0","hex":["FF4800"],"dir":null},{"name":"Yellow","code":"72400","variant":"N08-Y0","hex":["FFCE00"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"Support for PLA/PETG","family":"SUP","props":{"noz":[220,250],"bed":[35,70],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"Nature","code":"65102","variant":"S05-C0","hex":["FFFFFF"],"dir":null},{"name":"Black","code":"65103","variant":"S05-C0/S05-K0","hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"Support for PLA","family":"SUP","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1},"tags":["support"],"colors":[{"name":"White","code":"65104","variant":"S02-W1","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"Support for ABS","family":"SUP","props":{"noz":[240,280],"bed":[90,100],"dry":[80,8],"hard":0,"enc":2},"tags":["support"],"colors":[{"name":"White","code":"66100","variant":"S06-W0","hex":["FFFFFF"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"Support for PA/PET","family":"SUP","props":{"noz":[260,300],"bed":[70,100],"dry":[80,8],"hard":0,"enc":2,"dens":1.17,"tm":255},"tags":["support"],"colors":[{"name":"Green","code":"65500","variant":"S01-G1/S03-G1","hex":["BECF00"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PVA","family":"PVA","props":{"noz":[190,230],"bed":[35,60],"dry":[55,8],"hard":0,"enc":1,"dens":1.27,"tm":202},"tags":["soluble","hygro"],"colors":[{"name":"Clear","code":"66400","variant":"S04-Y0","hex":["F0F1A8"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"TPU 95A HF","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"imp":125.2,"dens":1.22,"tm":183,"ts":27.3,"el":">650","shore":"95A"},"tags":["flex"],"colors":[{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Yellow","code":null,"variant":null,"hex":["F3E600"],"dir":null},{"name":"Blue","code":null,"variant":null,"hex":["0072CE"],"dir":null},{"name":"Red","code":null,"variant":null,"hex":["C8102E"],"dir":null},{"name":"Gray","code":null,"variant":null,"hex":["898D8D"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["101820"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"TPU 90A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"90A"},"tags":["flex"],"colors":[{"name":"Frozen","code":null,"variant":null,"hex":["FFFFFF","40B6E4"],"dir":"longitudinal"},{"name":"Blaze","code":null,"variant":null,"hex":["F1AAA8","D21B3C"],"dir":"longitudinal"},{"name":"White","code":null,"variant":null,"hex":["FFFFFF"],"dir":null},{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"TPU 85A","family":"TPU","props":{"noz":[220,240],"bed":[30,45],"dry":[70,8],"hard":0,"enc":2,"shore":"85A"},"tags":["flex"],"colors":[{"name":"Neon Orange","code":null,"variant":null,"hex":["F68B1B"],"dir":null},{"name":"Light Cyan","code":null,"variant":null,"hex":["C3E2D6"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PA6-CF","family":"PA","props":{"noz":[260,300],"bed":[100,120],"dry":[80,10],"hard":1,"enc":2,"hdt":186,"fs":151,"em":5460,"imp":40.3,"dens":1.09,"vicat":212,"tm":223,"ts":102,"el":5.8},"tags":["cf","abrasive","hygro"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PET-CF","family":"PET","props":{"noz":[260,300],"bed":[70,100],"dry":[80,10],"hard":1,"enc":2,"hdt":205,"fs":131,"em":5320,"imp":36.0},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PPS-CF","family":"PPS","props":{"noz":[310,350],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2,"hdt":264},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"PPA-CF","family":"PPA","props":{"noz":[280,320],"bed":[100,120],"dry":[100,10],"hard":1,"enc":2},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["000000"],"dir":null}],"brand":"bambu","diam":1.75},{"id":"UM PLA","family":"PLA","props":{"dens":1.24,"tg":60,"tm":155,"ts":45.6,"fs":103},"tags":[],"colors":[{"name":"Green","code":"RAL 6018","variant":null,"hex":["57A639"],"dir":null},{"name":"Black","code":"RAL 9005","variant":null,"hex":["0E0E10"],"dir":null},{"name":"Silver Metallic","code":"RAL 9006","variant":null,"hex":["A5A8A6"],"dir":null},{"name":"White","code":"RAL 9010","variant":null,"hex":["F4F4F4"],"dir":null},{"name":"Transparent","code":null,"variant":null,"hex":["DCE9EE"],"dir":null},{"name":"Orange","code":"RAL 2008","variant":null,"hex":["F75E25"],"dir":null},{"name":"Blue","code":"RAL 5002","variant":null,"hex":["00387B"],"dir":null},{"name":"Magenta","code":"RAL 4010","variant":null,"hex":["CF3476"],"dir":null},{"name":"Red","code":"RAL 3020","variant":null,"hex":["CC0605"],"dir":null},{"name":"Yellow","code":"RAL 1003","variant":null,"hex":["F9A800"],"dir":null},{"name":"Pearl White","code":"RAL 1013","variant":null,"hex":["EAE6CA"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM Tough PLA","family":"PLA","props":{"dens":1.22,"vicat":63,"tg":62,"tm":151,"ts":37},"tags":["tough"],"colors":[{"name":"Black","code":"RAL 9017","variant":null,"hex":["29292A"],"dir":null},{"name":"White","code":"RAL 9003","variant":null,"hex":["F4F4F4"],"dir":null},{"name":"Green","code":"RAL 6038","variant":null,"hex":["3DDC4A"],"dir":null},{"name":"Red","code":"RAL 3018","variant":null,"hex":["D53032"],"dir":null},{"name":"Gray","code":"RAL 7000","variant":null,"hex":["78858B"],"dir":null},{"name":"Yellow","code":"RAL 1018","variant":null,"hex":["FAD201"],"dir":null},{"name":"Blue","code":"RAL 5019","variant":null,"hex":["1B5583"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM ABS","family":"ABS","props":{"dens":1.1,"vicat":97,"ts":38.1},"tags":["solvent"],"colors":[{"name":"Black","code":"RAL 9017","variant":null,"hex":["29292A"],"dir":null},{"name":"Blue","code":"RAL 5002","variant":null,"hex":["00387B"],"dir":null},{"name":"Gray","code":"RAL 7011","variant":null,"hex":["4E5356"],"dir":null},{"name":"Green","code":"RAL 6018","variant":null,"hex":["57A639"],"dir":null},{"name":"Orange","code":"RAL 2008","variant":null,"hex":["F75E25"],"dir":null},{"name":"Pearl Gold","code":"RAL 1036","variant":null,"hex":["705335"],"dir":null},{"name":"Red","code":"RAL 3020","variant":null,"hex":["CC0605"],"dir":null},{"name":"Silver","code":"RAL 9006","variant":null,"hex":["A5A8A6"],"dir":null},{"name":"White","code":"RAL 9003","variant":null,"hex":["F4F4F4"],"dir":null},{"name":"Yellow","code":"RAL 1023","variant":null,"hex":["F9D100"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM CPE","family":"CPE","props":{"dens":1.27,"hdt":77.2,"vicat":83.4,"ts":45.3},"tags":[],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null},{"name":"Dark Gray","code":"RAL 7043","variant":null,"hex":["4E5754"],"dir":null},{"name":"Light Gray","code":null,"variant":null,"hex":["B3B7B8"],"dir":null},{"name":"Red","code":"RAL 3028","variant":null,"hex":["CB3234"],"dir":null},{"name":"Blue","code":"RAL 5012","variant":null,"hex":["3B83BD"],"dir":null},{"name":"Yellow","code":"RAL 1021","variant":null,"hex":["F3DA0B"],"dir":null},{"name":"Green","code":"Pantone 368C","variant":null,"hex":["78BE20"],"dir":null},{"name":"Transparent","code":null,"variant":null,"hex":["DCE9EE"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM CPE+","family":"CPE","props":{"ts":43.8},"tags":["hightemp"],"colors":[{"name":"Black","code":"RAL 9005","variant":null,"hex":["1A1A1C"],"dir":null},{"name":"White","code":"RAL 9010","variant":null,"hex":["F4F4F4"],"dir":null},{"name":"Transparent","code":null,"variant":null,"hex":["DCE9EE"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PC","family":"PC","props":{"ts":53.3},"tags":["hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null},{"name":"Transparent","code":null,"variant":null,"hex":["DCE9EE"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM Nylon","family":"PA","props":{"dens":1.14,"tg":55.1,"tm":188.4,"vicat":169.6,"ts":63.1},"tags":["hygro"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null},{"name":"Natural","code":null,"variant":null,"hex":["E8E4D0"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PP","family":"PP","props":{"ts":8.7},"tags":[],"colors":[{"name":"Natural","code":null,"variant":null,"hex":["E6E2D3"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM TPU 95A","family":"TPU","props":{"dens":1.22,"shore":"95A","ts":39,"el":580},"tags":["flex"],"colors":[{"name":"White","code":"RAL 9010","variant":null,"hex":["F4F4F4"],"dir":null},{"name":"Black","code":"RAL 9005","variant":null,"hex":["0E0E10"],"dir":null},{"name":"Red","code":"RAL 3031","variant":null,"hex":["B24C43"],"dir":null},{"name":"Blue","code":"RAL 5002","variant":null,"hex":["00387B"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PVA","family":"PVA","props":{},"tags":["soluble","support"],"colors":[{"name":"Natural","code":null,"variant":null,"hex":["E6E2D3"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM Breakaway","family":"SUP","props":{},"tags":["support"],"colors":[{"name":"White","code":null,"variant":null,"hex":["F4F4F4"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PETG","family":"PETG","props":{"tg":77.4},"tags":[],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null},{"name":"Silver","code":null,"variant":null,"hex":["A5A8A6"],"dir":null},{"name":"Red Translucent","code":null,"variant":null,"hex":["D32F2F"],"dir":null},{"name":"Green","code":"RAL 6024","variant":null,"hex":["308446"],"dir":null},{"name":"Green Translucent","code":null,"variant":null,"hex":["4CAF50"],"dir":null},{"name":"Yellow","code":"RAL 1016","variant":null,"hex":["F3E03B"],"dir":null},{"name":"Yellow Fluorescent","code":"Pantone 3570C","variant":null,"hex":["E6FF00"],"dir":null},{"name":"Orange","code":"Pantone 1655C","variant":null,"hex":["FC4C02"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PET CF","family":"PET","props":{},"tags":["cf","abrasive"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null},{"name":"Blue","code":null,"variant":null,"hex":["1F4E9A"],"dir":null},{"name":"Gray","code":null,"variant":null,"hex":["6B7075"],"dir":null}],"brand":"ultimaker","diam":2.85},{"id":"UM PPS CF","family":"PPS","props":{},"tags":["cf","abrasive","hightemp"],"colors":[{"name":"Black","code":null,"variant":null,"hex":["1A1A1C"],"dir":null}],"brand":"ultimaker","diam":2.85}],"meta":{"sources":["Bambu Lab Technical Data Sheets / Filament Guide (Typwerte)","SpoolmanDB (MIT) - Farbwerte","queengooborg/Bambu-Lab-RFID-Library (GPL-3.0) - Filament-/Variantencodes (nur Fakten)"]}}''')
 MATERIAL_STOCK_PATH = os.path.join(base_dir(), "material_stock.json")
 _material_lock = threading.Lock()
 
@@ -6665,8 +6665,10 @@ def _clean_custom_line(c):
         code = col.get("code")
         colors.append({"name": str(col["name"]).strip()[:60], "code": (str(code)[:20] if code else None),
                        "variant": None, "hex": hexes, "dir": None})
+    diam = 2.85 if c.get("diam") in (2.85, "2.85") else 1.75
     return {"id": cid, "family": (str(c.get("family", "")).strip()[:20] or "Eigene"),
-            "props": props, "tags": tags, "colors": colors, "custom": True}
+            "props": props, "tags": tags, "colors": colors, "custom": True,
+            "diam": diam, "brand": "custom"}
 
 
 @app.route("/api/materials/stock", methods=["PUT"])
@@ -6715,6 +6717,86 @@ def api_materials_stock_put():
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False)
         os.replace(tmp, MATERIAL_STOCK_PATH)
+    return jsonify(out)
+
+
+# ----------------------------------------------------------------------
+# v2.22.0: DruckerFarm - virtuelle Werkstatt (Regale, Arbeitsplatten,
+# Drucker, AMS). Das Layout liegt in farm_layout.json neben der config.json;
+# die Darstellung (isometrisches SVG) entsteht komplett im Browser.
+# ----------------------------------------------------------------------
+FARM_LAYOUT_PATH = os.path.join(base_dir(), "farm_layout.json")
+FARM_TYPES = {"shelf", "bench", "printer", "ams"}
+_farm_lock = threading.Lock()
+
+
+def _farm_int(v, lo, hi, default):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return default
+    return max(lo, min(hi, int(round(v))))
+
+
+def _clean_farm_object(o):
+    if not isinstance(o, dict) or o.get("type") not in FARM_TYPES:
+        return None
+    t = o["type"]
+    out = {
+        "id": str(o.get("id", ""))[:40] or uuid.uuid4().hex[:10],
+        "type": t,
+        "x": _farm_int(o.get("x"), 0, 60, 0),
+        "y": _farm_int(o.get("y"), 0, 60, 0),
+        "level": _farm_int(o.get("level"), 0, 5, 0),
+    }
+    if t in ("shelf", "bench"):
+        out["w"] = _farm_int(o.get("w"), 1, 20, 6)
+        out["d"] = _farm_int(o.get("d"), 1, 12, 3)
+        if t == "shelf":
+            out["levels"] = _farm_int(o.get("levels"), 1, 5, 3)
+            # v2.27.0: frei platzierbare Regalboeden - Hoehe (cm ueber dem Boden) je Boden
+            bz = o.get("bz")
+            if isinstance(bz, list):
+                out["bz"] = [_farm_int(v, 0, 270, 10 + 85 * i) for i, v in enumerate(bz[:5])]
+    else:
+        out["model"] = str(o.get("model", ""))[:30]
+        out["printer_id"] = str(o.get("printer_id") or "")[:60]
+        if t == "ams":
+            out["ams_unit"] = _farm_int(o.get("ams_unit"), 0, 7, 0)
+            # v2.28.0: Regalboden wurde bewusst gewaehlt (z. B. direkt ueber dem Drucker) -> nicht auf den Drucker springen
+            out["manual_level"] = bool(o.get("manual_level"))
+    return out
+
+
+@app.route("/api/farm/layout", methods=["GET"])
+def api_farm_layout_get():
+    with _farm_lock:
+        try:
+            with open(FARM_LAYOUT_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict) and isinstance(data.get("objects"), list):
+                return jsonify(data)
+        except (OSError, ValueError):
+            pass
+    return jsonify({"objects": []})
+
+
+@app.route("/api/farm/layout", methods=["PUT"])
+def api_farm_layout_put():
+    data = request.get_json(force=True, silent=True) or {}
+    objs_in = data.get("objects", [])
+    if not isinstance(objs_in, list) or len(objs_in) > 400:
+        return jsonify({"error": "objects muss eine Liste (max. 400) sein."}), 400
+    objs, seen = [], set()
+    for o in objs_in:
+        c = _clean_farm_object(o)
+        if c and c["id"] not in seen:
+            seen.add(c["id"])
+            objs.append(c)
+    out = {"objects": objs}
+    with _farm_lock:
+        tmp = FARM_LAYOUT_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
+        os.replace(tmp, FARM_LAYOUT_PATH)
     return jsonify(out)
 
 
@@ -8321,6 +8403,58 @@ INDEX_HTML = r"""
   #operatorControls,#settingsModeControls{ grid-column:3; justify-self:end; }
   .main-tab{ background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:6px; padding:9px 20px; font-weight:600; font-size:13px; cursor:pointer; }
   .main-tab.on{ background:var(--accent); color:#12100c; border-color:var(--accent); }
+  /* v2.22.0: DruckerFarm */
+  .farm-panel{ max-width:none; }
+  .farm-layout{ display:flex; gap:14px; align-items:flex-start; }
+  .farm-wrap{ position:relative; flex:1; min-width:0; background:radial-gradient(ellipse at 50% 30%, #1b222c, #0c1015); border:1px solid var(--border); border-radius:10px; overflow:hidden; user-select:none; touch-action:none; }
+  .farm-side{ width:270px; flex:none; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; display:none; max-height:78vh; overflow:auto; }
+  .farm-side h3{ margin:12px 0 6px; font-size:13px; letter-spacing:.4px; }
+  .farm-side h3:first-child{ margin-top:0; }
+  .farm-pal{ margin-bottom:8px; font-size:12px; line-height:2; }
+  .farm-props label{ display:block; margin:8px 0 3px; font-size:12px; opacity:.8; }
+  .farm-props input, .farm-props select{ width:100%; }
+  .btn-mini{ background:var(--border); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; }
+  .btn-mini:hover{ border-color:var(--accent); }
+  .btn-mini.danger{ color:#ff7b7b; }
+  .farm-scroll{ overflow:auto; max-height:var(--farmH, 80vh); }
+  #farmSvg{ height:auto; display:block; }
+  .farm-zoom{ font-size:12px; margin-right:8px; }
+  #farmSvg.edit .pf-hit{ cursor:grab; }
+  #farmSvg.m-build .pf-g{ opacity:.5; } #farmSvg.m-build .pf-g, #farmSvg.m-build .pf-g *{ pointer-events:none; }
+  #farmSvg.m-dev .pf-furn > :not(.pf-g){ pointer-events:none; } #farmSvg.m-dev .pf-furn > :not(.pf-g) *{ pointer-events:none; }
+  #farmSvg.m-build .pf-board{ cursor:ns-resize; }
+  .farm-modes{ display:flex; gap:6px; flex-wrap:wrap; }
+  .pf-g:hover .pf-label, #farmSvg.edit .pf-label{ opacity:1; }
+  .pf-hit{ fill:transparent; pointer-events:all; }
+  .pf-grid line{ stroke:#242c36; stroke-width:.6; }
+  .pf-sel{ fill:rgba(88,166,255,.22); stroke:#58a6ff; stroke-width:1.6; pointer-events:none; }
+  .pf-txt{ pointer-events:none; font-family:var(--sans); }
+  .pf-label{ opacity:0; transition:opacity .15s; font-size:7px; fill:#c9d1d9; pointer-events:none; paint-order:stroke; stroke:#0c1015; stroke-width:2px; }
+  .pf-lamp,.pf-warn,.pf-light{ display:none; }
+  .pf-g .pf-bedy,.pf-g .pf-headx,.pf-g .pf-heady{ animation-play-state:paused; }
+  @keyframes pfMove{ from{ transform:translate(0,0); } to{ transform:translate(var(--tx),var(--ty)); } }
+  @keyframes pfBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.15; } }
+  @keyframes pfBreath{ 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+  .pf-bedy,.pf-headx,.pf-heady{ animation-name:pfMove; animation-iteration-count:infinite; animation-direction:alternate; animation-timing-function:ease-in-out; }
+  .pf-g[data-state="printing"] .pf-bedy,.pf-g[data-state="printing"] .pf-headx,.pf-g[data-state="printing"] .pf-heady{ animation-play-state:running; }
+  .pf-g[data-state="printing"] .pf-lamp{ display:block; fill:#3fb950; animation:pfBlink 1.4s infinite; }
+  .pf-g[data-state="printing"] .pf-light,.pf-g[data-state="idle"] .pf-light,.pf-g[data-state="paused"] .pf-light{ display:block; }
+  .pf-g[data-state="idle"] .pf-lamp{ display:block; fill:#58a6ff; animation:pfBreath 3.2s infinite; }
+  .pf-g[data-state="paused"] .pf-lamp{ display:block; fill:#e3b341; animation:pfBlink 2.4s infinite; }
+  .pf-g[data-state="error"] .pf-lamp{ display:block; fill:#ff5d5d; animation:pfBlink .6s infinite; }
+  .pf-g[data-state="error"] .pf-warn{ display:block; animation:pfBlink .9s infinite; }
+  .pf-g[data-state="error"]{ filter:drop-shadow(0 0 5px rgba(255,80,80,.7)); }
+  .pf-g[data-state="offline"]{ opacity:.55; filter:grayscale(.7); }
+  .farm-tip{ position:absolute; display:none; pointer-events:none; background:rgba(13,17,23,.96); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; line-height:1.55; max-width:300px; z-index:5; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .farm-tip .dim,.farm-side .dim{ opacity:.65; }
+  .pf-st{ font-weight:700; } .pf-st-printing{ color:#3fb950; } .pf-st-idle{ color:#58a6ff; } .pf-st-paused{ color:#e3b341; } .pf-st-error{ color:#ff5d5d; } .pf-st-offline{ color:#8b949e; }
+  .pf-dot{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid #8b949e; vertical-align:-1px; }
+  @media (max-width:900px){ .farm-layout{ flex-direction:column; } .farm-side{ width:auto; max-height:none; } }
+  .mt-col .mt-inprn{ position:absolute; top:6px; left:6px; display:inline-flex; align-items:center; gap:3px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--accent); color:#14110d; font-size:11px; font-weight:700; cursor:help; box-shadow:0 0 0 2px var(--panel-2); }
+  .mt-col .mt-inprn svg{ width:11px; height:11px; margin:0; border-radius:0; display:inline-block; }
+  .mt-col.loaded{ border-color:rgba(255,145,66,.55); }
+  .mt-extra{ color:var(--accent); }
+  .mt-diam{ margin:22px 0 10px; font-size:15px; letter-spacing:.4px; border-bottom:1px solid var(--border); padding-bottom:6px; }
   .mt-par > summary{ cursor:pointer; color:var(--text-dim); font-size:12px; margin:10px 0 4px; }
   .mt-col.zero{ opacity:.6; } .mt-col .zl{ color:var(--text-dim); font-size:10px; }
   .qty input{ width:46px; text-align:center; background:#0d1014; border:1px solid var(--border); color:var(--text); border-radius:5px; padding:3px; font-size:12px; }
@@ -8518,6 +8652,7 @@ INDEX_HTML = r"""
   <nav class="main-tabs">
     <button type="button" class="main-tab on" id="tabPrinters" onclick="showMainTab('printers')" data-i18n="tab_printers">Drucker</button>
     <button type="button" class="main-tab" id="tabMaterial" onclick="showMainTab('material')" data-i18n="tab_material">Materiallager</button>
+    <button type="button" class="main-tab" id="tabFarm" onclick="showMainTab('farm')" data-i18n="tab_farm">DruckerFarm</button>
   </nav>
   <!-- v2.3.0: Bedien-Modus (Standard) - Drucker-/Raum-Verwaltung, MQTT-
        Geraete-Verwaltung und Kamera-Verwaltung sind nur noch im
@@ -8558,6 +8693,7 @@ INDEX_HTML = r"""
 <main id="printerList"></main>
 
 <div id="materialPanel" class="mt-wrap" style="display:none;"></div>
+<div id="farmPanel" class="mt-wrap farm-panel" style="display:none;"></div>
 
 <!-- v2.3.0: Einstellungen-Modus - Drucker-/Raum-/Kamera-Verwaltung sowie
      Verlaufs-Einstellung, siehe enterSettingsMode()/refreshSettingsPanel().
@@ -9185,6 +9321,66 @@ de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
   upd_btn: "Update",
+  farm_export: "Export",
+  farm_ams_hint: "Gleicher Regalboden wie der Drucker darunter = AMS steht auf dem Drucker. Anderen Boden wählen (z. B. direkt darüber) = AMS steht auf diesem Regalboden.",
+  mat_loaded_extra: "Eingelegt, aber nicht im Bestand: {list}",
+  farm_board_h: "Boden {n}: Höhe (cm)",
+  farm_board_hint: "Regalböden frei platzieren: Boden mit der Maus nach oben/unten ziehen oder Höhe eintragen. Pfosten oder freie Fläche ziehen verschiebt das ganze Regal.",
+  farm_mode_build: "Werkstatt bauen",
+  farm_mode_dev: "Geräte platzieren",
+  farm_build_hint: "Zuerst Regale und Arbeitsplatten frei platzieren: per Maus ziehen oder mit den Pfeiltasten verschieben, Größe und Böden einstellen. Drucker sind gesperrt, bis Schritt 2.",
+  farm_dev_hint: "Regale und Platten sind gesperrt. Drucker und AMS hinzufügen und auf Regalböden oder Platten ziehen.",
+  farm_dev_nofurn: "Es gibt noch keine Regale oder Platten - zuerst Schritt 1.",
+  farm_dup: "Duplizieren",
+  farm_bar_idle: "Bereit",
+  farm_bar_offline: "Offline",
+  farm_bar_error: "Fehler",
+  mat_loaded_h: "In Druckern eingelegt",
+  mat_loaded_sum: "{n} Rollen in {p} Druckern",
+  mat_loaded_none: "Aktuell wird keine Rolle in einem verbundenen Drucker erkannt.",
+  mat_loaded_unk: "nicht im Katalog",
+  mat_in_prn: "{n}× in Druckern",
+  mat_slot_ams: "AMS {u} · Fach {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "Zoom",
+  tab_farm: "DruckerFarm",
+  mat_diam_h: "{d} mm Material ({n} Rollen)",
+  mat_brand_all: "Alle Hersteller",
+  mat_f_diam: "Filamentdurchmesser",
+  farm_state_offline: "Offline (ausgeschaltet)",
+  farm_state_idle: "Leerlauf",
+  farm_state_printing: "Druckt",
+  farm_state_paused: "Pausiert",
+  farm_state_error: "Fehler",
+  farm_shelf: "Regal",
+  farm_bench: "Arbeitsplatte",
+  farm_tip_unassigned: "Keinem realen Drucker zugewiesen",
+  farm_tip_file: "Datei",
+  farm_tip_progress: "Fortschritt",
+  farm_tip_nozzle: "Düse",
+  farm_tip_bed: "Bett",
+  farm_tip_chamber: "Kammer",
+  farm_empty_slot: "leer",
+  farm_clear_confirm: "Die gesamte virtuelle Werkstatt wirklich leeren?",
+  farm_add: "Hinzufügen",
+  farm_furniture: "Möbel",
+  farm_sel: "Auswahl",
+  farm_none_sel: "Nichts ausgewählt. Objekt anklicken.",
+  farm_w: "Breite (Felder)",
+  farm_d: "Tiefe (Felder)",
+  farm_levels: "Regalböden",
+  farm_model: "Modell",
+  farm_real: "Realer Drucker",
+  farm_unassigned: "– nicht zugewiesen –",
+  farm_ams_printer: "Gehört zu Drucker",
+  farm_ams_unit: "AMS-Nummer",
+  farm_level: "Regalboden",
+  farm_delete: "Löschen",
+  farm_workshop: "Werkstatt",
+  farm_grid: "Raster anzeigen",
+  farm_clear: "Werkstatt leeren",
+  farm_help: "Objekte per Maus ziehen oder mit den Pfeiltasten verschieben; Entf löscht. Drucker und AMS werden auf Regalböden oder Arbeitsplatten gestellt, wenn sie darüber liegen.",
+  farm_settings: "Einstellungen",
   mat_move_up: "Nach oben",
   mat_move_down: "Nach unten",
   mat_move_left: "Nach links",
@@ -9477,6 +9673,66 @@ en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
   upd_btn: "Update",
+  farm_export: "Export",
+  farm_ams_hint: "Same shelf board as the printer below = AMS sits on the printer. Pick another board (e.g. directly above) = AMS sits on that board.",
+  mat_loaded_extra: "Loaded but not in stock: {list}",
+  farm_board_h: "Board {n}: height (cm)",
+  farm_board_hint: "Place shelf boards freely: drag a board up/down with the mouse or enter its height. Dragging a post or empty area moves the whole shelf.",
+  farm_mode_build: "Build workshop",
+  farm_mode_dev: "Place devices",
+  farm_build_hint: "First place shelves and workbenches freely: drag with the mouse or move with the arrow keys, set size and boards. Printers are locked until step 2.",
+  farm_dev_hint: "Shelves and benches are locked. Add printers and AMS units and drag them onto shelf boards or benches.",
+  farm_dev_nofurn: "There are no shelves or benches yet - do step 1 first.",
+  farm_dup: "Duplicate",
+  farm_bar_idle: "Ready",
+  farm_bar_offline: "Offline",
+  farm_bar_error: "Error",
+  mat_loaded_h: "Loaded in printers",
+  mat_loaded_sum: "{n} spools in {p} printers",
+  mat_loaded_none: "No spool is currently detected in a connected printer.",
+  mat_loaded_unk: "not in catalog",
+  mat_in_prn: "{n}× in printers",
+  mat_slot_ams: "AMS {u} · slot {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "Zoom",
+  tab_farm: "Printer farm",
+  mat_diam_h: "{d} mm material ({n} spools)",
+  mat_brand_all: "All brands",
+  mat_f_diam: "Filament diameter",
+  farm_state_offline: "Offline (powered off)",
+  farm_state_idle: "Idle",
+  farm_state_printing: "Printing",
+  farm_state_paused: "Paused",
+  farm_state_error: "Error",
+  farm_shelf: "Shelf",
+  farm_bench: "Workbench",
+  farm_tip_unassigned: "Not assigned to a real printer",
+  farm_tip_file: "File",
+  farm_tip_progress: "Progress",
+  farm_tip_nozzle: "Nozzle",
+  farm_tip_bed: "Bed",
+  farm_tip_chamber: "Chamber",
+  farm_empty_slot: "empty",
+  farm_clear_confirm: "Really clear the whole virtual workshop?",
+  farm_add: "Add",
+  farm_furniture: "Furniture",
+  farm_sel: "Selection",
+  farm_none_sel: "Nothing selected. Click an object.",
+  farm_w: "Width (cells)",
+  farm_d: "Depth (cells)",
+  farm_levels: "Shelf boards",
+  farm_model: "Model",
+  farm_real: "Real printer",
+  farm_unassigned: "– unassigned –",
+  farm_ams_printer: "Belongs to printer",
+  farm_ams_unit: "AMS number",
+  farm_level: "Shelf board",
+  farm_delete: "Delete",
+  farm_workshop: "Workshop",
+  farm_grid: "Show grid",
+  farm_clear: "Clear workshop",
+  farm_help: "Drag objects with the mouse or move them with the arrow keys; Del removes. Printers and AMS units sit on shelf boards or workbenches when placed over them.",
+  farm_settings: "Settings",
   mat_move_up: "Move up",
   mat_move_down: "Move down",
   mat_move_left: "Move left",
@@ -9769,6 +10025,66 @@ fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
   upd_btn: "Mise a jour",
+  farm_export: "Exporter",
+  farm_ams_hint: "Meme etagere que l'imprimante dessous = AMS pose sur l'imprimante. Autre etagere (p. ex. juste au-dessus) = AMS pose sur cette etagere.",
+  mat_loaded_extra: "Charge mais pas en stock : {list}",
+  farm_board_h: "Etagere {n} : hauteur (cm)",
+  farm_board_hint: "Placez les etageres librement : glissez une etagere vers le haut/bas ou saisissez la hauteur. Glisser un montant ou une zone libre deplace tout le rayonnage.",
+  farm_mode_build: "Construire l'atelier",
+  farm_mode_dev: "Placer les appareils",
+  farm_build_hint: "Placez d'abord librement etageres et etablis : glisser a la souris ou fleches, reglez taille et niveaux. Les imprimantes sont verrouillees jusqu'a l'etape 2.",
+  farm_dev_hint: "Etageres et etablis sont verrouilles. Ajoutez imprimantes et AMS et glissez-les sur une etagere ou un etabli.",
+  farm_dev_nofurn: "Pas encore d'etageres ni d'etablis - faites d abord l etape 1.",
+  farm_dup: "Dupliquer",
+  farm_bar_idle: "Pret",
+  farm_bar_offline: "Hors ligne",
+  farm_bar_error: "Erreur",
+  mat_loaded_h: "Chargees dans les imprimantes",
+  mat_loaded_sum: "{n} bobines dans {p} imprimantes",
+  mat_loaded_none: "Aucune bobine detectee actuellement dans une imprimante connectee.",
+  mat_loaded_unk: "hors catalogue",
+  mat_in_prn: "{n}× dans les imprimantes",
+  mat_slot_ams: "AMS {u} · empl. {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "Zoom",
+  tab_farm: "Ferme d'imprimantes",
+  mat_diam_h: "Matériau {d} mm ({n} bobines)",
+  mat_brand_all: "Tous les fabricants",
+  mat_f_diam: "Diamètre du filament",
+  farm_state_offline: "Hors ligne (éteinte)",
+  farm_state_idle: "Inactive",
+  farm_state_printing: "Impression",
+  farm_state_paused: "En pause",
+  farm_state_error: "Erreur",
+  farm_shelf: "Étagère",
+  farm_bench: "Plan de travail",
+  farm_tip_unassigned: "Non assignée à une imprimante réelle",
+  farm_tip_file: "Fichier",
+  farm_tip_progress: "Progression",
+  farm_tip_nozzle: "Buse",
+  farm_tip_bed: "Plateau",
+  farm_tip_chamber: "Enceinte",
+  farm_empty_slot: "vide",
+  farm_clear_confirm: "Vider tout l'atelier virtuel ?",
+  farm_add: "Ajouter",
+  farm_furniture: "Meubles",
+  farm_sel: "Sélection",
+  farm_none_sel: "Rien de sélectionné. Cliquez sur un objet.",
+  farm_w: "Largeur (cases)",
+  farm_d: "Profondeur (cases)",
+  farm_levels: "Étagères",
+  farm_model: "Modèle",
+  farm_real: "Imprimante réelle",
+  farm_unassigned: "– non assignée –",
+  farm_ams_printer: "Appartient à l'imprimante",
+  farm_ams_unit: "Numéro AMS",
+  farm_level: "Niveau",
+  farm_delete: "Supprimer",
+  farm_workshop: "Atelier",
+  farm_grid: "Afficher la grille",
+  farm_clear: "Vider l'atelier",
+  farm_help: "Faites glisser les objets ou utilisez les flèches ; Suppr. efface. Imprimantes et AMS se posent sur les étagères ou plans de travail.",
+  farm_settings: "Réglages",
   mat_move_up: "Monter",
   mat_move_down: "Descendre",
   mat_move_left: "Vers la gauche",
@@ -10061,6 +10377,66 @@ es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
   upd_btn: "Actualizar",
+  farm_export: "Exportar",
+  farm_ams_hint: "Misma balda que la impresora de abajo = AMS sobre la impresora. Otra balda (p. ej. justo encima) = AMS sobre esa balda.",
+  mat_loaded_extra: "Cargado pero sin stock: {list}",
+  farm_board_h: "Balda {n}: altura (cm)",
+  farm_board_hint: "Coloque las baldas libremente: arrastre una balda arriba/abajo o escriba la altura. Arrastrar un poste o zona libre mueve toda la estanteria.",
+  farm_mode_build: "Construir taller",
+  farm_mode_dev: "Colocar equipos",
+  farm_build_hint: "Primero coloque libremente estanterias y mesas: arrastre con el raton o use las flechas, ajuste tamano y baldas. Las impresoras estan bloqueadas hasta el paso 2.",
+  farm_dev_hint: "Estanterias y mesas bloqueadas. Anada impresoras y AMS y arrastrelas a una balda o mesa.",
+  farm_dev_nofurn: "Aun no hay estanterias ni mesas - haga primero el paso 1.",
+  farm_dup: "Duplicar",
+  farm_bar_idle: "Listo",
+  farm_bar_offline: "Sin conexion",
+  farm_bar_error: "Error",
+  mat_loaded_h: "Cargadas en impresoras",
+  mat_loaded_sum: "{n} bobinas en {p} impresoras",
+  mat_loaded_none: "Ahora mismo no se detecta ninguna bobina en una impresora conectada.",
+  mat_loaded_unk: "fuera del catalogo",
+  mat_in_prn: "{n}× en impresoras",
+  mat_slot_ams: "AMS {u} · ranura {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "Zoom",
+  tab_farm: "Granja de impresoras",
+  mat_diam_h: "Material de {d} mm ({n} bobinas)",
+  mat_brand_all: "Todos los fabricantes",
+  mat_f_diam: "Diámetro del filamento",
+  farm_state_offline: "Sin conexión (apagada)",
+  farm_state_idle: "Inactiva",
+  farm_state_printing: "Imprimiendo",
+  farm_state_paused: "En pausa",
+  farm_state_error: "Error",
+  farm_shelf: "Estante",
+  farm_bench: "Encimera",
+  farm_tip_unassigned: "Sin asignar a una impresora real",
+  farm_tip_file: "Archivo",
+  farm_tip_progress: "Progreso",
+  farm_tip_nozzle: "Boquilla",
+  farm_tip_bed: "Cama",
+  farm_tip_chamber: "Cámara",
+  farm_empty_slot: "vacío",
+  farm_clear_confirm: "¿Vaciar todo el taller virtual?",
+  farm_add: "Añadir",
+  farm_furniture: "Muebles",
+  farm_sel: "Selección",
+  farm_none_sel: "Nada seleccionado. Haga clic en un objeto.",
+  farm_w: "Ancho (celdas)",
+  farm_d: "Fondo (celdas)",
+  farm_levels: "Baldas",
+  farm_model: "Modelo",
+  farm_real: "Impresora real",
+  farm_unassigned: "– sin asignar –",
+  farm_ams_printer: "Pertenece a la impresora",
+  farm_ams_unit: "Número de AMS",
+  farm_level: "Balda",
+  farm_delete: "Eliminar",
+  farm_workshop: "Taller",
+  farm_grid: "Mostrar cuadrícula",
+  farm_clear: "Vaciar taller",
+  farm_help: "Arrastre los objetos o use las flechas; Supr elimina. Impresoras y AMS se colocan sobre baldas o encimeras.",
+  farm_settings: "Ajustes",
   mat_move_up: "Subir",
   mat_move_down: "Bajar",
   mat_move_left: "A la izquierda",
@@ -10353,6 +10729,66 @@ zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
   upd_btn: "更新",
+  farm_export: "导出",
+  farm_ams_hint: "与下方打印机同一层板 = AMS 放在打印机上。选择其他层板(如正上方)= AMS 放在该层板上。",
+  mat_loaded_extra: "已装载但不在库存中:{list}",
+  farm_board_h: "层板 {n}:高度(厘米)",
+  farm_board_hint: "层板可自由摆放:用鼠标上下拖动层板或输入高度。拖动立柱或空白处可移动整个货架。",
+  farm_mode_build: "搭建工作间",
+  farm_mode_dev: "放置设备",
+  farm_build_hint: "先自由摆放货架和工作台:鼠标拖动或用方向键移动,可调整尺寸和层数。第 2 步之前打印机被锁定。",
+  farm_dev_hint: "货架和工作台已锁定。添加打印机和 AMS,并拖到货架层板或工作台上。",
+  farm_dev_nofurn: "还没有货架或工作台 - 请先完成第 1 步。",
+  farm_dup: "复制",
+  farm_bar_idle: "就绪",
+  farm_bar_offline: "离线",
+  farm_bar_error: "错误",
+  mat_loaded_h: "打印机中已装载",
+  mat_loaded_sum: "{p} 台打印机中共 {n} 卷",
+  mat_loaded_none: "当前未在已连接的打印机中检测到耗材卷。",
+  mat_loaded_unk: "不在目录中",
+  mat_in_prn: "打印机中 {n}×",
+  mat_slot_ams: "AMS {u} · 槽位 {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "缩放",
+  tab_farm: "打印农场",
+  mat_diam_h: "{d} mm 耗材（{n} 卷）",
+  mat_brand_all: "所有品牌",
+  mat_f_diam: "耗材直径",
+  farm_state_offline: "离线（已关机）",
+  farm_state_idle: "空闲",
+  farm_state_printing: "打印中",
+  farm_state_paused: "已暂停",
+  farm_state_error: "错误",
+  farm_shelf: "货架",
+  farm_bench: "工作台",
+  farm_tip_unassigned: "未分配真实打印机",
+  farm_tip_file: "文件",
+  farm_tip_progress: "进度",
+  farm_tip_nozzle: "喷嘴",
+  farm_tip_bed: "热床",
+  farm_tip_chamber: "仓温",
+  farm_empty_slot: "空",
+  farm_clear_confirm: "确定清空整个虚拟车间吗？",
+  farm_add: "添加",
+  farm_furniture: "家具",
+  farm_sel: "选中项",
+  farm_none_sel: "未选择。请点击一个对象。",
+  farm_w: "宽度（格）",
+  farm_d: "深度（格）",
+  farm_levels: "层数",
+  farm_model: "型号",
+  farm_real: "真实打印机",
+  farm_unassigned: "– 未分配 –",
+  farm_ams_printer: "所属打印机",
+  farm_ams_unit: "AMS 编号",
+  farm_level: "层",
+  farm_delete: "删除",
+  farm_workshop: "车间",
+  farm_grid: "显示网格",
+  farm_clear: "清空车间",
+  farm_help: "用鼠标拖动对象或用方向键移动；Del 删除。打印机和 AMS 放在货架层板或工作台上方时会自动放置。",
+  farm_settings: "设置",
   mat_move_up: "上移",
   mat_move_down: "下移",
   mat_move_left: "左移",
@@ -10645,6 +11081,66 @@ ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
   upd_btn: "更新",
+  farm_export: "エクスポート",
+  farm_ams_hint: "下のプリンターと同じ棚板=AMSはプリンターの上。別の棚板(真上など)を選ぶ=その棚板の上に置かれます。",
+  mat_loaded_extra: "セット中だが在庫なし:{list}",
+  farm_board_h: "棚板 {n}:高さ(cm)",
+  farm_board_hint: "棚板を自由に配置:マウスで上下にドラッグするか高さを入力。支柱や空きをドラッグすると棚全体が動きます。",
+  farm_mode_build: "作業場を作る",
+  farm_mode_dev: "機器を配置",
+  farm_build_hint: "まず棚と作業台を自由に配置します。ドラッグまたは矢印キーで移動、サイズと段数を設定。ステップ2までプリンターはロックされます。",
+  farm_dev_hint: "棚と作業台はロック中です。プリンターとAMSを追加し、棚板や作業台へドラッグします。",
+  farm_dev_nofurn: "棚や作業台がまだありません - 先にステップ1を行ってください。",
+  farm_dup: "複製",
+  farm_bar_idle: "待機",
+  farm_bar_offline: "オフライン",
+  farm_bar_error: "エラー",
+  mat_loaded_h: "プリンターにセット中",
+  mat_loaded_sum: "{p} 台に {n} 巻",
+  mat_loaded_none: "接続中のプリンターにセットされた巻は検出されていません。",
+  mat_loaded_unk: "カタログ外",
+  mat_in_prn: "プリンター内 {n}×",
+  mat_slot_ams: "AMS {u} · スロット {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "ズーム",
+  tab_farm: "プリンターファーム",
+  mat_diam_h: "{d} mm 材料（{n} 巻）",
+  mat_brand_all: "すべてのメーカー",
+  mat_f_diam: "フィラメント径",
+  farm_state_offline: "オフライン（電源オフ）",
+  farm_state_idle: "待機中",
+  farm_state_printing: "印刷中",
+  farm_state_paused: "一時停止",
+  farm_state_error: "エラー",
+  farm_shelf: "棚",
+  farm_bench: "作業台",
+  farm_tip_unassigned: "実機プリンターに未割り当て",
+  farm_tip_file: "ファイル",
+  farm_tip_progress: "進捗",
+  farm_tip_nozzle: "ノズル",
+  farm_tip_bed: "ベッド",
+  farm_tip_chamber: "チャンバー",
+  farm_empty_slot: "空",
+  farm_clear_confirm: "仮想ワークショップをすべて消去しますか？",
+  farm_add: "追加",
+  farm_furniture: "家具",
+  farm_sel: "選択中",
+  farm_none_sel: "未選択です。オブジェクトをクリックしてください。",
+  farm_w: "幅（マス）",
+  farm_d: "奥行（マス）",
+  farm_levels: "棚板",
+  farm_model: "モデル",
+  farm_real: "実機プリンター",
+  farm_unassigned: "– 未割り当て –",
+  farm_ams_printer: "所属プリンター",
+  farm_ams_unit: "AMS 番号",
+  farm_level: "棚板",
+  farm_delete: "削除",
+  farm_workshop: "ワークショップ",
+  farm_grid: "グリッド表示",
+  farm_clear: "ワークショップを消去",
+  farm_help: "マウスでドラッグ、または矢印キーで移動。Del で削除。プリンターと AMS は棚板や作業台の上に置くと載ります。",
+  farm_settings: "設定",
   mat_move_up: "上へ",
   mat_move_down: "下へ",
   mat_move_left: "左へ",
@@ -10937,6 +11433,66 @@ tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
   upd_btn: "Guncelle",
+  farm_export: "Disa aktar",
+  farm_ams_hint: "Alttaki yaziciyla ayni raf = AMS yazicinin ustunde durur. Baska raf (or. hemen ustu) = AMS o rafta durur.",
+  mat_loaded_extra: "Takili ama stokta yok: {list}",
+  farm_board_h: "Raf {n}: yukseklik (cm)",
+  farm_board_hint: "Raflari serbestce yerlestirin: fareyle yukari/asagi surukleyin veya yuksekligi girin. Direk veya bos alani surukleme tum rafi tasir.",
+  farm_mode_build: "Atolyeyi kur",
+  farm_mode_dev: "Cihazlari yerlestir",
+  farm_build_hint: "Once raflari ve tezgahlari serbestce yerlestirin: fareyle surukleyin veya ok tuslariyla tasiyin, boyut ve raf sayisini ayarlayin. Yazicilar 2. adima kadar kilitlidir.",
+  farm_dev_hint: "Raflar ve tezgahlar kilitli. Yazici ve AMS ekleyip raf veya tezgaha surukleyin.",
+  farm_dev_nofurn: "Henuz raf veya tezgah yok - once 1. adimi yapin.",
+  farm_dup: "Cogalt",
+  farm_bar_idle: "Hazir",
+  farm_bar_offline: "Cevrimdisi",
+  farm_bar_error: "Hata",
+  mat_loaded_h: "Yazicilara takili",
+  mat_loaded_sum: "{p} yazicida {n} makara",
+  mat_loaded_none: "Bagli yazicilarda su an makara algilanmiyor.",
+  mat_loaded_unk: "katalogda yok",
+  mat_in_prn: "Yazicilarda {n}×",
+  mat_slot_ams: "AMS {u} · yuva {t}",
+  mat_slot_ht: "AMS HT",
+  farm_zoom: "Yakınlaştırma",
+  tab_farm: "Yazıcı çiftliği",
+  mat_diam_h: "{d} mm malzeme ({n} makara)",
+  mat_brand_all: "Tüm üreticiler",
+  mat_f_diam: "Filament çapı",
+  farm_state_offline: "Çevrimdışı (kapalı)",
+  farm_state_idle: "Boşta",
+  farm_state_printing: "Yazdırıyor",
+  farm_state_paused: "Duraklatıldı",
+  farm_state_error: "Hata",
+  farm_shelf: "Raf",
+  farm_bench: "Tezgah",
+  farm_tip_unassigned: "Gerçek yazıcıya atanmadı",
+  farm_tip_file: "Dosya",
+  farm_tip_progress: "İlerleme",
+  farm_tip_nozzle: "Nozul",
+  farm_tip_bed: "Tabla",
+  farm_tip_chamber: "Hazne",
+  farm_empty_slot: "boş",
+  farm_clear_confirm: "Tüm sanal atölye temizlensin mi?",
+  farm_add: "Ekle",
+  farm_furniture: "Mobilya",
+  farm_sel: "Seçim",
+  farm_none_sel: "Seçili öğe yok. Bir nesneye tıklayın.",
+  farm_w: "Genişlik (hücre)",
+  farm_d: "Derinlik (hücre)",
+  farm_levels: "Raf katları",
+  farm_model: "Model",
+  farm_real: "Gerçek yazıcı",
+  farm_unassigned: "– atanmadı –",
+  farm_ams_printer: "Ait olduğu yazıcı",
+  farm_ams_unit: "AMS numarası",
+  farm_level: "Raf katı",
+  farm_delete: "Sil",
+  farm_workshop: "Atölye",
+  farm_grid: "Izgarayı göster",
+  farm_clear: "Atölyeyi temizle",
+  farm_help: "Nesneleri fareyle sürükleyin veya ok tuşlarıyla taşıyın; Del siler. Yazıcılar ve AMS, raf katı veya tezgah üzerine konulunca oraya oturur.",
+  farm_settings: "Ayarlar",
   mat_move_up: "Yukarı",
   mat_move_down: "Aşağı",
   mat_move_left: "Sola",
@@ -13975,7 +14531,7 @@ let settingsMode = false;
 // generierte Spulen-Illustrationen (matSpoolSvg), keine Produktfotos.
 // ======================================================================
 let matDb = null, matStock = {items:[], fav_lines:[], custom_lines:[]}, matView = 'stock';
-let matCmp = [null, null], matQ = '', matFam = '', matGid = 0, matOpen = {}, matForm = null;
+let matCmp = [null, null], matQ = '', matFam = '', matBrand = '', matGid = 0, matOpen = {}, matForm = null;
 const MAT_PROPS = [
   ['tm','mat_p_tm','°C',null],['tg','mat_p_tg','°C',null],['vicat','mat_p_vicat','°C','max'],
   ['hdt','mat_p_hdt','°C','max'],['dens','mat_p_dens','g/cm³',null],['shore','mat_p_shore','',null],
@@ -14030,14 +14586,104 @@ function matSaveStock(){
 }
 function showMainTab(name){
   const matOpenNow = document.getElementById('materialPanel').style.display === 'block';
+  const farmOpenNow = document.getElementById('farmPanel').style.display === 'block';
+  if(settingsMode) exitSettingsMode();
   if(name === 'material'){
-    if(settingsMode) exitSettingsMode();
+    if(farmOpenNow) closeFarm();
     if(!matOpenNow) openMaterial();
+  } else if(name === 'farm'){
+    if(matOpenNow) closeMaterial();
+    if(!farmOpenNow) openFarm();
   } else {
     if(matOpenNow) closeMaterial();
-    if(settingsMode) exitSettingsMode();
+    if(farmOpenNow) closeFarm();
   }
 }
+
+// ---------- v2.24.0: aktuell im AMS eingelegte Rollen (aus /api/status) im Materiallager ----------
+let matLoaded = {rows:[], sig:'', nPrn:0, nRolls:0}, matLoadedTimer = null;
+function matNormName(x){ return String(x || '').toLowerCase().replace(/^bambu\s*(lab)?\s*/, '').replace(/[^a-z0-9+]+/g, ' ').trim(); }
+function matRgb(h){ h = String(h || '').replace('#', ''); return /^[0-9a-fA-F]{6}/.test(h) ? [0,2,4].map(i => parseInt(h.substr(i, 2), 16)) : null; }
+function matDist(a, b){ return Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2); }
+function matFindLineFor(type, sub){
+  const ls = matAllLines(), ns = matNormName(sub);
+  if(ns){
+    let l = ls.find(x => matNormName(x.id) === ns);
+    if(l) return l;
+    l = ls.find(x => { const n = matNormName(x.id); return n.length >= 5 && (ns.endsWith(n) || n.endsWith(ns)); });
+    if(l) return l;
+  }
+  return null;
+}
+function matFindColorFor(l, hex){
+  const rgb = matRgb(hex); if(!l || !rgb) return null;
+  let best = null, bd = 1e9;
+  l.colors.forEach(c => (c.hex || []).forEach(hx => { const r = matRgb(hx); if(!r) return; const d = matDist(rgb, r); if(d < bd){ bd = d; best = c; } }));
+  return best && bd <= 36 ? best : null;
+}
+function matSlotLabel(slot){
+  const pr = String(slot || '').split('-'), u = parseInt(pr[0], 10), k = parseInt(pr[1], 10);
+  if(isNaN(u)) return String(slot || '');
+  if(u >= 128) return t('mat_slot_ht');
+  return t('mat_slot_ams', {u:u + 1, t:(isNaN(k) ? 1 : k + 1)});
+}
+function matBuildLoaded(list){
+  const rows = {}, prn = new Set(); let nRolls = 0;
+  (list || []).forEach(p => {
+    if(!p || !p.connected || !Array.isArray(p.ams)) return;
+    p.ams.forEach(sl => {
+      if(!sl || sl.empty) return;
+      const type = String(sl.type || '').trim(), sub = String(sl.sub_brand || '').trim();
+      if(!type && !sub) return;
+      const hex = fHex(sl.color, '#888888'), l = matFindLineFor(type, sub), c = l ? matFindColorFor(l, hex) : null;
+      const key = (l ? 'L:' + l.id : 'U:' + (sub || type)) + '|' + (c ? c.name : hex.toLowerCase());
+      const r = rows[key] = rows[key] || {line:l ? l.id : null, label:l ? l.id : (sub || type), family:l ? l.family : type, color:c ? c.name : null, hex:(c && c.hex && c.hex[0]) ? fHex(c.hex[0], hex) : hex, count:0, where:[]};
+      r.count++; nRolls++; prn.add(p.id);
+      r.where.push({name:p.name || p.id, slot:matSlotLabel(sl.slot), remain:(sl.remain != null && sl.remain >= 0) ? sl.remain : null});
+    });
+  });
+  const out = Object.values(rows).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return {rows:out, nPrn:prn.size, nRolls:nRolls, sig:JSON.stringify(out.map(r => [r.label, r.color, r.hex, r.count, r.where.map(w => [w.name, w.slot, w.remain])]))};
+}
+function matLoadedCount(lineId, colorName){
+  let n = 0; matLoaded.rows.forEach(r => { if(r.line === lineId && r.color === colorName) n += r.count; }); return n;
+}
+function matLoadedWhere(lineId, colorName){
+  const out = []; matLoaded.rows.forEach(r => { if(r.line === lineId && r.color === colorName) r.where.forEach(w => out.push(w.name + ' \u00b7 ' + w.slot + (w.remain != null ? ' \u00b7 ' + w.remain + ' %' : ''))); }); return out;
+}
+// Eingelegte Rollen ohne passenden Bestandseintrag: nur ein kleiner Hinweis (kein eigener Abschnitt)
+function matLoadedExtra(){
+  const rest = matLoaded.rows.filter(r => !(r.line && r.color && matItem(r.line, r.color)));
+  if(!rest.length) return '';
+  return '<div class="mt-note mt-extra">&#9881; ' + matEsc(t('mat_loaded_extra', {list:rest.map(r => r.label + (r.color ? ' ' + r.color : ' ' + r.hex.toUpperCase()) + (r.count > 1 ? ' \u00d7' + r.count : '')).join(', ')})) + '</div>';
+}
+function matLoadedHtml(){
+  const L = matLoaded;
+  let h = '<div class="mt-loaded" id="matLoaded"><div class="mt-loaded-h">&#9881; ' + matEsc(t('mat_loaded_h')) + '<span>' + matEsc(L.rows.length ? t('mat_loaded_sum', {n:L.nRolls, p:L.nPrn}) : '') + '</span></div>';
+  if(!L.rows.length) return h + '<div class="mt-empty" style="padding:8px 0">' + matEsc(t('mat_loaded_none')) + '</div></div>';
+  h += '<div class="mt-loaded-grid">';
+  L.rows.forEach(r => {
+    h += '<div class="mt-loaded-row"><span class="mt-sw" style="background:' + matEsc(r.hex) + '"></span><div class="mt-lr-main"><b>' + matEsc(r.label) + '</b>'
+      + (r.color ? ' &middot; ' + matEsc(r.color) : ' &middot; <span style="color:var(--text-dim)">' + matEsc(r.hex.toUpperCase()) + (r.line ? '' : ' (' + matEsc(t('mat_loaded_unk')) + ')') + '</span>')
+      + '<div class="mt-lr-where">' + r.where.map(w => '<span class="mt-chip">' + matEsc(w.name) + ' &middot; ' + matEsc(w.slot) + (w.remain != null ? ' &middot; ' + w.remain + ' %' : '') + '</span>').join('') + '</div></div>'
+      + '<span class="mt-lr-n">' + r.count + '&times;</span></div>';
+  });
+  return h + '</div></div>';
+}
+async function matLoadedPoll(){
+  if(document.getElementById('materialPanel').style.display !== 'block') return;
+  try{
+    const list = await fetch('/api/status').then(r => r.json());
+    const nl = matBuildLoaded(list);
+    if(nl.sig !== matLoaded.sig){
+      matLoaded = nl;
+      const a = document.activeElement;
+      if(matView === 'stock' && !matForm && !(a && a.closest && a.closest('#materialPanel') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderMaterial();
+    }
+  }catch(e){ /* naechster Versuch */ }
+}
+function matLoadedStart(){ matLoadedStop(); matLoaded.sig = '\u0000'; matLoadedPoll(); matLoadedTimer = setInterval(matLoadedPoll, 5000); }
+function matLoadedStop(){ if(matLoadedTimer){ clearInterval(matLoadedTimer); matLoadedTimer = null; } }
 async function openMaterial(){
   document.getElementById('operatorControls').style.display = 'none';
   document.getElementById('tabPrinters').classList.remove('on');
@@ -14052,8 +14698,10 @@ async function openMaterial(){
   if(!matDb) matDb = {lines:[]};
   matStock.custom_lines = matStock.custom_lines || [];
   renderMaterial();
+  matLoadedStart();
 }
 function closeMaterial(){
+  matLoadedStop();
   document.getElementById('operatorControls').style.display = 'flex';
   document.getElementById('tabPrinters').classList.add('on');
   document.getElementById('tabMaterial').classList.remove('on');
@@ -14096,10 +14744,15 @@ function matLineOrder(){
   const rest = present.filter(id => !ord.includes(id)).sort((a,b) => (matStock.fav_lines.includes(b) - matStock.fav_lines.includes(a)) || a.localeCompare(b));
   return ord.concat(rest);
 }
+function matDiam(l){ return l && l.diam ? l.diam : 1.75; }
 function matMoveLine(id, d){
-  const o = matLineOrder(), i = o.indexOf(id), j = i + d;
-  if(i < 0 || j < 0 || j >= o.length) return;
-  o.splice(j, 0, o.splice(i, 1)[0]);
+  const o = matLineOrder(), i = o.indexOf(id);
+  if(i < 0) return;
+  let j = i + d;
+  const dm = matDiam(matLine(id));
+  while(j >= 0 && j < o.length && matDiam(matLine(o[j])) !== dm) j += d;
+  if(j < 0 || j >= o.length) return;
+  const tmp = o[i]; o[i] = o[j]; o[j] = tmp;
   matStock.line_order = o;
   matSaveStock().then(renderMaterial);
 }
@@ -14160,7 +14813,7 @@ function matSetCmp(slot, id){ matCmp[slot] = id || null; renderMaterial(); }
 function matCmpFrom(slot, id){ matCmp[slot] = id; matView = 'cmp'; renderMaterial(); }
 function matTagsHtml(l){ return l.tags.map(x => '<span class="mt-tag">' + matEsc(t('mat_tag_' + x)) + '</span>').join(''); }
 function matColorTile(l, c, inStock, owned){
-  const clear = /clear/i.test(c.name);
+  const clear = /clear|transparent|translucent/i.test(c.name);
   const ja = matJa;
   const A = ja(l.id) + ',' + ja(c.name);
   const isZero = owned && owned.qty === 0;
@@ -14168,6 +14821,8 @@ function matColorTile(l, c, inStock, owned){
   if(owned && owned.photo) h += '<img class="mt-photo" src="' + owned.photo + '" alt="">';
   else h += matSpoolSvg(c.hex, l.tags, clear);
   h += '<div class="nm">' + matEsc(c.name) + '</div>';
+  const nLd = matLoadedCount(l.id, c.name);
+  if(nLd) h = h.replace('<div class="mt-col', '<div class="mt-col loaded') + '<span class="mt-inprn" title="' + matEsc(t('mat_loaded_h') + ':\n' + matLoadedWhere(l.id, c.name).join('\n')) + '"><svg viewBox="0 0 12 12" width="11" height="11"><rect x="1.5" y="1.5" width="9" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="6.6" r="1.7" fill="currentColor"/></svg>' + (nLd > 1 ? nLd : '') + '</span>';
   const code = c.code ? (c.code + (c.variant ? ' · ' + c.variant : '')) : '–';
   h += '<div class="cd" title="' + matEsc(t('mat_code')) + '">' + matEsc(code) + '</div>';
   if(owned){
@@ -14198,6 +14853,7 @@ function matCardHead(l, nShown){
   let h = '<button class="mt-star' + (fav ? ' on' : '') + '" title="' + matEsc(t('mat_fav')) + '" onclick="event.preventDefault();event.stopPropagation();matToggleLineFav(' + ja + ')">&#9733;</button>'
     + '<span class="mt-name">' + matEsc(l.id) + '</span><span class="mt-fam">' + matEsc(l.family) + '</span>';
   if(l.custom) h += '<span class="mt-fam" style="color:var(--accent)">' + matEsc(t('mat_custom')) + '</span>';
+  h += '<span class="mt-fam">' + String(matDiam(l)).replace('.', ',') + ' mm</span>';
   h += '<span style="color:var(--text-dim);font-size:12px">' + matEsc(t('mat_colors_n', {n:(nShown == null ? l.colors.length : nShown)})) + '</span>';
   if(l.custom) h += '<button class="btn-mini" onclick="event.preventDefault();event.stopPropagation();matFormOpen(' + ja + ')">' + matEsc(t('mat_edit')) + '</button>'
     + '<button class="btn-mini" onclick="event.preventDefault();event.stopPropagation();matCustomDelete(' + ja + ')">' + matEsc(t('mat_delete')) + '</button>';
@@ -14206,10 +14862,15 @@ function matCardHead(l, nShown){
 function matRenderStock(){
   const byLine = {};
   matStock.items.forEach(i => { (byLine[i.line] = byLine[i.line] || []).push(i); });
-  const all = matLineOrder();
+  const allIds = matLineOrder();
   let rolls = 0; matStock.items.forEach(i => { rolls += (i.qty == null ? 1 : i.qty); });
-  let h = '<div class="mt-note">' + matEsc(t('mat_total_rolls', {n:rolls})) + '</div>';
-  if(!all.length) return h + '<div class="mt-empty">' + matEsc(t('mat_empty_stock')) + '</div>';
+  let h = '<div class="mt-note">' + matEsc(t('mat_total_rolls', {n:rolls})) + '</div>' + matLoadedExtra();
+  if(!allIds.length) return h + '<div class="mt-empty">' + matEsc(t('mat_empty_stock')) + '</div>';
+  [1.75, 2.85].forEach(dm => {
+  const all = allIds.filter(id => matDiam(matLine(id)) === dm);
+  if(!all.length) return;
+  let nd = 0; all.forEach(id => { (byLine[id] || []).forEach(i => { nd += (i.qty == null ? 1 : i.qty); }); });
+  h += '<h3 class="mt-diam">' + matEsc(t('mat_diam_h', {d:String(dm).replace('.', ','), n:nd})) + '</h3>';
   all.forEach((id, n) => {
     const l = matLine(id);
     const items = byLine[id] || [];
@@ -14222,6 +14883,7 @@ function matRenderStock(){
     h += '</div><details class="mt-par"><summary>' + matEsc(t('mat_param')) + '</summary>'
       + '<div style="margin-bottom:8px"><button class="btn-mini" onclick="matCmpFrom(0,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_a')) + '</button> <button class="btn-mini" onclick="matCmpFrom(1,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_b')) + '</button></div>'
       + matPropsTable(l) + '</details></div></div>';
+  });
   });
   return h;
 }
@@ -14238,7 +14900,7 @@ function matRenderOrder(){
   h += '<table class="mt-props"><tr><th></th><th>' + matEsc(t('mat_title')) + '</th><th>' + matEsc(t('mat_code')) + '</th><th>' + matEsc(t('mat_qty')) + '</th><th></th></tr>';
   for(const r of rows){
     const A = matJa(r.l.id) + ',' + matJa(r.c.name);
-    h += '<tr><td style="width:56px">' + (r.it.photo ? '<img class="mt-photo" style="width:44px;height:44px;border-radius:50%;object-fit:cover" src="' + r.it.photo + '" alt="">' : '<div style="width:44px">' + matSpoolSvg(r.c.hex, r.l.tags, /clear/i.test(r.c.name)) + '</div>') + '</td>'
+    h += '<tr><td style="width:56px">' + (r.it.photo ? '<img class="mt-photo" style="width:44px;height:44px;border-radius:50%;object-fit:cover" src="' + r.it.photo + '" alt="">' : '<div style="width:44px">' + matSpoolSvg(r.c.hex, r.l.tags, /clear|transparent|translucent/i.test(r.c.name)) + '</div>') + '</td>'
       + '<td>' + matEsc(r.l.id) + ' – <b>' + matEsc(r.c.name) + '</b></td><td style="font-family:var(--mono)">' + matEsc(r.c.code || '–') + '</td><td>' + (r.it.qty == null ? 1 : r.it.qty) + '</td>'
       + '<td><button class="btn-mini" onclick=\'matToggleReorder(' + A + ')\'>' + matEsc(t('mat_order_unmark')) + '</button></td></tr>';
   }
@@ -14260,6 +14922,8 @@ function matOrderCopy(){
 function matRenderDb(){
   const fams = Array.from(new Set(matAllLines().map(l => l.family)));
   return '<div class="mt-bar"><input type="search" value="' + matEsc(matQ) + '" placeholder="' + matEsc(t('mat_search')) + '" oninput="matQ=this.value;matRerenderList()">'
+    + '<select onchange="matBrand=this.value;matRerenderList()"><option value="">' + matEsc(t('mat_brand_all')) + '</option>'
+    + [['bambu','Bambu Lab'],['ultimaker','UltiMaker'],['custom',t('mat_custom')]].map(b => '<option value="' + b[0] + '"' + (b[0] === matBrand ? ' selected' : '') + '>' + matEsc(b[1]) + '</option>').join('') + '</select>'
     + '<select onchange="matFam=this.value;matRerenderList()"><option value="">' + matEsc(t('mat_all')) + '</option>'
     + fams.map(f => '<option' + (f === matFam ? ' selected' : '') + '>' + matEsc(f) + '</option>').join('') + '</select>'
     + '<button class="btn" onclick="matFormOpen(null)">+ ' + matEsc(t('mat_new')) + '</button></div><div id="matList"></div>';
@@ -14270,6 +14934,7 @@ function matRerenderList(){
   let h = '';
   for(const l of matAllLines()){
     if(matFam && l.family !== matFam) continue;
+    if(matBrand && (l.brand || (l.custom ? 'custom' : 'bambu')) !== matBrand) continue;
     const cols = q ? l.colors.filter(c => c.name.toLowerCase().includes(q) || (c.code || '').includes(q)) : l.colors;
     if(q && !cols.length && !l.id.toLowerCase().includes(q)) continue;
     const shown = (q && cols.length) ? cols : l.colors;
@@ -14315,7 +14980,7 @@ function matFormCancel(){ matForm = null; renderMaterial(); }
 function matFormCollect(){
   const g = (i) => { const e = document.getElementById(i); return e ? e.value.trim() : ''; };
   const f = matForm; if(!f) return;
-  f.id = g('mfName'); f.family = g('mfFam');
+  f.id = g('mfName'); f.family = g('mfFam'); f.diam = parseFloat(g('mfDiam')) || 1.75;
   const props = {};
   for(const k of MAT_NUM_KEYS){ const v = g('mf_' + k); if(v !== '' && !isNaN(Number(v))) props[k] = Number(v); }
   for(const k of ['noz','bed','dry']){
@@ -14340,7 +15005,7 @@ function matFormSave(){
   const f = matForm, err = document.getElementById('mfErr');
   const dup = matAllLines().some(l => l.id === f.id && l.id !== f._orig);
   if(!f.id || dup){ err.textContent = t('mat_f_err_name'); return; }
-  const cl = {id:f.id, family:f.family || t('mat_custom'), props:f.props, tags:f.tags, custom:true,
+  const cl = {id:f.id, family:f.family || t('mat_custom'), props:f.props, tags:f.tags, custom:true, diam:f.diam || 1.75, brand:'custom',
     colors:f.colors.filter(c => c.name).map(c => ({name:c.name, hex:c.hex, code:c.code || null, variant:null}))};
   const list = matStock.custom_lines;
   if(f._orig){
@@ -14366,7 +15031,8 @@ function matRenderForm(){
   const P = f.props;
   let h = '<div class="mt-card"><div class="mt-body" style="padding-top:16px"><div class="mt-form">';
   h += '<label>' + matEsc(t('mat_f_name')) + '</label>' + inp('mfName', f.id, 240)
-     + '<label>' + matEsc(t('mat_f_family')) + '</label>' + inp('mfFam', f.family, 140);
+     + '<label>' + matEsc(t('mat_f_family')) + '</label>' + inp('mfFam', f.family, 140)
+     + '<label>' + matEsc(t('mat_f_diam')) + '</label><select id="mfDiam"><option value="1.75"' + (matDiam(f) === 1.75 ? ' selected' : '') + '>1,75 mm</option><option value="2.85"' + (matDiam(f) === 2.85 ? ' selected' : '') + '>2,85 mm</option></select>';
   for(const k of MAT_NUM_KEYS){
     const lab = MAT_PROPS.find(p => p[0] === k);
     h += '<label>' + matEsc(t(lab[1])) + ' (' + lab[2] + ')</label>' + inp('mf_' + k, P[k], 90);
@@ -14409,6 +15075,893 @@ function renderMaterial(){
   box.innerHTML = h;
   if(matView === 'db' && !matForm) matRerenderList();
 }
+
+// ======================================================================
+// v2.22.0: DruckerFarm - virtuelle Werkstatt (isometrisches SVG)
+// Regale, Arbeitsplatten, stilisierte Bambu-Lab-/UltiMaker-Drucker und AMS,
+// frei platzierbar; Drucker/AMS werden realen Druckern zugewiesen und zeigen
+// deren Status (Animation: Druckt / Leerlauf / Offline / Fehler).
+// Die Modelle sind stilisierte Nachbauten (keine Fotos/CAD-Daten).
+// ======================================================================
+// v2.23.0: frontale Ansicht (schiefe Parallelprojektion): x -> rechts, z -> hoch, Tiefe y nur leicht nach oben/rechts versetzt
+const FARM_BT = 5, FARM_RAD = 8, FARM_TW = 30, FARM_KX = 5, FARM_KY = 6, FARM_ZS = 1.5, FARM_W = 22, FARM_D = 12;
+const FARM_MODELS = {
+  // fw/fd = Gehaeuse in Zellen (1 Zelle = 20 cm); Farben/Aufbau nach Herstellerfotos (v2.22.2); h in cm
+  bambu_x1c:   {brand:'bambu', name:'Bambu Lab X1 Carbon', w:2, d:2, fw:1.95, fd:1.95, h:46, style:'enc', body:'#b4b8be', lid:'#b4b8be', top:'glass', screen:'raised', bh:4, th:8, glassA:0.74, txt:'X1-Carbon', txtU:0.72},
+  bambu_x1e:   {brand:'bambu', name:'Bambu Lab X1E', w:2, d:2, fw:1.95, fd:1.95, h:46, style:'enc', body:'#b4b8be', lid:'#b4b8be', top:'glass', screen:'raised', bh:4, th:8, glassA:0.74, txt:'X1E', txtU:0.72},
+  bambu_p1s:   {brand:'bambu', name:'Bambu Lab P1S', w:2, d:2, fw:1.95, fd:1.95, h:46, style:'enc', body:'#34373c', lid:'#3a3d42', top:'solid', screen:'flat', logoCol:'#26282c', bh:4, th:7, glassA:0.7, txt:'P1S', txtCol:'#9aa0a8', txtU:0.74},
+  bambu_p2s:   {brand:'bambu', name:'Bambu Lab P2S', w:2, d:2, fw:1.96, fd:2.03, h:48, style:'enc', body:'#8e939a', lid:'#8e939a', top:'solid', screen:'raised', logoCol:'#1c1e21', bh:4, th:8, glassA:0.7, txt:'P2S', txtCol:'#2a2c30', txtU:0.74},
+  bambu_p1p:   {brand:'bambu', name:'Bambu Lab P1P', w:2, d:2, fw:1.95, fd:1.95, h:40, style:'frame', body:'#3a3d42', lid:'#2a2d31', bh:6},
+  bambu_x2d:   {brand:'bambu', name:'Bambu Lab X2D (Maße geschätzt)', w:2, d:2, fw:1.98, fd:2.0, h:50, style:'enc', body:'#43474d', lid:'#43474d', sideCol:'#43474d', side:'glass', top:'glass', screen:'raised', bh:4, th:8, glassA:0.76, txt:'X2D', txtCol:'#c9ced5', txtU:0.7},
+  bambu_a1:    {brand:'bambu', name:'Bambu Lab A1', w:2, d:2, fw:1.92, fd:2.05, h:43, style:'slinger', body:'#d6d8dc', lid:'#a5aab1', bh:6, cols:2, txt:'A1'},
+  bambu_a1mini:{brand:'bambu', name:'Bambu Lab A1 mini', w:2, d:2, fw:1.74, fd:1.58, h:36, style:'slinger', body:'#d6d8dc', lid:'#a5aab1', bh:6, cols:1},
+  bambu_a2l:   {brand:'bambu', name:'Bambu Lab A2L (Maße geschätzt)', w:3, d:3, fw:2.5, fd:2.6, h:56, style:'slinger', body:'#dcdee1', lid:'#a5aab1', bh:7, cols:2, txt:'A2L'},
+  bambu_h2d:   {brand:'bambu', name:'Bambu Lab H2D', w:3, d:3, fw:2.57, fd:2.46, h:63, style:'enc', body:'#222427', lid:'#222427', sideCol:'#b9bdc2', pillar:'#c9ccd0', side:'glass', top:'glass', screen:'raised', bh:4, th:9, heads:2, glassA:0.74, txt:'H2D', txtCol:'#d9dce0', txtU:0.78},
+  bambu_h2s:   {brand:'bambu', name:'Bambu Lab H2S (Maße geschätzt)', w:2, d:2, fw:1.98, fd:1.96, h:52, style:'enc', body:'#222427', lid:'#222427', sideCol:'#b9bdc2', pillar:'#c9ccd0', top:'glass', screen:'raised', logoCol:'#17191c', bh:4, th:8, heads:2, glassA:0.74, txt:'H2S', txtCol:'#d9dce0', txtU:0.78},
+  bambu_h2c:   {brand:'bambu', name:'Bambu Lab H2C (Maße geschätzt)', w:3, d:3, fw:2.57, fd:2.46, h:63, style:'enc', body:'#1d1f22', lid:'#1d1f22', sideCol:'#2a2c30', side:'glass', top:'glass', screen:'raised', bh:4, th:9, heads:2, glassA:0.74, txt:'H2C', txtCol:'#d9dce0', txtU:0.78},
+  um_s7:       {brand:'ultimaker', name:'UltiMaker S7', w:3, d:3, fw:2.48, fd:2.3, h:52, style:'ums', body:'#e3e6e9', lid:'#eceef0', light:true, doors:1},
+  um_s5:       {brand:'ultimaker', name:'UltiMaker S5', w:3, d:3, fw:2.48, fd:2.3, h:52, style:'ums', body:'#e3e6e9', lid:'#eceef0', light:true, doors:2},
+  um_s3:       {brand:'ultimaker', name:'UltiMaker S3', w:2, d:2, fw:1.97, fd:1.75, h:38, style:'ums', body:'#e3e6e9', lid:'#eceef0', light:true, doors:1},
+  um_3:        {brand:'ultimaker', name:'Ultimaker 3', w:2, d:2, fw:1.71, fd:1.9, h:40, style:'ums', body:'#26282c', lid:'#2e3136', doors:1},
+  um_2plus:    {brand:'ultimaker', name:'Ultimaker 2+', w:2, d:2, fw:1.79, fd:1.71, h:39, style:'umopen', body:'#ececee', lid:'#ececee'}
+};
+const FARM_AMS_MODELS = {
+  ams:     {name:'AMS', w:2, d:2, h:30, slots:4, style:'cover', body:'#3d4046'},
+  ams2pro: {name:'AMS 2 Pro', w:2, d:2, h:30, slots:4, style:'cover', body:'#2a2c30'},
+  amslite: {name:'AMS lite', w:2, d:2, h:36, slots:4, style:'lite', body:'#8a9099'},
+  amsht:   {name:'AMS HT', w:1, d:2, h:30, slots:1, style:'cover', body:'#2a2c30'}
+};
+let FARM = {mode:'build', zoom:1, layout:{objects:[]}, edit:false, sel:null, status:{}, printers:[], sig:{}, timer:null, saveT:null, drag:null, grid:true, loaded:false};
+function fP(x,y,z){ return [x*FARM_TW - y*FARM_KX, y*FARM_KY - z*FARM_ZS]; }
+function fPts(a){ return a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '); }
+function fShade(hex, f){
+  hex = hex.replace('#','');
+  const c = [0,2,4].map(i => parseInt(hex.substr(i,2),16));
+  return '#' + c.map(v => Math.max(0, Math.min(255, Math.round(f >= 1 ? v + (255-v)*(f-1) : v*f))).toString(16).padStart(2,'0')).join('');
+}
+function fPoly(pts, fill, extra){ return '<polygon points="' + fPts(pts) + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
+function fRound(wpx, hpx){ return Math.max(0.7, Math.min(FARM_RAD, Math.min(wpx, hpx)*0.3)); }
+function fRoundPoly(pts, fill, e, rr){
+  // abgerundete Kanten: Flaeche mit gleichfarbigem, rund verbundenem Rand
+  const sk = ((e && e.indexOf('stroke') >= 0) || String(fill).indexOf('rgba') === 0) ? '' : ' stroke="' + fill + '" stroke-width="' + (rr*1.1).toFixed(1) + '" stroke-linejoin="round"';
+  return fPoly(pts, fill, (e || '') + sk);
+}
+function fBox(x,y,z,w,d,h,col,extra){
+  const top = fShade(col,1.22), l = fShade(col,0.82), r = fShade(col,0.58), e = extra || '';
+  const a = fP(x,y+d,z+h), b = fP(x+w,y+d,z), rr = fRound(Math.abs(b[0]-a[0]), Math.abs(b[1]-a[1]));
+  return fRoundPoly([fP(x,y,z+h),fP(x+w,y,z+h),fP(x+w,y+d,z+h),fP(x,y+d,z+h)], top, e, rr)
+       + fRoundPoly([fP(x+w,y,z),fP(x+w,y+d,z),fP(x+w,y+d,z+h),fP(x+w,y,z+h)], r, e, rr)
+       + fFrontRect(a, b, rr*1.35, l, e);
+}
+// Frontflaeche mit duenner Kontur und weichem Glanz (Stil: Zeichnung statt flacher Block)
+function fFrontRect(a, b, rx, fill, e){
+  const ww = Math.max(0.1, b[0]-a[0]), hh = Math.max(0.1, b[1]-a[1]);
+  const st = (e && e.indexOf('stroke') >= 0) ? '' : ' stroke="rgba(8,10,14,.55)" stroke-width=".7"';
+  let r = '<rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="' + fill + '" ' + (e || '') + st + '/>';
+  if(ww > 14 && hh > 6 && String(fill).indexOf('rgba') !== 0) r += '<rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="url(#pfSheen)" pointer-events="none"/>';
+  return r;
+}
+// Flaeche auf der vorderen linken (L: y=y+d) bzw. rechten (R: x=x+w) Seite; u 0..1, v in cm ueber z
+function fFq(face,x,y,z,w,d,u0,u1,v0,v1,fill,extra){
+  const pt = (u,v) => face === 'L' ? fP(x+u*w, y+d, z+v) : fP(x+w, y+u*d, z+v);
+  if(face === 'L'){
+    const a = pt(u0,v1), b = pt(u1,v0), ww = Math.abs(b[0]-a[0]), hh = Math.abs(b[1]-a[1]);
+    const rxx = (extra && extra.indexOf('data-sharp') >= 0) ? 0.8 : fRound(ww, hh)*1.5;
+    if(String(fill).indexOf('rgba') === 0) return '<rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + Math.max(0.1, ww).toFixed(1) + '" height="' + Math.max(0.1, hh).toFixed(1) + '" rx="' + rxx.toFixed(1) + '" fill="' + fill + '" ' + (extra || '') + '/>';
+    return fFrontRect(a, b, rxx, fill, extra || '');
+  }
+  return fRoundPoly([pt(u0,v0),pt(u1,v0),pt(u1,v1),pt(u0,v1)], fill, extra, 2.2);
+}
+// Innenwand: 'Y' = Wand bei y (zeigt nach vorn), 'X' = Wand bei x
+function fWall(kind,x,y,z,w,d,v0,v1,fill){
+  const pt = kind === 'Y' ? (u,v) => fP(x+u*w, y, z+v) : (u,v) => fP(x, y+u*d, z+v);
+  return fPoly([pt(0,v0),pt(1,v0),pt(1,v1),pt(0,v1)], fill);
+}
+function fAnim(period){ const p = period; return 'animation-duration:' + p + 's;animation-delay:-' + ((performance.now()/1000) % p).toFixed(2) + 's;'; }
+function fVec(kind, cells){ // Screen-Vektor fuer Verschiebung entlang x oder y
+  return kind === 'x' ? [cells*FARM_TW, 0] : [-cells*FARM_KX, cells*FARM_KY];
+}
+function fHex(h, dflt){ if(!h) return dflt; h = String(h).replace('#',''); return /^[0-9a-fA-F]{6}/.test(h) ? '#' + h.slice(0,6) : dflt; }
+
+// ---------- Zustand eines realen Druckers ----------
+function farmState(st){
+  if(!st || !st.connected) return 'offline';
+  const g = String(st.gcode_state || '').toUpperCase();
+  if(['FAILED','ERROR','FAULT'].includes(g) || (st.error && g !== 'IDLE')) return 'error';
+  const sc = stateClass(g);
+  if(sc === 'running') return 'printing';
+  if(sc === 'paused') return 'paused';
+  return 'idle';
+}
+function farmStateText(s){ return t('farm_state_' + s); }
+function farmProg(st){ const v = Number(st && st.progress); return (isFinite(v) ? Math.max(0, Math.min(100, v)) : 0) / 100; }
+function farmAmsSlots(o){
+  const st = FARM.status[o.printer_id]; if(!st || !Array.isArray(st.ams)) return null;
+  const n = (FARM_AMS_MODELS[o.model] || FARM_AMS_MODELS.ams).slots, u = String(o.ams_unit || 0);
+  const mine = st.ams.filter(s => String(s.slot || '').split('-')[0] === u);
+  const out = [];
+  for(let k = 0; k < n; k++){
+    const s = mine.find(m => String(m.slot).split('-')[1] === String(k)) || mine[k] || null;
+    out.push(s);
+  }
+  return out;
+}
+
+// ---------- Layout / Stuetzen ----------
+function farmDims(o){
+  if(o.type === 'printer'){ const m = FARM_MODELS[o.model] || FARM_MODELS.bambu_x1c; return {w:m.w, d:m.d, h:m.h}; }
+  if(o.type === 'ams'){ const m = FARM_AMS_MODELS[o.model] || FARM_AMS_MODELS.ams; return {w:m.w, d:m.d, h:m.h}; }
+  if(o.type === 'shelf') return {w:o.w, d:o.d, h:farmShelfTop(o)};
+  return {w:o.w, d:o.d, h:75};
+}
+function farmBoardZ(sh, k){ const b = sh && Array.isArray(sh.bz) ? sh.bz[k] : null; return (typeof b === 'number' && isFinite(b)) ? b : 10 + 85*k; }
+function farmEnsureBz(sh){ const L = 5; if(!Array.isArray(sh.bz)) sh.bz = []; for(let k = 0; k < L; k++) if(typeof sh.bz[k] !== 'number') sh.bz[k] = 10 + 85*k; return sh.bz; }
+function farmShelfTop(sh){ let m = 0; for(let k = 0; k < (sh.levels || 3); k++) m = Math.max(m, farmBoardZ(sh, k)); return m + FARM_BT; }
+function farmSetBoard(k, v){
+  const o = FARM.sel && farmObj(FARM.sel); if(!o || o.type !== 'shelf') return;
+  farmEnsureBz(o)[k] = Math.max(0, Math.min(270, Math.round((parseInt(v, 10) || 0)/5)*5));
+  farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmSupportOf(o){
+  if(o.type !== 'printer' && o.type !== 'ams') return null;
+  const dm = farmDims(o), cx = o.x + dm.w/2, cy = o.y + dm.d/2;
+  return FARM.layout.objects.find(f => (f.type === 'shelf' || f.type === 'bench') && cx >= f.x && cx < f.x + f.w && cy >= f.y && cy < f.y + f.d) || null;
+}
+function farmPrinterUnder(o){
+  if(o.type !== 'ams') return null;
+  const dm = farmDims(o), cx = o.x + dm.w/2, cy = o.y + dm.d/2, so = (farmSupportOf(o) || {}).id || '';
+  // v2.28.0: nur wenn AMS und Drucker auf demselben Regalboden/derselben Platte stehen - ein anderer Boden (z. B. direkt
+  // ueber dem Drucker) gilt als eigener Stellplatz, das AMS springt dann nicht mehr auf den Drucker.
+  return FARM.layout.objects.find(p => p.type === 'printer' && cx >= p.x && cx < p.x + farmDims(p).w && cy >= p.y && cy < p.y + farmDims(p).d
+    && ((farmSupportOf(p) || {}).id || '') === so && (p.level || 0) === (o.level || 0)) || null;
+}
+function farmZ(o){
+  const pu = farmPrinterUnder(o); if(pu) return farmZ(pu) + farmDims(pu).h;
+  const s = farmSupportOf(o); if(!s) return 0;
+  if(s.type === 'bench') return 75;
+  const k = Math.max(0, Math.min((s.levels || 3) - 1, o.level || 0));
+  return farmBoardZ(s, k) + FARM_BT;
+}
+function farmObj(id){ return FARM.layout.objects.find(o => o.id === id); }
+function farmClamp(o){
+  const dm = farmDims(o);
+  o.x = Math.max(0, Math.min(FARM_W - dm.w, Math.round(o.x)));
+  o.y = Math.max(0, Math.min(FARM_D - dm.d, Math.round(o.y)));
+}
+function farmSave(){
+  clearTimeout(FARM.saveT);
+  FARM.saveT = setTimeout(() => {
+    fetch('/api/farm/layout', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(FARM.layout)}).catch(() => {});
+  }, 400);
+}
+
+// ---------- Moebel ----------
+function farmBenchSvg(o){
+  const z0 = 0, w = o.w, d = o.d, lt = 0.18;
+  let s = '<g id="o-' + o.id + '" data-oid="' + o.id + '" class="pf-furn">';
+  [[0,0],[w-lt,0],[0,d-lt],[w-lt,d-lt]].forEach(c => { s += fBox(o.x+c[0], o.y+c[1], 0, lt, lt, 69, '#6a727c'); });
+  s += fBox(o.x+0.05, o.y+0.05, 36, w-0.1, d-0.1, 2, '#6d757e');
+  s += fBox(o.x, o.y, 69, w, d, 6, '#b9792f') + fRect(o.x, o.y + d, 69, w, 0.004, 0.996, 5.1, 5.8, 'rgba(255,255,255,.35)', 0.5);
+  return s + farmHit(o, w, d, 75) + '</g>';
+}
+function farmShelfParts(o){
+  const w = o.w, d = o.d, L = o.levels || 3, pt = 0.18, top = farmDims(o).h;
+  const a = '<g id="o-' + o.id + '" data-oid="' + o.id + '" class="pf-furn">' + farmHit(o, w, d, top) + fBox(o.x, o.y, 0, pt, pt, top, '#4a515b');
+  let b = fBox(o.x + w - pt, o.y, 0, pt, pt, top, '#4a515b') + fBox(o.x, o.y + d - pt, 0, pt, pt, top, '#79818b')
+          + fBox(o.x + w - pt, o.y + d - pt, 0, pt, pt, top, '#79818b');
+  // Schrauben an den vorderen Pfosten (je Boden eine, dazu Lochreihe unten)
+  const fy = o.y + d;
+  for(let k = 0; k < L; k++) [o.x + pt/2, o.x + w - pt/2].forEach(xx => { b += fCircF(xx, fy, 0, 1, 0, farmBoardZ(o,k) - 4, 1.0, '#6a727b', 'stroke="#2b3036" stroke-width=".5"'); });
+  [o.x + pt/2, o.x + w - pt/2].forEach(xx => { [3, 8].forEach(zz => { b += fCircF(xx, fy, 0, 1, 0, zz, 0.9, '#1f2327'); }); });
+  const boards = [];
+  for(let k = 0; k < L; k++){
+    const bz = farmBoardZ(o,k);
+    boards.push('<g class="pf-board" data-board="' + k + '">' + fBox(o.x, o.y, bz, w, d, FARM_BT, '#b9792f')
+      + fRect(o.x, fy, bz, w, 0.004, 0.996, FARM_BT - 0.9, FARM_BT - 0.2, 'rgba(255,255,255,.35)', 0.5)
+      + fRect(o.x, fy, bz, w, 0.004, 0.996, 0.0, 0.7, 'rgba(0,0,0,.25)', 0.5) + '</g>');
+  }
+  return {head:a, boards:boards, front:b + '</g>'};
+}
+function farmHit(o, w, d, h){
+  const x = o.x, y = o.y, z = farmZ(o);
+  return '<polygon class="pf-hit" points="' + fPts([fP(x,y,z+h),fP(x+w,y,z+h),fP(x+w,y,z),fP(x+w,y+d,z),fP(x,y+d,z),fP(x,y+d,z+h)]) + '"/>';
+}
+
+// ---------- Spulen (AMS) ----------
+function farmSpoolR(xk, y, z, ucm, vcm, r, color, remain, empty){
+  const o = fP(xk, y, z);
+  let s = '<g transform="matrix(-1.1,0.55,0,-1.1,' + o[0].toFixed(1) + ',' + o[1].toFixed(1) + ')">';
+  if(empty){
+    return s + '<circle cx="' + ucm + '" cy="' + vcm + '" r="' + r + '" fill="none" stroke="#6b727c" stroke-width="0.8" stroke-dasharray="2 2"/></g>';
+  }
+  const hub = 3.4, rf = hub + (r - 1.5 - hub) * Math.max(0.12, Math.min(1, remain == null || remain < 0 ? 1 : remain/100));
+  s += '<circle cx="' + ucm + '" cy="' + vcm + '" r="' + r + '" fill="#e8eaee" fill-opacity=".92" stroke="#8a919b" stroke-width=".6"/>';
+  s += '<circle cx="' + ucm + '" cy="' + vcm + '" r="' + rf.toFixed(1) + '" fill="' + color + '"/>';
+  s += '<circle cx="' + ucm + '" cy="' + vcm + '" r="' + (rf*0.62).toFixed(1) + '" fill="' + fShade(color, 0.8) + '" fill-opacity=".55"/>';
+  s += '<circle cx="' + ucm + '" cy="' + vcm + '" r="' + hub + '" fill="#2a2d33"/></g>';
+  return s;
+}
+// ---------- Drucker (v2.23.0: frontale Ansicht, viele Details nach Herstellerfotos) ----------
+// Frontebene = Ebene y konstant: dort bleiben Rechtecke/Kreise/Text unverzerrt.
+function fRect(x, y, z, w, u0, u1, v0, v1, fill, rx, ex){
+  const a = fP(x + u0*w, y, z + v1), b = fP(x + u1*w, y, z + v0);
+  return '<rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + Math.max(0.1, b[0] - a[0]).toFixed(1) + '" height="' + Math.max(0.1, b[1] - a[1]).toFixed(1) + '" rx="' + (rx || 0) + '" fill="' + fill + '" ' + (ex || '') + '/>';
+}
+function fCircF(x, y, z, w, u, v, r, fill, ex){
+  const c = fP(x + u*w, y, z + v);
+  return '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (r*FARM_ZS).toFixed(1) + '" fill="' + fill + '" ' + (ex || '') + '/>';
+}
+function fTxt(x, y, z, w, u, v, txt, size, fill, anchor, ex){
+  const c = fP(x + u*w, y, z + v);
+  return '<text class="pf-txt" x="' + c[0].toFixed(1) + '" y="' + c[1].toFixed(1) + '" font-size="' + (size*FARM_ZS).toFixed(1) + '" fill="' + fill + '" text-anchor="' + (anchor || 'middle') + '" ' + (ex || '') + '>' + txt + '</text>';
+}
+function farmTube(x1, y1, z1, x2, y2, z2, lift, col, sw){
+  const a = fP(x1, y1, z1), b = fP(x2, y2, z2), cx = (a[0] + b[0])/2, cy = Math.min(a[1], b[1]) - lift;
+  return '<path d="M' + a[0].toFixed(1) + ',' + a[1].toFixed(1) + ' Q' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + b[0].toFixed(1) + ',' + b[1].toFixed(1) + '" fill="none" stroke="' + (col || '#f1f3f5') + '" stroke-width="' + (sw || 1.7) + '" stroke-linecap="round"/>';
+}
+// geneigtes Display (vorn oben): UI mit Punktereihe, Wahlrad und Tasten
+function farmScreenUI(x0, x1, yf, z, on){
+  const bl = fP(x0, yf, z), br = fP(x1, yf, z), tl = fP(x0, yf - 0.55, z + 5), tr = fP(x1, yf - 0.55, z + 5);
+  const Q = (u, v) => [bl[0] + u*(br[0] - bl[0]) + v*(tl[0] - bl[0]), bl[1] + u*(br[1] - bl[1]) + v*(tl[1] - bl[1])];
+  const hpx = Math.abs(bl[1] - tl[1]), wpx = Math.abs(br[0] - bl[0]);
+  let s = fPoly([bl, br, tr, tl], '#1b1d21', 'stroke="#3a3e45" stroke-width=".8"');
+  const inner = [Q(0.04,0.1), Q(0.96,0.1), Q(0.96,0.9), Q(0.04,0.9)];
+  s += fPoly(inner, on ? '#0d1115' : '#090b0d');
+  if(!on) return s;
+  for(let k = 0; k < 4; k++){ const c = Q(0.09, 0.22 + k*0.17); s += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + Math.max(0.7, hpx*0.055).toFixed(1) + '" fill="' + (k === 0 ? '#3fb950' : '#5b6670') + '"/>'; }
+  const dc = Q(0.44, 0.5), dr = Math.max(2, Math.min(hpx*0.32, wpx*0.16));
+  s += '<circle cx="' + dc[0].toFixed(1) + '" cy="' + dc[1].toFixed(1) + '" r="' + dr.toFixed(1) + '" fill="#16221a" stroke="#3fb950" stroke-width=".6"/><circle cx="' + dc[0].toFixed(1) + '" cy="' + dc[1].toFixed(1) + '" r="' + (dr*0.35).toFixed(1) + '" fill="#3fb950"/>';
+  for(let k = 0; k < 3; k++) s += fPoly([Q(0.70, 0.2 + k*0.22), Q(0.92, 0.2 + k*0.22), Q(0.92, 0.33 + k*0.22), Q(0.70, 0.33 + k*0.22)], '#46505a');
+  return s;
+}
+// Kern: Druckbett, Teil, Portal, Druckkopf
+function farmCore(c){
+  const x = c.x, y = c.y, w = c.w, d = c.d, objCol = '#ff9142';
+  let s = '';
+  const part = (bedTop, objH) => {
+    let r = '';
+    if(objH > 0){ const o1 = objH*0.55, o2 = objH - o1;
+      r += fBox(x + w*0.33, y + d*0.33, bedTop, w*0.34, d*0.34, o1, objCol);
+      if(o2 > 0.3) r += fBox(x + w*0.4, y + d*0.4, bedTop + o1, w*0.2, d*0.2, o2, fShade(objCol, 1.12)); }
+    return r;
+  };
+  const headFront = (hx, hy, hz, hw, fan) => fBox(hx, hy, hz, hw, 0.44, 5.0, c.headCol || '#bfc3c9')
+      + (fan ? fCircF(hx, hy + 0.44, hz, 1, 0.5, 2.9, 1.7, '#14161a', 'stroke="#5b6168" stroke-width=".7"') : '')
+      + fBox(hx + hw*0.3, hy + 0.1, hz - 1.7, hw*0.4, 0.2, 1.7, objCol);
+  if(c.kind === 'corexy'){
+    const objMax = Math.max(1, c.nzZ - c.bedLow - 2), objH = c.active ? Math.max(0.6, c.prog * objMax) : 0;
+    const bedTop = c.active ? c.nzZ - 0.6 - objH : c.bedLow + 1.6;
+    s += fBox(x + w*0.46, y + d*0.46, c.bedBase, 0.4, 0.4, bedTop - 1.6 - c.bedBase, '#5a6068');
+    s += fBox(x + w*0.1, y + d*0.1, bedTop - 1.6, w*0.8, d*0.8, 1.6, '#5d646d');
+    s += fBox(x + w*0.12, y + d*0.12, bedTop - 0.5, w*0.76, d*0.76, 0.5, c.bedPlate || '#aeb4bd');
+    if(c.strip) s += fBox(x + w*0.14, y + d*0.9, bedTop - 1.2, w*0.72, 0.08, 0.7, c.strip);
+    s += fRect(x, y + d*0.9 + 0.08, bedTop - 1.6, w, 0.16, 0.84, 0.15, 1.35, 'rgba(255,255,255,.28)', 0);
+    s += part(bedTop, objH);
+    s += fBox(x + 0.05, y + 0.05, c.nzZ + 0.4, 0.14, d - 0.1, 1.2, '#7d848e') + fBox(x + w - 0.19, y + 0.05, c.nzZ + 0.4, 0.14, d - 0.1, 1.2, '#7d848e');
+    const hx = fVec('x', w*0.52), hy = fVec('y', d*0.46);
+    s += '<g class="pf-heady" style="--tx:' + hy[0] + 'px;--ty:' + hy[1] + 'px;' + fAnim(2.6) + '">'
+       + fBox(x + 0.1, y + d*0.2, c.nzZ + 0.5, w - 0.2, 0.16, 1.6, '#9aa1ab')
+       + '<g class="pf-headx" style="--tx:' + hx[0] + 'px;--ty:' + hx[1] + 'px;' + fAnim(1.8) + '">'
+       + headFront(x + w*0.2, y + d*0.17, c.nzZ - 3.6, 0.55, !c.noFan)
+       + (c.heads > 1 ? fBox(x + w*0.2 + 0.3, y + d*0.17 + 0.18, c.nzZ - 5.2, 0.16, 0.16, 1.8, '#ffd23f') : '')
+       + '</g></g>';
+  } else { // slinger: Bett faehrt in y, Portal steigt mit dem Teil
+    const objMax = Math.max(1, c.maxZ - c.bedTop - 6), objH = c.active ? Math.max(0.6, c.prog * objMax) : 0;
+    const nz = c.bedTop + objH + 1.2, bv = fVec('y', d*0.24), hx = fVec('x', w*0.5), ry = y + d*0.3;
+    s += '<g class="pf-bedy" style="--tx:' + bv[0] + 'px;--ty:' + bv[1] + 'px;' + fAnim(3.4) + '">'
+       + fBox(x + w*0.1, y + d*0.1, c.bedTop - 1.6, w*0.8, d*0.8, 1.6, '#6b7179')
+       + fBox(x + w*0.12, y + d*0.12, c.bedTop - 0.5, w*0.76, d*0.76, 0.5, c.bedPlate || '#202226')
+       + fRect(x, y + d*0.9 + 0.1, c.bedTop - 0.5, w, 0.2, 0.8, 0.0, 0.5, 'rgba(255,255,255,.25)', 0)
+       + part(c.bedTop, objH) + '</g>';
+    c.cols.forEach(cx => { s += fBox(cx, ry, c.z + c.bh, 0.3, 0.34, c.maxZ - c.z - c.bh, c.colCol); s += fBox(cx - 0.03, ry - 0.03, c.maxZ - 2.0, 0.36, 0.4, 2.0, '#6b7077'); });
+    if(c.topBeam) s += fBox(c.cols[0], ry, c.maxZ - 2.6, c.cols[c.cols.length - 1] + 0.3 - c.cols[0], 0.34, 2.6, c.colCol);
+    s += fBox(x + 0.05, ry, nz + 0.4, w - 0.1, 0.36, 2.6, c.railCol || '#8d939b');
+    let dots = ''; for(let k = 0; k < 9; k++) dots += fCircF(x + 0.1, ry + 0.36, nz + 0.4, w - 0.2, 0.08 + k*0.105, 1.3, 0.28, '#4d535b');
+    s += dots;
+    s += fBox(x + 0.0, ry - 0.1, nz - 3.2, 0.22, 0.4, 3.4, '#2f3238') + fBox(x + 0.02, ry + 0.3, nz - 2.4, 0.18, 0.08, 1.0, '#c0392b');
+    s += '<g class="pf-headx" style="--tx:' + hx[0] + 'px;--ty:' + hx[1] + 'px;' + fAnim(1.8) + '">'
+       + fBox(x + w*0.2, ry - 0.06, nz - 3.4, 0.56, 0.5, 5.4, '#d9dce0')
+       + fCircF(x + w*0.2, ry + 0.44, nz - 3.4, 0.56, 0.5, 3.4, 1.5, '#17191c', 'stroke="#e3b341" stroke-width="1"')
+       + fBox(x + w*0.2 + 0.08, ry + 0.04, nz - 5.0, 0.16, 0.16, 1.7, objCol)
+       + farmTube(x + w*0.2 + 0.2, ry + 0.2, nz + 2.4, x + w*0.9, ry, nz + 5, 22, '#3b4048', 1.3)
+       + farmTube(x + w*0.2 + 0.28, ry + 0.2, nz + 2.4, x + w*0.9, ry, nz + 2, 16, '#8fa3a8', 1.1) + '</g>';
+  }
+  return s;
+}
+// Fortschrittsbalken auf der Vorderkante des Regalbodens: Fuellstand = Druckfortschritt, Text = Restzeit bzw. Zustand
+function farmBarTime(st){
+  const m = Number(st && st.remaining_min);
+  return (isFinite(m) && m >= 0) ? Math.floor(m/60) + ':' + String(Math.round(m % 60)).padStart(2, '0') : '';
+}
+function farmBar(o, m, st, state, prog){
+  const sp = farmSupportOf(o); if(!sp) return '';
+  const zb = sp.type === 'bench' ? 69 : farmBoardZ(sp, Math.max(0, Math.min((sp.levels || 3) - 1, o.level || 0))), hb = sp.type === 'bench' ? 6 : FARM_BT;
+  const fy = sp.y + sp.d, u0 = (o.x - sp.x)/1 , w = m.w, pad = w*0.08;
+  const col = {printing:'#ff9142', paused:'#e3b341', error:'#f85149', idle:'#3fb950', offline:'#6e7681'}[state] || '#6e7681';
+  const frac = state === 'printing' || state === 'paused' ? Math.max(0.08, prog) : 1;
+  const txt = state === 'printing' ? (farmBarTime(st) || Math.round(prog*100) + ' %') : (state === 'paused' ? 'II ' + farmBarTime(st) : t('farm_bar_' + state));
+  const a = fP(o.x + pad, fy, zb + hb - 0.8), b = fP(o.x + w - pad, fy, zb + 0.8), ww = b[0] - a[0], hh = b[1] - a[1];
+  if(ww < 8 || hh < 3) return '';
+  const rx = hh/2;
+  let r = '<g class="pf-bar" pointer-events="none"><rect x="' + a[0].toFixed(1) + '" y="' + a[1].toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="#11151a" stroke="rgba(0,0,0,.6)" stroke-width=".5"/>';
+  r += '<rect x="' + (a[0] + 0.4).toFixed(1) + '" y="' + (a[1] + 0.4).toFixed(1) + '" width="' + Math.max(hh - 0.8, (ww - 0.8)*frac).toFixed(1) + '" height="' + (hh - 0.8).toFixed(1) + '" rx="' + (rx - 0.4).toFixed(1) + '" fill="' + col + '" opacity="' + (state === 'offline' ? '.55' : '1') + '"/>';
+  r += '<text x="' + (a[0] + ww/2).toFixed(1) + '" y="' + (a[1] + hh*0.5 + hh*0.24).toFixed(1) + '" text-anchor="middle" font-size="' + (hh*0.62).toFixed(1) + '" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width=".35" paint-order="stroke">' + matEsc(txt) + '</text></g>';
+  return r;
+}
+function farmPrinterSvg(o){
+  const m = FARM_MODELS[o.model] || FARM_MODELS.bambu_x1c, st = FARM.status[o.printer_id];
+  const state = o.printer_id ? farmState(st) : 'offline';
+  const active = state === 'printing' || state === 'paused', prog = active ? farmProg(st) : 0;
+  const z = farmZ(o), fw = m.fw || m.w, fd = m.fd || m.d, h = m.h;
+  const x = o.x + (m.w - fw)/2, y = o.y + (m.d - fd)/2, w = fw, d = fd, fy = y + d;
+  const online = state !== 'offline';
+  const bh = m.bh || 4, th = m.th || 7, bodyR = fShade(m.sideCol || m.body, m.sideCol ? 0.78 : 0.62);
+  const F = (u0, u1, v0, v1, fill, ex) => fFq('L', x, y, z, w, d, u0, u1, v0, v1, fill, ex || '');
+  const midV = (bh + h - th)/2;
+  const lightPoly = zz => '<g class="pf-light">' + fPoly([fP(x+0.1,y+0.1,z+zz),fP(x+w-0.1,y+0.1,z+zz),fP(x+w-0.1,y+d-0.1,z+zz),fP(x+0.1,y+d-0.1,z+zz)], 'rgba(255,250,235,.5)') + '</g>';
+  const topPoly = (col, extra) => fRoundPoly([fP(x,y,z+h),fP(x+w,y,z+h),fP(x+w,y+d,z+h),fP(x,y+d,z+h)], col, extra || '', 3.2);
+  let s = '<g id="o-' + o.id + '" data-oid="' + o.id + '" data-state="' + state + '" class="pf-g">';
+  { const sc = fP(x + w/2, y + d*0.72, z); s += '<ellipse cx="' + sc[0].toFixed(1) + '" cy="' + (sc[1] + 0.5).toFixed(1) + '" rx="' + (w*FARM_TW*0.62).toFixed(1) + '" ry="' + (Math.max(3, d*FARM_KY*0.55)).toFixed(1) + '" fill="url(#pfShadow)" pointer-events="none"/>'; }
+  if(m.style === 'enc'){
+    const inner = h - th - bh;
+    s += fBox(x, y, z, w, d, bh, m.body);
+    s += fWall('Y', x, y, z, w, d, bh, h - th, '#15171a') + fWall('X', x, y, z, w, d, bh, h - th, '#101215');
+    s += fBox(x + 0.2, y + 0.25, z + bh, 0.07, 0.07, inner, '#838992') + fBox(x + 0.42, y + 0.25, z + bh, 0.07, 0.07, inner, '#838992');
+    s += fBox(x + w*0.6, y + 0.14, z + bh + inner*0.3, w*0.26, 0.52, inner*0.55, '#0e1012');
+    s += farmCore({kind:'corexy', x:x, y:y, w:w, d:d, z:z, nzZ:z + h - th - 9, bedLow:z + bh + 3, bedBase:z + bh, prog:prog, active:active, heads:m.heads || 1, strip:m.strip});
+    s += lightPoly(h - th - 0.4);
+    s += fFq('R', x, y, z, w, d, 0, 1, bh, h - th, bodyR);
+    if(m.side === 'glass') s += fFq('R', x, y, z, w, d, 0.08, 0.92, bh + 5, h - th - 4, 'rgba(22,26,32,.72)', 'stroke="#545b65" stroke-width=".8"');
+    else if(m.logo !== false){
+      s += fFq('R', x, y, z, w, d, 0.40, 0.62, midV - 7, midV + 9, m.logoCol || '#17191c');
+      s += fFq('R', x, y, z, w, d, 0.40, 0.62, midV + 1.5, midV + 2.5, bodyR);
+    }
+    // Frontscheibe + Rahmen
+    s += F(0.035, 0.965, bh, h - th, 'rgba(14,18,23,' + (m.glassA || 0.7) + ')', 'stroke="' + (m.frameLine || '#6b727c') + '" stroke-width="1" data-sharp="1"');
+    s += F(0.07, 0.19, bh + 2, h - th - 2, 'rgba(255,255,255,.05)', 'data-sharp="1"') + F(0.2, 0.25, bh + 2, h - th - 2, 'rgba(255,255,255,.04)', 'data-sharp="1"');
+    if(m.pillar) s += F(0, 0.04, bh, h, m.pillar);
+    [[0.075, h - th - 2.4], [0.12, h - th - 2.4], [0.075, bh + 2.4], [0.12, bh + 2.4]].forEach(c => { s += fCircF(x, fy, z, w, c[0], c[1], 0.75, '#1b1d21', 'stroke="#4a4f57" stroke-width=".5"'); });
+    // Griff
+    s += fRect(x, fy, z, w, 0.915, 0.965, midV - 4.2, midV + 4.2, '#d9dde2', 2.2, 'stroke="#8f959d" stroke-width=".5"');
+    s += fTxt(x, fy, z, w, 0.94, midV - 0.6, 'Bambu Lab', 1.3, '#6c727a', 'middle', 'transform="rotate(-90 ' + fP(x + 0.94*w, fy, z + midV)[0].toFixed(1) + ' ' + fP(x + 0.94*w, fy, z + midV)[1].toFixed(1) + ')"');
+    // Kopfband
+    s += F(0, 1, h - th, h, fShade(m.lid, 0.84)) + fFq('R', x, y, z, w, d, 0, 1, h - th, h, fShade(m.sideCol || m.lid, 0.7));
+    s += F(0.0, 1, h - th, h - th + 0.5, 'rgba(0,0,0,.28)');
+    if(m.txt) s += fTxt(x, fy, z, w, m.txtU || 0.8, h - th*0.5 - 0.9, m.txt, th*0.42, m.txtCol || '#3d4147', 'middle', 'font-weight="600"');
+    if(m.top === 'glass'){
+      s += topPoly(fShade(m.lid, 1.15));
+      s += fPoly([fP(x+w*0.05,y+d*0.06,z+h),fP(x+w*0.95,y+d*0.06,z+h),fP(x+w*0.95,y+d*0.94,z+h),fP(x+w*0.05,y+d*0.94,z+h)], 'rgba(20,24,29,.66)');
+    } else s += topPoly(fShade(m.lid, 1.12)) + fPoly([fP(x+w*0.2,y+d*0.2,z+h),fP(x+w*0.8,y+d*0.2,z+h),fP(x+w*0.8,y+d*0.25,z+h),fP(x+w*0.2,y+d*0.25,z+h)], fShade(m.lid, 0.8));
+    // Display
+    if(m.screen === 'raised') s += farmScreenUI(x + w*0.03, x + w*0.41, fy - 0.05, z + h, online);
+    else if(m.screen === 'flat'){
+      const px = x + w*0.04, pw = w*0.36;
+      s += fBox(px, fy - 0.42, z + h, pw, 0.4, 1.8, '#26282c');
+      s += fRect(px, fy - 0.02, z + h, pw, 0.06, 0.58, 0.3, 1.5, online ? '#a9c2a2' : '#242a24', 0.6, 'stroke="#0d0f11" stroke-width=".5"');
+      s += fCircF(px, fy - 0.02, z + h, pw, 0.8, 0.9, 0.8, '#6a6f78', 'stroke="#2a2c30" stroke-width=".4"');
+    }
+  } else if(m.style === 'frame'){ // P1P: offene Front/Oberseite
+    s += fBox(x, y, z, w, d, bh, m.body);
+    s += fWall('Y', x, y, z, w, d, bh, h - 3, '#2a2d31') + fWall('X', x, y, z, w, d, bh, h - 3, '#1d1f23');
+    s += farmCore({kind:'corexy', x:x, y:y, w:w, d:d, z:z, nzZ:z + h - 12, bedLow:z + bh + 3, bedBase:z + bh, prog:prog, active:active, heads:1});
+    s += fFq('R', x, y, z, w, d, 0, 1, bh, h - 3, bodyR);
+    [[0,d-0.16],[w-0.16,d-0.16]].forEach(c => { s += fBox(x + c[0], y + c[1], z + bh, 0.16, 0.16, h - bh - 3, '#2b2e33'); });
+    s += fBox(x, y, z + h - 3, w, 0.2, 3, m.lid) + fBox(x, y + d - 0.2, z + h - 3, w, 0.2, 3, m.lid);
+    s += fRect(x, fy, z, w, 0.06, 0.38, 1.2, bh - 1.2, online ? '#a9c2a2' : '#242a24', 0.6) + fCircF(x, fy, z, w, 0.5, bh/2, 1.1, '#6a6f78');
+    s += fTxt(x, fy, z, w, 0.78, h - 1.6, 'P1P', 2.2, '#9aa0a8', 'middle', 'font-weight="600"');
+  } else if(m.style === 'slinger'){ // A1 / A1 mini / A2L
+    const cols = m.cols === 1 ? [x + w - 0.42] : [x + 0.08, x + w - 0.4];
+    s += fBox(x, y, z, w, d, bh, m.body);
+    s += fBox(x + 0.05, y + 0.05, z + bh, w - 0.1, d - 0.1, 0.5, fShade(m.body, 1.08));
+    s += farmCore({kind:'slinger', x:x, y:y, w:w, d:d, z:z, bh:bh, bedTop:z + bh + 3.2, maxZ:z + h, prog:prog, active:active, cols:cols, colCol:m.lid, topBeam:m.cols !== 1, railCol:'#9aa0a8'});
+    // Display vorn rechts (geneigt) + Beschriftung
+    s += farmScreenUI(x + w*0.6, x + w*0.9, fy - 0.04, z + bh, online);
+    s += fTxt(x, fy, z, w, 0.25, bh*0.45, 'Bambu Lab', 1.6, '#6b7077', 'middle', 'font-weight="600"');
+    s += fTxt(x, fy, z, w, 0.88, h - 1.4, m.cols === 1 ? 'A1 mini' : (m.txt || 'A1'), 1.6, '#e7e9ec', 'middle', 'font-weight="600"');
+  } else if(m.style === 'ums'){ // UltiMaker S-Serie / UM3
+    const lt = !!m.light, dh = 8, glassCol = lt ? 'rgba(135,190,222,.42)' : 'rgba(60,85,105,.34)', hm = dh + (h - 4 - dh)*0.5;
+    s += fBox(x, y, z, w, d, dh, m.body);
+    s += fWall('Y', x, y, z, w, d, dh, h - 4, lt ? '#a9c9da' : '#14161a') + fWall('X', x, y, z, w, d, dh, h - 4, lt ? '#8db0c3' : '#0e1013');
+    s += fBox(x + w*0.08, y + 0.3, z + dh, 0.12, 0.12, h - 4 - dh, '#4a525a') + fBox(x + w*0.9, y + 0.3, z + dh, 0.12, 0.12, h - 4 - dh, '#4a525a') + fBox(x + w*0.5 - 0.03, y + 0.3, z + dh, 0.06, 0.06, h - 4 - dh, '#6b747c');
+    s += farmCore({kind:'corexy', x:x, y:y, w:w, d:d, z:z, nzZ:z + h - 15, bedLow:z + dh + 3, bedBase:z + dh, prog:prog, active:active, heads:2, bedPlate:lt ? '#6f8a98' : '#aeb4bd', headCol:'#f1f3f5', noFan:false});
+    s += lightPoly(h - 4.4);
+    s += fFq('R', x, y, z, w, d, 0, 1, dh, h - 4, bodyR);
+    s += F(0.03, 0.97, dh, h - 4, glassCol, 'stroke="' + (lt ? '#c9ced3' : '#3a4048') + '" stroke-width="1"');
+    s += F(0.1, 0.24, dh + 2, h - 6, 'rgba(255,255,255,.12)');
+    if(m.doors === 2) s += F(0.497, 0.503, dh, h - 4, lt ? '#dfe3e6' : '#14161a');
+    const hv = lt ? '#2f6372' : '#c9ced5';
+    s += fRect(x, fy, z, w, 0.04, 0.066, hm - 7, hm + 7, hv, 1.2) + fRect(x, fy, z, w, 0.934, 0.96, hm - 7, hm + 7, hv, 1.2);
+    // Display unten mit Text, USB-Port, Schrauben
+    s += fRect(x, fy, z, w, 0.36, 0.64, 1.3, dh - 1.5, '#0c0e11', 1, 'stroke="#2a2d31" stroke-width=".6"');
+    if(online){ s += fRect(x, fy, z, w, 0.40, 0.60, dh*0.48, dh*0.48 + 0.7, '#9fd4ff', 0.3) + fRect(x, fy, z, w, 0.43, 0.57, dh*0.28, dh*0.28 + 0.5, '#57606a', 0.3); }
+    s += fRect(x, fy, z, w, 0.12, 0.17, 2.6, 3.8, '#2a2d31', 0.4);
+    [[0.03, 2.2], [0.97, 2.2], [0.03, h - 2.2], [0.97, h - 2.2]].forEach(c => { s += fCircF(x, fy, z, w, c[0], c[1], 0.45, lt ? '#9aa1a8' : '#555b63'); });
+    s += fBox(x, y, z + h - 4, w, d, 4, m.lid);
+    s += fTxt(x, fy, z, w, 0.5, h - 2.7, 'Ultimaker', 2.0, lt ? '#4e555c' : '#c9ced5', 'middle', 'font-weight="700"');
+    s += farmTube(x + w*0.48, y + d*0.5, z + h, x + w*0.3, y + 0.1, z + h - 2, 22, '#f4f6f8', 1.4) + farmTube(x + w*0.52, y + d*0.5, z + h, x + w*0.7, y + 0.1, z + h - 2, 20, '#f4f6f8', 1.4);
+  } else { // umopen: Ultimaker 2+ (weisser Rahmen, offene Front, Display + Drehknopf unten)
+    const bw = 8, wh = '#ecedef';
+    s += fBox(x, y, z, w, d, bw, wh);
+    s += fWall('Y', x, y, z, w, d, bw, h - 5, '#e4e6e9') + fWall('X', x, y, z, w, d, bw, h - 5, '#d3d6da');
+    s += fBox(x + w*0.28, y + 0.2, z + bw, 0.1, 0.1, h - bw - 6, '#9aa0a8') + fBox(x + w*0.62, y + 0.2, z + bw, 0.1, 0.1, h - bw - 6, '#9aa0a8');
+    s += fBox(x + w*0.28 - 0.05, y + 0.12, z + bw + 7, w*0.34 + 0.2, 0.3, 1.4, '#6b7078');
+    s += farmCore({kind:'corexy', x:x, y:y, w:w, d:d, z:z, nzZ:z + h - 11, bedLow:z + bw + 3, bedBase:z + bw, prog:prog, active:active, heads:1, bedPlate:'#9fc0c8', headCol:'#2f3238', noFan:true});
+    s += fFq('R', x, y, z, w, d, 0, 1, bw, h - 5, fShade(wh, 0.66));
+    s += F(0, 0.075, bw, h, wh) + F(0.925, 1, bw, h, wh) + F(0, 1, h - 6.5, h, wh);
+    s += F(0.075, 0.925, bw, bw + 0.8, '#d7dadd');
+    s += fTxt(x, fy, z, w, 0.5, h - 4.4, 'Ultimaker', 2.6, '#2d3035', 'middle', 'font-weight="700" font-style="italic"') + fTxt(x, fy, z, w, 0.73, h - 2.6, '2', 1.5, '#2d3035', 'middle');
+    s += fRect(x, fy, z, w, 0.10, 0.19, 2.4, 3.8, '#2a2d31', 0.4) + fRect(x, fy, z, w, 0.115, 0.175, 3.0, 3.3, '#3b82d4', 0.2);
+    s += fRect(x, fy, z, w, 0.28, 0.52, 2.0, bw - 2.0, online ? '#d9433f' : '#3a1d1d', 0.5, 'stroke="#222" stroke-width=".6"');
+    if(online) s += fRect(x, fy, z, w, 0.31, 0.49, 3.6, 4.2, '#ffd9d7', 0.2) + fRect(x, fy, z, w, 0.31, 0.43, 5.0, 5.5, '#ffb3ae', 0.2);
+    s += fCircF(x, fy, z, w, 0.68, bw/2, 3.2, '#f7f7f8', 'stroke="#c3c6ca" stroke-width=".8"') + fCircF(x, fy, z, w, 0.68, bw/2, 2.0, '#ebecee', 'stroke="#d0d3d6" stroke-width=".5"');
+    [[0.03, 2.2], [0.97, 2.2], [0.03, h - 3], [0.97, h - 3]].forEach(c => { s += fCircF(x, fy, z, w, c[0], c[1], 0.5, '#8d9298'); });
+    s += topPoly('rgba(52,56,62,.22)', 'stroke="#aeb3b9" stroke-width=".8"');
+    [[0, 0], [w - 0.3, 0], [0, d - 0.3], [w - 0.3, d - 0.3]].forEach(c => { s += fBox(x + c[0], y + c[1], z + h - 1.6, 0.3, 0.3, 1.6, '#2c2f34'); });
+    s += fBox(x + 0.3, y + 0.05, z + h - 0.9, w - 0.6, 0.12, 0.9, '#8d9298') + fBox(x + 0.3, y + d - 0.17, z + h - 0.9, w - 0.6, 0.12, 0.9, '#8d9298');
+    s += farmTube(x + w*0.26, y + d*0.45, z + h, x + w*0.3, y + 0.1, z + h - 2, 34, '#f4f6f8', 1.5) + farmTube(x + w*0.27, y + d*0.45, z + h, x + w*0.31, y + 0.1, z + h - 3, 30, '#26282c', 2.6);
+  }
+  const lampPos = fP(x + w, y + d, z + h - 3);
+  s += '<circle class="pf-lamp" cx="' + lampPos[0].toFixed(1) + '" cy="' + lampPos[1].toFixed(1) + '" r="2.2" style="' + fAnim(1.4) + '"/>';
+  const wp = fP(x + w/2, y + d/2, z + h + 26);
+  s += '<g class="pf-warn" transform="translate(' + wp[0].toFixed(1) + ',' + wp[1].toFixed(1) + ')" style="' + fAnim(0.9) + '"><polygon points="0,-11 11,9 -11,9" fill="#ff5d5d" stroke="#fff" stroke-width="1.2"/><text y="6" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">!</text></g>';
+  s += farmBar(o, m, st, state, prog);
+  let lp = fP(o.x + m.w/2, o.y + m.d, z);
+  { const sp = farmSupportOf(o); if(sp){ const zb = sp.type === 'bench' ? 69 : farmBoardZ(sp, Math.max(0, Math.min((sp.levels || 3) - 1, o.level || 0))); lp = fP(o.x + m.w/2, sp.y + sp.d, zb); lp[1] -= 5; } }
+  const nm = (farmPrinterName(o) || '').slice(0, 18);
+  if(nm) s += '<text class="pf-label" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 14).toFixed(1) + '" text-anchor="middle">' + matEsc(nm) + '</text>';
+  return s + farmHit(o, m.w, m.d, h) + '</g>';
+}
+// ---------- AMS: dunkle Box, Feeder-Kegel, Haube, Rollen in echter Farbe ----------
+function farmAmsRoll(x, yr, z, w, u0, u1, v0, R, color, remain, empty, noData){
+  // Rolle von vorn: Filament-Zylinder (Hoehe = Durchmesser) + durchscheinende Flansche
+  const vc = v0 + R, hub = 3.2;
+  let s = '';
+  if(!empty){
+    const rem = (remain == null || remain < 0) ? 100 : remain, rf = hub + (R - 1.2 - hub)*Math.max(0.12, Math.min(1, rem/100));
+    const c = noData ? '#8c939c' : color, uu0 = u0 + (u1 - u0)*0.14, uu1 = u1 - (u1 - u0)*0.14, rr = Math.max(hub + 0.5, rf);
+    s += fRect(x, yr, z, w, uu0, uu1, vc - rr, vc + rr, c, 1.2);
+    s += fRect(x, yr, z, w, uu0, uu1, vc + rr*0.45, vc + rr, 'rgba(255,255,255,.22)', 1.2);
+    s += fRect(x, yr, z, w, uu0, uu1, vc - rr, vc - rr*0.5, 'rgba(0,0,0,.28)', 1.2);
+  }
+  const fl = (u0 + (u1 - u0)*0.02), fl2 = (u0 + (u1 - u0)*0.14), fr1 = (u1 - (u1 - u0)*0.14), fr2 = (u1 - (u1 - u0)*0.02);
+  s += fRect(x, yr, z, w, fl, fl2, v0, v0 + 2*R, 'rgba(235,240,245,.50)', 1.5, 'stroke="#aab3bd" stroke-width=".5"');
+  s += fRect(x, yr, z, w, fr1, fr2, v0, v0 + 2*R, 'rgba(235,240,245,.50)', 1.5, 'stroke="#aab3bd" stroke-width=".5"');
+  return s;
+}
+function farmAmsSvg(o){
+  const m = FARM_AMS_MODELS[o.model] || FARM_AMS_MODELS.ams, z = farmZ(o), x = o.x, h = m.h, w = m.w;
+  const onPr = !!farmPrinterUnder(o), y = o.y + (onPr ? 0.4 : 0), d = m.d - (onPr ? 0.4 : 0), fy = y + d;
+  const slots = farmAmsSlots(o), n = m.slots, R = 9.5;
+  const slotData = k => { const sl = slots ? slots[k] : null; const empty = !!slots && (!sl || !!sl.empty); return {sl:sl, empty:empty, color:sl && !empty ? fHex(sl.color, '#888888') : '#888888', remain:sl ? sl.remain : null}; };
+  let s = '<g id="o-' + o.id + '" data-oid="' + o.id + '" class="pf-g pf-ams">';
+  if(m.style === 'lite'){
+    const yr = y + d*0.6, yb = y + d*0.3;
+    s += fBox(x + 0.1, y + d*0.2, z, w - 0.2, d*0.6, 2.4, '#7a8089');
+    s += fBox(x + w*0.46, y + d*0.4, z + 2.4, w*0.08, 0.3, 28, '#c6c9ce');
+    for(let k = 3; k >= 0; k--){
+      const row = k < 2 ? 0 : 1, u0 = row ? 0.5 + (k - 2)*0.25 : k*0.25, v0 = row ? 13 : 3, sd = slotData(k);
+      s += farmAmsRoll(x, row ? yb : yr, z, w, u0 + 0.01, u0 + 0.24, v0, R, sd.color, sd.remain, sd.empty, !slots);
+      s += fRect(x, row ? yb : yr, z, w, u0 + 0.06, u0 + 0.19, v0 + 2*R + 0.2, v0 + 2*R + 3.6, '#2f3238', 1.2) + fCircF(x, row ? yb : yr, z, w, u0 + 0.125, v0 + 2*R + 2.0, 0.7, '#e0a53a');
+    }
+    s += farmTube(x + w*0.2, yb, z + 34, x - 0.4, yb, z + 24, 16, '#3b4048', 1.2) + farmTube(x + w*0.32, yb, z + 34, x - 0.4, yb, z + 20, 12, '#8fa3a8', 1.0);
+    return s + farmHit(o, w, d, h) + '</g>';
+  }
+  const bh = 11, yr = y + d*0.5, ams2 = o.model !== 'ams';
+  s += fBox(x, y, z, w, d, bh, m.body);
+  for(let k = 0; k < n; k++){
+    const uc = (k + 0.5)/n, cb = 0.30/n, ct = 0.24/n;
+    s += fPoly([fP(x + (uc - cb)*w, fy, z + 1.2), fP(x + (uc + cb)*w, fy, z + 1.2), fP(x + (uc + ct)*w, fy, z + bh - 2.2), fP(x + (uc - ct)*w, fy, z + bh - 2.2)], ams2 ? '#212326' : '#d4d6da', 'stroke="' + (ams2 ? '#3a3d42' : '#9aa0a8') + '" stroke-width=".5"');
+    s += fRect(x, fy, z, w, uc - 0.11/n, uc + 0.11/n, bh - 2.2, bh - 0.6, '#e0a53a', 0.5) + fRect(x, fy, z, w, uc - 0.06/n, uc + 0.06/n, bh - 1.8, bh - 1.0, '#7a5a1c', 0.3);
+  }
+  s += fFq('L', x, y, z, w, d, 0, 1, 0, bh, 'rgba(24,26,30,.38)');
+  for(let k = 0; k < n; k++){ const sd = slotData(k); s += farmAmsRoll(x, yr, z, w, k/n + 0.003, (k + 1)/n - 0.003, bh, R, sd.color, sd.remain, sd.empty, !slots); }
+  s += fFq('R', x, y, z, w, d, 0, 1, 0, bh, fShade(m.body, 0.7)) + fFq('R', x, y, z, w, d, 0.02, 0.98, bh, h, 'rgba(200,220,235,.10)');
+  s += fPoly([fP(x,fy,z+bh),fP(x+w,fy,z+bh),fP(x+w,fy,z+h-4),fP(x+w*0.965,fy,z+h),fP(x+w*0.035,fy,z+h),fP(x,fy,z+h-4)], 'rgba(200,220,235,.12)', 'stroke="#9aa4ae" stroke-width=".7"');
+  s += fPoly([fP(x,y,z+h),fP(x+w,y,z+h),fP(x+w,fy,z+h),fP(x,fy,z+h)], 'rgba(200,220,235,.20)', 'stroke="#9aa4ae" stroke-width=".6"');
+  s += fRect(x, fy, z, w, 0, 1, bh - 0.5, bh + 0.4, fShade(m.body, 1.3), 0);
+  s += fTxt(x, fy, z, w, 0.07, bh - 3.0, o.model === 'amsht' ? 'AMS HT' : (ams2 ? 'AMS 2 Pro' : 'AMS'), 2.6, 'rgba(235,238,242,.85)', 'start', 'font-weight="700"');
+  s += fCircF(x, fy, z, w, 0.94, bh - 2.0, 0.6, '#3fb950');
+  return s + farmHit(o, w, d, h) + '</g>';
+}
+function farmPrinterName(o){
+  if(o.type === 'ams'){ const p = FARM.printers.find(p => p.id === o.printer_id); return p ? 'AMS ' + ((o.ams_unit || 0) + 1) + ' · ' + p.name : (FARM_AMS_MODELS[o.model] || {}).name; }
+  const p = FARM.printers.find(p => p.id === o.printer_id); return p ? p.name : '';
+}
+
+// ---------- Gesamtszene ----------
+function farmSig(o){
+  if(o.type === 'printer'){ const st = FARM.status[o.printer_id]; return farmState(st) + '|' + Math.round(farmProg(st)*100) + '|' + (o.printer_id || '') + '|' + (st ? st.remaining_min : ''); }
+  if(o.type === 'ams'){ const sl = farmAmsSlots(o); return (sl || []).map(s => s ? (s.color + ':' + s.remain + ':' + (s.empty ? 1 : 0)) : '-').join(',') + '|' + (FARM.status[o.printer_id] ? 1 : 0); }
+  return '';
+}
+function farmObjSvg(o){
+  if(o.type === 'printer') return farmPrinterSvg(o);
+  if(o.type === 'ams') return farmAmsSvg(o);
+  if(o.type === 'bench') return farmBenchSvg(o);
+  return '';
+}
+function farmSceneSvg(){
+  const objs = FARM.layout.objects, W = FARM_W, D = FARM_D, wallH = 290;
+  const ox = D*FARM_KX + 20, oy = wallH*FARM_ZS + 10, vw = W*FARM_TW + D*FARM_KX + 40, vh = oy + D*FARM_KY + 30;
+  let s = '<svg id="farmSvg" class="' + (FARM.edit ? 'edit m-' + FARM.mode : '') + '" style="width:' + Math.round(FARM.zoom*100) + '%;height:calc(var(--farmH, 70vh) * ' + FARM.zoom + ')" viewBox="0 0 ' + vw + ' ' + vh + '" preserveAspectRatio="xMidYMid meet"><g transform="translate(' + ox + ',' + oy + ')">';
+  s += '<defs><linearGradient id="pfWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2630"/><stop offset="1" stop-color="#151b22"/></linearGradient>'
+    + '<linearGradient id="pfSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181e26"/><stop offset="1" stop-color="#11161c"/></linearGradient>'
+    + '<linearGradient id="pfFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a21"/><stop offset="1" stop-color="#0e1318"/></linearGradient>'
+    + '<linearGradient id="pfSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".35" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>'
+    + '<linearGradient id="pfCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0f0" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    + '<radialGradient id="pfShadow"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>';
+  s += fPoly([fP(0,0,0),fP(0,D,0),fP(0,D,wallH),fP(0,0,wallH)], 'url(#pfSide)', 'stroke="#232a35"');
+  s += fPoly([fP(0,0,0),fP(W,0,0),fP(W,0,wallH),fP(0,0,wallH)], 'url(#pfWall)', 'stroke="#232a35"');
+  s += fPoly([fP(0,0,0),fP(W,0,0),fP(W,D,0),fP(0,D,0)], 'url(#pfFloor)', 'stroke="#2a323d" id="farmFloor"');
+  // Deckenlampen mit Lichtkegel ueber jedem Regal (nur wenn unter der Decke Platz ist)
+  objs.filter(f => f.type === 'shelf').forEach(f => {
+    const top = farmDims(f).h, lz = wallH - 22, cx = f.x + f.w/2, hw = Math.min(f.w*0.32, 3.2);
+    if(top + 18 > lz) return;
+    const ly = Math.max(0.3, Math.min(f.y + 0.3, 1.2));
+    s += fPoly([fP(cx - hw*0.9, ly, lz), fP(cx + hw*0.9, ly, lz), fP(cx + hw*1.9, ly, 0), fP(cx - hw*1.9, ly, 0)], 'url(#pfCone)', 'pointer-events="none"');
+    s += '<path d="M' + fP(cx - hw*0.7, ly, lz).join(',') + ' L' + fP(cx - hw*0.7, ly, wallH).join(',') + ' M' + fP(cx + hw*0.7, ly, lz).join(',') + ' L' + fP(cx + hw*0.7, ly, wallH).join(',') + '" stroke="#2a323d" stroke-width="1"/>';
+    s += fPoly([fP(cx - hw, ly, lz), fP(cx + hw, ly, lz), fP(cx + hw, ly, lz - 3), fP(cx - hw, ly, lz - 3)], '#6c757e', 'stroke="#2f363c" stroke-width=".7"');
+    s += fPoly([fP(cx - hw*0.88, ly, lz - 3), fP(cx + hw*0.88, ly, lz - 3), fP(cx + hw*0.88, ly, lz - 4.2), fP(cx - hw*0.88, ly, lz - 4.2)], '#dfe9f2', 'pointer-events="none"');
+  });
+  if(FARM.grid){
+    let g = '';
+    for(let i = 1; i < W; i++){ const a = fP(i,0,0), b = fP(i,D,0); g += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
+    for(let j = 1; j < D; j++){ const a = fP(0,j,0), b = fP(W,j,0); g += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
+    s += '<g class="pf-grid">' + g + '</g>';
+  }
+  // Sortierung: Einheiten (Moebel + getragene Objekte) nach Mitteltiefe
+  const furn = objs.filter(o => o.type === 'shelf' || o.type === 'bench');
+  const items = objs.filter(o => o.type === 'printer' || o.type === 'ams');
+  const carried = new Map(furn.map(f => [f.id, []])), floor = [];
+  items.forEach(it => { const sp = farmSupportOf(it); if(sp) carried.get(sp.id).push(it); else floor.push(it); });
+  const units = [];
+  // Reihenfolge hinten -> vorne (Tiefe der Vorderkante y+d), bei Gleichstand links -> rechts, AMS nach dem Drucker
+  const dkey = (it) => { const dm = farmDims(it); return (it.y + dm.d + (it.type === 'ams' ? 0.05 : 0))*100 + it.x*0.01; };
+  furn.forEach(f => units.push({key:(f.y + f.d)*100 + f.x*0.01 - 0.5, f:f}));
+  floor.forEach(it => units.push({key:dkey(it), it:it}));
+  units.sort((a,b) => a.key - b.key);
+  units.forEach(u => {
+    if(u.it){ s += farmObjSvg(u.it); return; }
+    const f = u.f, list = carried.get(f.id).slice().sort((a,b) => dkey(a) - dkey(b));
+    if(f.type === 'bench'){ s += farmBenchSvg(f); list.forEach(it => { s += farmObjSvg(it); }); return; }
+    const parts = farmShelfParts(f);
+    s += parts.head;
+    const order = Array.from({length:(f.levels || 3)}, (_, k) => k).sort((a, b) => farmBoardZ(f, a) - farmBoardZ(f, b));
+    for(const k of order){
+      s += parts.boards[k];
+      list.filter(it => Math.max(0, Math.min((f.levels || 3) - 1, it.level || 0)) === k).forEach(it => { s += farmObjSvg(it); });
+    }
+    s += parts.front;
+  });
+  const sel = FARM.sel && farmObj(FARM.sel);
+  if(FARM.edit && sel){
+    const dm = farmDims(sel), z = farmZ(sel);
+    s += '<polygon class="pf-sel" points="' + fPts([fP(sel.x,sel.y,z),fP(sel.x+dm.w,sel.y,z),fP(sel.x+dm.w,sel.y+dm.d,z),fP(sel.x,sel.y+dm.d,z)]) + '"/>';
+  }
+  return s + '</g></svg>';
+}
+function farmRedraw(){
+  const box = document.getElementById('farmScene'); if(!box) return;
+  box.innerHTML = farmSceneSvg();
+  FARM.sig = {};
+  FARM.layout.objects.forEach(o => { FARM.sig[o.id] = farmSig(o); });
+}
+function farmRefreshDynamic(){
+  FARM.layout.objects.forEach(o => {
+    if(o.type !== 'printer' && o.type !== 'ams') return;
+    const sg = farmSig(o);
+    if(FARM.sig[o.id] === sg) return;
+    FARM.sig[o.id] = sg;
+    const el = document.getElementById('o-' + o.id);
+    if(el) el.outerHTML = farmObjSvg(o);
+  });
+}
+// ---------- Tooltip ----------
+function farmTipHtml(o){
+  let h = '';
+  if(o.type === 'shelf' || o.type === 'bench') return '<b>' + matEsc(t(o.type === 'shelf' ? 'farm_shelf' : 'farm_bench')) + '</b>';
+  const m = o.type === 'printer' ? FARM_MODELS[o.model] : FARM_AMS_MODELS[o.model];
+  const p = FARM.printers.find(p => p.id === o.printer_id), st = FARM.status[o.printer_id];
+  h += '<b>' + matEsc(m ? m.name : '') + '</b>';
+  if(!p) return h + '<br><span class="dim">' + matEsc(t('farm_tip_unassigned')) + '</span>';
+  h += '<br>' + matEsc(p.name);
+  if(o.type === 'printer'){
+    const state = farmState(st);
+    h += '<br><span class="pf-st pf-st-' + state + '">' + matEsc(farmStateText(state)) + '</span>';
+    if(st && st.connected){
+      if(state === 'printing' || state === 'paused'){
+        h += '<br>' + matEsc(t('farm_tip_file')) + ': ' + matEsc(st.file_name || '-');
+        h += '<br>' + matEsc(t('farm_tip_progress')) + ': ' + Math.round(Number(st.progress) || 0) + ' %';
+        if(st.remaining_min != null) h += ' · ' + matEsc(formatRemaining(st.remaining_min));
+      }
+      if(st.nozzle_temp != null) h += '<br>' + matEsc(t('farm_tip_nozzle')) + ': ' + formatTemp(st.nozzle_temp) + ' °C';
+      if(st.bed_temp != null) h += '<br>' + matEsc(t('farm_tip_bed')) + ': ' + formatTemp(st.bed_temp) + ' °C';
+      if(st.chamber_temp != null) h += '<br>' + matEsc(t('farm_tip_chamber')) + ': ' + formatTemp(st.chamber_temp) + ' °C';
+    }
+  } else {
+    const sl = farmAmsSlots(o);
+    if(!sl) h += '<br><span class="dim">' + matEsc(t('farm_state_offline')) + '</span>';
+    else sl.forEach((s, k) => {
+      h += '<br><span class="pf-dot" style="background:' + (s && !s.empty ? fHex(s.color, '#888') : 'transparent') + '"></span> ' + (k + 1) + ': '
+        + (s && !s.empty ? matEsc((s.sub_brand || s.type || '') + (s.remain >= 0 ? ' · ' + s.remain + ' %' : '')) : matEsc(t('farm_empty_slot')));
+    });
+  }
+  return h;
+}
+function farmTip(ev){
+  const tip = document.getElementById('farmTip'); if(!tip) return;
+  const g = ev.target.closest ? ev.target.closest('[data-oid]') : null;
+  if(!g || FARM.drag){ tip.style.display = 'none'; return; }
+  const o = farmObj(g.getAttribute('data-oid')); if(!o){ tip.style.display = 'none'; return; }
+  tip.innerHTML = farmTipHtml(o); tip.style.display = 'block';
+  const r = document.getElementById('farmWrap').getBoundingClientRect();
+  tip.style.left = Math.min(r.width - 310, ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 14) + 'px';
+}
+// ---------- Interaktion ----------
+function farmFloorPt(ev){
+  const svg = document.getElementById('farmSvg'); if(!svg) return null;
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const g = svg.querySelector('g'), m = g.getScreenCTM(); if(!m) return null;
+  const p = pt.matrixTransform(m.inverse());
+  const fy = p.y/FARM_KY;
+  return {x:(p.x + fy*FARM_KX)/FARM_TW, y:fy};
+}
+function farmDown(ev){
+  if(!FARM.edit) return;
+  const g = ev.target.closest ? ev.target.closest('[data-oid]') : null;
+  if(!g){ FARM.sel = null; farmRedraw(); farmRenderSide(); return; }
+  const o = farmObj(g.getAttribute('data-oid')); if(!o) return;
+  const bd = ev.target.closest ? ev.target.closest('[data-board]') : null;
+  if(bd && o.type === 'shelf' && FARM.mode === 'build' && !ev.shiftKey){
+    const k = parseInt(bd.getAttribute('data-board'), 10), svg = document.getElementById('farmSvg'), pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    const sy = pt.matrixTransform(svg.querySelector('g').getScreenCTM().inverse()).y;
+    FARM.sel = o.id; farmEnsureBz(o);
+    FARM.drag = {kind:'board', id:o.id, k:k, sy:sy, z0:farmBoardZ(o, k), moved:false};
+    farmRenderSide(); ev.preventDefault(); return;
+  }
+  if(farmIsFurn(o) !== (FARM.mode === 'build')){ FARM.sel = null; farmRedraw(); farmRenderSide(); return; }
+  FARM.sel = o.id;
+  const fp = farmFloorPt(ev);
+  FARM.drag = {id:o.id, fx:fp ? fp.x : 0, fy:fp ? fp.y : 0, ox:o.x, oy:o.y, moved:false, items:farmCarried(o).map(c => ({o:c, ox:c.x, oy:c.y}))};
+  farmRedraw(); farmRenderSide();
+  ev.preventDefault();
+}
+function farmMove(ev){
+  if(FARM.drag && FARM.drag.kind === 'board'){
+    const o = farmObj(FARM.drag.id), svg = document.getElementById('farmSvg'); if(!o || !svg) return;
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.querySelector('g').getScreenCTM().inverse());
+    const z = Math.max(0, Math.min(270, Math.round((FARM.drag.z0 - (p.y - FARM.drag.sy)/FARM_ZS)/5)*5));
+    if(z !== farmBoardZ(o, FARM.drag.k)){ farmEnsureBz(o)[FARM.drag.k] = z; FARM.drag.moved = true; farmRedraw(); }
+    return;
+  }
+  if(FARM.drag){
+    const o = farmObj(FARM.drag.id), fp = farmFloorPt(ev); if(!o || !fp) return;
+    o.x = FARM.drag.ox + (fp.x - FARM.drag.fx); o.y = FARM.drag.oy + (fp.y - FARM.drag.fy);
+    farmClamp(o); farmCarryMove(o, FARM.drag.items || [], o.x - FARM.drag.ox, o.y - FARM.drag.oy); FARM.drag.moved = true; farmRedraw();
+    return;
+  }
+  farmTip(ev);
+}
+function farmAutoAms(o){
+  if(!o || o.type !== 'ams') return;
+  // Beim Ablegen ueber einem Drucker (Footprint) auf dessen Boden: AMS kommt auf den Drucker (Ebene des Druckers).
+  const cx = o.x + farmDims(o).w/2, cy = o.y + farmDims(o).d/2;
+  const hit = FARM.layout.objects.find(q => q.type === 'printer' && cx >= q.x && cx < q.x + farmDims(q).w && cy >= q.y && cy < q.y + farmDims(q).d && ((farmSupportOf(q) || {}).id || '') === ((farmSupportOf(o) || {}).id || ''));
+  if(hit && !o.manual_level) o.level = hit.level || 0;
+  const p = farmPrinterUnder(o);
+  if(p){ o.level = p.level || 0; if(!o.printer_id && p.printer_id && (FARM.printers.find(q => q.id === p.printer_id) || {}).type === 'bambu') o.printer_id = p.printer_id; }
+}
+function farmUp(){
+  if(FARM.drag){ const moved = FARM.drag.moved, o = farmObj(FARM.drag.id), kind = FARM.drag.kind; FARM.drag = null; if(moved){ if(kind !== 'board') farmAutoAms(o); farmRedraw(); farmSave(); farmRenderSide(); } }
+}
+function farmKey(ev){
+  if(!FARM.edit || !FARM.sel || document.getElementById('farmPanel').style.display !== 'block') return;
+  if(['INPUT','SELECT','TEXTAREA'].includes((ev.target.tagName || ''))) return;
+  const o = farmObj(FARM.sel); if(!o) return;
+  const mv = {ArrowLeft:[-1,1], ArrowRight:[1,-1], ArrowUp:[-1,-1], ArrowDown:[1,1]}[ev.key];
+  if(mv){ const car = farmCarried(o).map(c => ({o:c, ox:c.x, oy:c.y})), px = o.x, py = o.y; o.x += mv[0]; o.y += mv[1]; farmClamp(o); farmCarryMove(o, car, o.x - px, o.y - py); farmRedraw(); farmSave(); farmRenderSide(); ev.preventDefault(); }
+  else if(ev.key === 'Delete'){ farmDelete(); }
+}
+function farmFindSpot(w, d, isItem){
+  const objs = FARM.layout.objects, occ = (x, y, o) => { const dm = farmDims(o); return x < o.x + dm.w && x + w > o.x && y < o.y + dm.d && y + d > o.y; };
+  const cat = (o) => (o.type === 'shelf' || o.type === 'bench') === !isItem ? [o] : [];
+  const same = objs.filter(o => ((o.type === 'shelf' || o.type === 'bench') !== isItem));
+  if(isItem){
+    const sup = objs.filter(o => o.type === 'bench' || o.type === 'shelf');
+    for(const s of sup) for(let y = s.y; y + d <= s.y + s.d; y++) for(let x = s.x; x + w <= s.x + s.w; x++){
+      if(!same.some(o => { const sp = farmSupportOf(o); return sp && sp.id === s.id && (s.type === 'bench' || (o.level || 0) === 0) && occ(x, y, o); })) return {x:x, y:y, onSup:s};
+    }
+  }
+  for(let y = 1; y + d <= FARM_D; y++) for(let x = 1; x + w <= FARM_W; x++){
+    if(!same.some(o => occ(x, y, o)) && !(isItem && farmSupportOf({type:'printer', model:'bambu_x1c', x:x, y:y, level:0}))) return {x:x, y:y};
+  }
+  return {x:0, y:0};
+}
+function farmAdd(kind, model){
+  const id = 'f' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36);
+  let o;
+  if(kind === 'shelf'){ const sp = farmFindSpot(7, 3, false); o = {id:id, type:'shelf', x:sp.x, y:sp.y, w:7, d:3, levels:3, level:0}; }
+  else if(kind === 'bench'){ const sp = farmFindSpot(7, 3, false); o = {id:id, type:'bench', x:sp.x, y:sp.y, w:7, d:3, level:0}; }
+  else {
+    const m = kind === 'printer' ? FARM_MODELS[model] : FARM_AMS_MODELS[model], sp = farmFindSpot(m.w, m.d, true);
+    o = {id:id, type:kind, x:sp.x, y:sp.y, level:0, model:model, printer_id:''};
+    if(kind === 'ams') o.ams_unit = 0;
+  }
+  FARM.layout.objects.push(o); FARM.sel = id; farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmDelete(){
+  FARM.layout.objects = FARM.layout.objects.filter(o => o.id !== FARM.sel); FARM.sel = null;
+  farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmClear(){
+  if(!confirm(t('farm_clear_confirm'))) return;
+  FARM.layout.objects = []; FARM.sel = null; farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmSetProp(k, v){
+  const o = farmObj(FARM.sel); if(!o) return;
+  if(['x','y','w','d','levels','level','ams_unit'].includes(k)) v = parseInt(v, 10) || 0;
+  if(k === 'w') v = Math.max(1, Math.min(20, v)); if(k === 'd') v = Math.max(1, Math.min(12, v)); if(k === 'levels') v = Math.max(1, Math.min(5, v));
+  o[k] = v;
+  if(k === 'level' && o.type === 'ams') o.manual_level = true;
+  if(k === 'model' && o.type === 'printer'){ const pr = FARM.printers.find(p => p.id === o.printer_id); if(pr && FARM_MODELS[v] && pr.type !== FARM_MODELS[v].brand) o.printer_id = ''; }
+  farmClamp(o); farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmHasDevices(){ return FARM.layout.objects.some(o => o.type === 'printer' || o.type === 'ams'); }
+function farmToggleEdit(){ FARM.edit = !FARM.edit; FARM.sel = null; if(FARM.edit) FARM.mode = farmHasDevices() ? 'dev' : 'build'; farmRenderAll(); }
+function farmSetMode(m){ FARM.mode = m; FARM.sel = null; farmRedraw(); farmRenderSide(); }
+function farmIsFurn(o){ return !!o && (o.type === 'shelf' || o.type === 'bench'); }
+// Dinge, die auf einem Moebelstueck stehen (werden beim Verschieben des Regals mitgenommen)
+function farmCarried(f){ return farmIsFurn(f) ? FARM.layout.objects.filter(i => (i.type === 'printer' || i.type === 'ams') && (farmSupportOf(i) || {}).id === f.id) : []; }
+function farmCarryMove(f, items, dx, dy){ items.forEach(c => { c.o.x = c.ox + dx; c.o.y = c.oy + dy; farmClamp(c.o); }); }
+function farmDup(){
+  const o = FARM.sel && farmObj(FARM.sel); if(!farmIsFurn(o)) return;
+  const sp = farmFindSpot(o.w, o.d, false), id = 'f' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36);
+  const c = {id:id, type:o.type, x:sp.x, y:sp.y, w:o.w, d:o.d, level:0}; if(o.type === 'shelf'){ c.levels = o.levels || 3; if(Array.isArray(o.bz)) c.bz = o.bz.slice(); }
+  FARM.layout.objects.push(c); FARM.sel = id; farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmToggleGrid(v){ FARM.grid = !!v; farmRedraw(); }
+function farmRenderSide(){
+  const box = document.getElementById('farmSide'); if(!box) return;
+  if(!FARM.edit){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const btn = (kind, model, label) => '<button class="btn-mini" onclick="farmAdd(\'' + kind + '\',\'' + model + '\')">+ ' + matEsc(label) + '</button> ';
+  const build = FARM.mode === 'build', nF = FARM.layout.objects.filter(farmIsFurn).length;
+  let h = '<div class="farm-modes"><button class="mt-tab' + (build ? ' on' : '') + '" onclick="farmSetMode(\'build\')">1 &middot; ' + matEsc(t('farm_mode_build')) + '</button><button class="mt-tab' + (build ? '' : ' on') + '" onclick="farmSetMode(\'dev\')">2 &middot; ' + matEsc(t('farm_mode_dev')) + '</button></div>';
+  h += '<div class="dim" style="margin:6px 0 8px;font-size:11.5px">' + matEsc(t(build ? 'farm_build_hint' : 'farm_dev_hint')) + (!build && !nF ? ' ' + matEsc(t('farm_dev_nofurn')) : '') + '</div>';
+  h += '<h3>' + matEsc(t('farm_add')) + '</h3>';
+  if(build) h += '<div class="farm-pal"><b>' + matEsc(t('farm_furniture')) + '</b><br>' + btn('shelf','', t('farm_shelf')) + btn('bench','', t('farm_bench')) + '</div>';
+  else h += '<div class="farm-pal"><b>Bambu Lab</b><br>' + Object.keys(FARM_MODELS).filter(k => FARM_MODELS[k].brand === 'bambu').map(k => btn('printer', k, FARM_MODELS[k].name.replace('Bambu Lab ',''))).join('') + '</div>';
+  if(!build) h += '<div class="farm-pal"><b>UltiMaker</b><br>' + Object.keys(FARM_MODELS).filter(k => FARM_MODELS[k].brand === 'ultimaker').map(k => btn('printer', k, FARM_MODELS[k].name.replace('UltiMaker ',''))).join('') + '</div>'
+    + '<div class="farm-pal"><b>AMS</b><br>' + Object.keys(FARM_AMS_MODELS).map(k => btn('ams', k, FARM_AMS_MODELS[k].name)).join('') + '</div>';
+  h += '<h3>' + matEsc(t('farm_sel')) + '</h3>';
+  const o = FARM.sel && farmObj(FARM.sel);
+  if(!o) h += '<div class="dim">' + matEsc(t('farm_none_sel')) + '</div>';
+  else {
+    const num = (k, lab, min, max) => '<label>' + matEsc(t(lab)) + '</label><input type="number" min="' + min + '" max="' + max + '" value="' + (o[k] == null ? 0 : o[k]) + '" onchange="farmSetProp(\'' + k + '\',this.value)">';
+    h += '<div class="farm-props">';
+    if(o.type === 'shelf' || o.type === 'bench'){
+      h += '<div><b>' + matEsc(t(o.type === 'shelf' ? 'farm_shelf' : 'farm_bench')) + '</b></div>' + num('w','farm_w',1,20) + num('d','farm_d',1,12);
+      if(o.type === 'shelf'){
+        h += num('levels','farm_levels',1,5);
+        for(let k = 0; k < (o.levels || 3); k++) h += '<label>' + matEsc(t('farm_board_h', {n:k + 1})) + '</label><input type="number" min="0" max="270" step="5" value="' + farmBoardZ(o, k) + '" onchange="farmSetBoard(' + k + ',this.value)">';
+        h += '<div class="dim" style="font-size:11px;margin-top:4px">' + matEsc(t('farm_board_hint')) + '</div>';
+      }
+    } else if(o.type === 'printer'){
+      const list = Object.keys(FARM_MODELS);
+      h += '<label>' + matEsc(t('farm_model')) + '</label><select onchange="farmSetProp(\'model\',this.value)">' + list.map(k => '<option value="' + k + '"' + (k === o.model ? ' selected' : '') + '>' + matEsc(FARM_MODELS[k].name) + '</option>').join('') + '</select>';
+      const brand = FARM_MODELS[o.model].brand, cands = FARM.printers.filter(p => p.type === brand);
+      h += '<label>' + matEsc(t('farm_real')) + '</label><select onchange="farmSetProp(\'printer_id\',this.value)"><option value="">' + matEsc(t('farm_unassigned')) + '</option>'
+        + cands.map(p => '<option value="' + matEsc(p.id) + '"' + (p.id === o.printer_id ? ' selected' : '') + '>' + matEsc(p.name) + (FARM.layout.objects.some(x => x.type === 'printer' && x.id !== o.id && x.printer_id === p.id) ? ' ✓' : '') + '</option>').join('') + '</select>';
+    } else {
+      h += '<label>' + matEsc(t('farm_model')) + '</label><select onchange="farmSetProp(\'model\',this.value)">' + Object.keys(FARM_AMS_MODELS).map(k => '<option value="' + k + '"' + (k === o.model ? ' selected' : '') + '>' + matEsc(FARM_AMS_MODELS[k].name) + '</option>').join('') + '</select>';
+      h += '<label>' + matEsc(t('farm_ams_printer')) + '</label><select onchange="farmSetProp(\'printer_id\',this.value)"><option value="">' + matEsc(t('farm_unassigned')) + '</option>'
+        + FARM.printers.filter(p => p.type === 'bambu').map(p => '<option value="' + matEsc(p.id) + '"' + (p.id === o.printer_id ? ' selected' : '') + '>' + matEsc(p.name) + '</option>').join('') + '</select>';
+      h += '<label>' + matEsc(t('farm_ams_unit')) + '</label><select onchange="farmSetProp(\'ams_unit\',this.value)">' + [0,1,2,3].map(n => '<option value="' + n + '"' + (n === (o.ams_unit || 0) ? ' selected' : '') + '>' + (n + 1) + '</option>').join('') + '</select>';
+    }
+    if(o.type === 'printer' || o.type === 'ams'){
+      const sp = farmSupportOf(o);
+      if(sp && sp.type === 'shelf'){
+        if(o.type === 'ams') h += '<div class="dim" style="font-size:11px;margin:6px 0 2px">' + matEsc(t('farm_ams_hint')) + '</div>';
+        h += '<label>' + matEsc(t('farm_level')) + '</label><select onchange="farmSetProp(\'level\',this.value)">' + Array.from({length:sp.levels || 3}, (_, k) => '<option value="' + k + '"' + (k === (o.level || 0) ? ' selected' : '') + '>' + (k + 1) + '</option>').join('') + '</select>';
+      }
+    }
+    h += '<div style="margin-top:10px">' + (farmIsFurn(o) ? '<button class="btn-mini" onclick="farmDup()">' + matEsc(t('farm_dup')) + '</button> ' : '') + '<button class="btn-mini danger" onclick="farmDelete()">' + matEsc(t('farm_delete')) + '</button></div></div>';
+  }
+  h += '<h3>' + matEsc(t('farm_workshop')) + '</h3><label class="mt-chk"><input type="checkbox"' + (FARM.grid ? ' checked' : '') + ' onchange="farmToggleGrid(this.checked)"> ' + matEsc(t('farm_grid')) + '</label><div style="margin-top:8px"><button class="btn-mini danger" onclick="farmClear()">' + matEsc(t('farm_clear')) + '</button></div>';
+  h += '<div class="dim" style="margin-top:12px;font-size:11px">' + matEsc(t('farm_help')) + '</div>';
+  box.innerHTML = h;
+}
+function farmFit(){
+  const sc = document.getElementById('farmScroll'); if(!sc) return;
+  const top = sc.getBoundingClientRect().top + (window.scrollY || 0);
+  document.documentElement.style.setProperty('--farmH', Math.max(340, Math.floor(window.innerHeight - top - 66)) + 'px');
+}
+if(!window.__farmFitBound){ window.__farmFitBound = true; window.addEventListener('resize', () => { if(document.getElementById('farmScroll')) farmFit(); }); }
+function farmDownload(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+// Statische SVG-Datei der Werkstatt (ohne Bearbeitungs-Elemente, mit Druckernamen, Stil eingebettet)
+function farmExportSvg(scale){
+  const se = FARM.edit, ss = FARM.sel, sz = FARM.zoom;
+  FARM.edit = false; FARM.sel = null; FARM.zoom = 1;
+  let svg; try{ svg = farmSceneSvg(); } finally { FARM.edit = se; FARM.sel = ss; FARM.zoom = sz; }
+  const vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), vw = parseFloat(vb[1]), vh = parseFloat(vb[2]);
+  let css = '';
+  for(const sh of document.styleSheets){
+    let rules; try{ rules = sh.cssRules; }catch(e){ continue; }
+    for(const r of rules){ const tx = r.cssText || ''; if(/\.pf-|farmSvg|pfMove|pfBlink|pfBreath/.test(tx)) css += tx + '\n'; }
+  }
+  css = css.replace(/var\(--sans\)/g, 'Arial, Helvetica, sans-serif') + '.pf-label{opacity:1 !important}';
+  svg = svg.replace(/^<svg id="farmSvg"[^>]*? viewBox/, '<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" id="farmSvg" width="' + Math.round(vw*scale) + '" height="' + Math.round(vh*scale) + '" viewBox');
+  svg = svg.replace('<g transform', '<style>' + css.replace(/</g, '&lt;') + '</style><rect x="0" y="0" width="' + vw + '" height="' + vh + '" fill="#0c1015"/><g transform');
+  return {svg:svg, w:Math.round(vw*scale), h:Math.round(vh*scale)};
+}
+function farmExport(kind){
+  const stamp = new Date().toISOString().slice(0, 10), e = farmExportSvg(kind === 'svg' ? 1 : 2.5);
+  if(kind === 'svg'){ farmDownload(new Blob([e.svg], {type:'image/svg+xml'}), 'Werkstatt-' + stamp + '.svg'); return; }
+  const url = URL.createObjectURL(new Blob([e.svg], {type:'image/svg+xml;charset=utf-8'})), img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = e.w; cv.height = e.h;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, e.w, e.h); URL.revokeObjectURL(url);
+    cv.toBlob(b => { if(b) farmDownload(b, 'Werkstatt-' + stamp + '.png'); }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); };
+  img.src = url;
+}
+function farmZoomBy(d){ FARM.zoom = Math.max(1, Math.min(4, Math.round((FARM.zoom + d)*4)/4)); farmRedraw(); const z = document.getElementById('farmZoomLbl'); if(z) z.textContent = Math.round(FARM.zoom*100) + ' %'; }
+function farmRenderAll(){
+  const box = document.getElementById('farmPanel'); if(!box) return;
+  box.innerHTML = '<div class="mt-tabs"><span style="font-weight:700">' + matEsc(t('tab_farm')) + '</span><span style="flex:1"></span>'
+    + '<span class="farm-zoom" title="' + matEsc(t('farm_export')) + '">' + matEsc(t('farm_export')) + ': <button class="btn-mini" onclick="farmExport(\'png\')">PNG</button> <button class="btn-mini" onclick="farmExport(\'svg\')">SVG</button></span> '
+    + '<span class="farm-zoom" title="' + matEsc(t('farm_zoom')) + '"><button class="btn-mini" onclick="farmZoomBy(-0.5)">&minus;</button> <span id="farmZoomLbl">' + Math.round(FARM.zoom*100) + ' %</span> <button class="btn-mini" onclick="farmZoomBy(0.5)">+</button></span> '
+    + '<button class="btn' + (FARM.edit ? '' : ' btn-ghost') + '" onclick="farmToggleEdit()">' + (FARM.edit ? '&#10003; ' + matEsc(t('mat_done')) : '&#9881; ' + matEsc(t('farm_settings'))) + '</button></div>'
+    + '<div class="farm-layout"><div id="farmSide" class="farm-side"></div><div id="farmWrap" class="farm-wrap"><div id="farmScroll" class="farm-scroll"><div id="farmScene"></div></div><div id="farmTip" class="farm-tip"></div></div></div>';
+  const wrap = document.getElementById('farmWrap');
+  wrap.onpointerdown = farmDown; wrap.onpointermove = farmMove; wrap.onmouseleave = () => { const tp = document.getElementById('farmTip'); if(tp) tp.style.display = 'none'; };
+  farmFit(); farmRedraw(); farmRenderSide();
+}
+async function farmPoll(){
+  try{
+    const list = await fetch('/api/status').then(r => r.json());
+    FARM.status = {}; list.forEach(p => { FARM.status[p.id] = p; });
+    FARM.printers = list.map(p => ({id:p.id, name:p.name, type:p.type || 'bambu'}));
+    farmRefreshDynamic();
+    if(FARM.edit && !FARM.drag && !document.activeElement.closest('#farmSide')) farmRenderSide();
+  }catch(e){ /* naechster Versuch */ }
+}
+async function openFarm(){
+  document.getElementById('operatorControls').style.display = 'none';
+  document.getElementById('printerList').style.display = 'none';
+  document.getElementById('farmbotPanel').style.display = 'none';
+  document.getElementById('materialPanel').style.display = 'none';
+  document.getElementById('farmPanel').style.display = 'block';
+  document.getElementById('tabPrinters').classList.remove('on');
+  document.getElementById('tabMaterial').classList.remove('on');
+  document.getElementById('tabFarm').classList.add('on');
+  if(!FARM.loaded){
+    try{ FARM.layout = await fetch('/api/farm/layout').then(r => r.json()); FARM.loaded = true; }catch(e){}
+    if(!FARM.layout || !Array.isArray(FARM.layout.objects)) FARM.layout = {objects:[]};
+    FARM.layout.objects.forEach(farmClamp);
+  }
+  await farmPoll();
+  farmRenderAll();
+  clearInterval(FARM.timer); FARM.timer = setInterval(farmPoll, 3000);
+}
+function closeFarm(){
+  clearInterval(FARM.timer); FARM.timer = null;
+  document.getElementById('farmPanel').style.display = 'none';
+  document.getElementById('tabFarm').classList.remove('on');
+  document.getElementById('operatorControls').style.display = 'flex';
+  document.getElementById('tabPrinters').classList.add('on');
+  document.getElementById('printerList').style.display = '';
+  document.getElementById('farmbotPanel').style.display = '';
+  refresh();
+}
+document.addEventListener('keydown', farmKey);
+document.addEventListener('pointerup', farmUp);
 
 function enterSettingsMode(){
   checkUpdateSilent();

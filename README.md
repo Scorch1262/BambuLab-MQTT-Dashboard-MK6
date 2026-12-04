@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.24.0**.
+**v2.28.0**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -19,20 +19,31 @@ Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
 > Architektur, Codestellen und die vollstaendige Entwicklungshistorie
 > stehen in `UEBERGABE.md`. Diese README beschreibt nur den aktuellen Stand.
 
+### Drei Reiter im Ueberblick
+
+| Reiter | Wofuer | Kapitel |
+|---|---|---|
+| **Drucker** | Karten aller Drucker: Status, Temperaturen, AMS, Kamera, Druck per Drag & Drop, Verlauf, Warteschlangen, FarmBot, eigene MQTT-Sensoren | 2-8 |
+| **Materiallager** | Filament-Bestand, Vergleich, Nachbestellung, Offline-Datenbank (Bambu Lab + UltiMaker), Anzeige der gerade eingelegten Rollen | 11 |
+| **DruckerFarm** | Gezeichnete Werkstatt mit Regalen, Druckern und AMS in Echtzeit-Status, frei baubar, als PNG/SVG exportierbar | 12 |
+
 ## Inhalt
 
-1. [Installation & Start](#1-installation--start)
-2. [Drucker hinzufuegen & bearbeiten](#2-drucker-hinzufuegen--bearbeiten)
-3. [Oberflaeche: Modi, Raeume, Kameras, Sprache](#3-oberflaeche-modi-raeume-kameras-sprache)
-4. [Bambu Lab: Druck per Drag & Drop](#4-bambu-lab-druck-per-drag--drop)
-5. [Verlauf, Warteschlangen & FarmBot](#5-verlauf-warteschlangen--farmbot)
-6. [Anzeigen auf der Drucker-Karte](#6-anzeigen-auf-der-drucker-karte)
-7. [Eigene MQTT-Sensoren/Schalter](#7-eigene-mqtt-sensorenschalter)
-8. [Einstellungen: Update, Log, App-Symbol](#8-einstellungen-update-log-app-symbol)
-9. [Build & Release (GitHub Actions)](#9-build--release-github-actions)
-10. [Fehlersuche & Grenzen](#10-fehlersuche--grenzen)
-11. [Materiallager (Bestand, Vergleich, Nachbestellung, Datenbank)](#11-materiallager-bestand-vergleich-nachbestellung-datenbank)
-12. [DruckerFarm (virtuelle Werkstatt)](#12-druckerfarm-virtuelle-werkstatt)
+**Einrichtung:** [1 Installation & Start](#1-installation--start) ·
+[2 Drucker hinzufuegen](#2-drucker-hinzufuegen--bearbeiten) ·
+[3 Oberflaeche](#3-oberflaeche-modi-raeume-kameras-sprache)
+
+**Drucker-Reiter:** [4 Druck per Drag & Drop](#4-bambu-lab-druck-per-drag--drop) ·
+[5 Verlauf, Warteschlangen, FarmBot](#5-verlauf-warteschlangen--farmbot) ·
+[6 Anzeigen der Karte](#6-anzeigen-auf-der-drucker-karte) ·
+[7 MQTT-Sensoren/Schalter](#7-eigene-mqtt-sensorenschalter)
+
+**Betrieb:** [8 Update, Log, App-Symbol](#8-einstellungen-update-log-app-symbol) ·
+[9 Build & Release](#9-build--release-github-actions) ·
+[10 Fehlersuche & Grenzen](#10-fehlersuche--grenzen)
+
+**Weitere Reiter:** [11 Materiallager](#11-materiallager) ·
+[12 DruckerFarm](#12-druckerfarm-virtuelle-werkstatt)
 
 ---
 
@@ -326,191 +337,177 @@ Entwicklungshistorie (inkl. MK5) siehe `UEBERGABE.md`.
 
 ---
 
-## 11. Materiallager (Bestand, Vergleich, Nachbestellung, Datenbank)
+## 11. Materiallager
 
-Oben in der Kopfzeile stehen dauerhaft zwei Reiter: **Drucker** und **Materiallager**
-(seit v2.21.0, auch aus dem Einstellungen-Modus erreichbar; ab v2.21.1
-immer an derselben, mittigen Stelle). Seit v2.22.0 gibt es einen dritten
-Reiter **DruckerFarm** (Kapitel 12).
+Der Reiter **Materiallager** (Kopfzeile, mittig neben *Drucker* und *DruckerFarm*) verwaltet das Filament.
+Er ist auch aus dem Einstellungen-Modus erreichbar. Der Bestand liegt in `material_stock.json` neben der
+`config.json` (Schnittstellen: `GET /api/materials/db`, `GET`/`PUT /api/materials/stock`).
 
-![Materiallager mit Kasten "In Druckern eingelegt" und Bestandskacheln](docs/material_loaded.png)
+### 11.1 Ansichten
 
-*Eingelegte Rollen (seit v2.28.0): Die Kacheln im Bestand tragen oben links eine kleine orange Markierung mit der Anzahl der Rollen, die gerade im AMS eines Druckers stecken; beim Darueberfahren erscheint die Liste (Drucker, AMS, Fach, Restmenge). Eingelegte Rollen ohne Bestandseintrag werden in einer kurzen Zeile oberhalb genannt.*
+| Ansicht | Inhalt |
+|---|---|
+| **Mein Bestand** | Rollen nach Materialtyp gruppiert, Abschnitte **1,75 mm** und **2,85 mm**; Favoriten (Stern) oben |
+| **Vergleich** | Zwei Materialien als Tabelle, der bessere Wert ist gruen |
+| **Nachbestellung** | Alle markierten Rollen mit Nummer und Bestand, "Liste kopieren" |
+| **Bestand bearbeiten** | Datenbank (Suche, Typ- und Herstellerfilter, "In Bestand", "Eigenes Material anlegen"); "Fertig" kehrt zurueck |
+| **Export** | "JSON (komplett)": Bestand, Favoriten, Fotos, eigene Materialien. "CSV": Tabelle fuer Excel (Semikolon, UTF-8). Einen Import gibt es bisher nicht. |
 
-Das Materiallager hat die Ansichten:
+### 11.2 Mein Bestand
 
-- **Mein Bestand** - deine Rollen, nach Materialtyp gruppiert, bevorzugte Typen
-  (Stern am Typ) und Farben (Stern an der Farbe) oben. Standardmaessig zeigt
-  jede Karte nur Farbrolle, Bezeichnung und Lagerbestand; die technischen
-  **Parameter** sind eingeklappt. Die Zahl neben dem Typ ist die Anzahl der
-  Farben *im Bestand*. Die Reihenfolge ist aenderbar: ▲/▼ am Typ verschiebt den Typ, ◀/▶ an der
-  Farbe die Farbe innerhalb des Typs (wird gespeichert). Zur Nachbestellung
-  markierte Rollen werden im Bestand bewusst nicht hervorgehoben - sie stehen
-  im Reiter „Nachbestellung“. Pro Farbe: Rollenzahl (direkt tippbar, auch **0** fuer
-  frueher vorhandenes/aufgebrauchtes Material), Stern, Warenkorb, optional
-  eigenes Foto.
-- **Vergleich** - zwei Materialien als Tabelle, der bessere Wert ist gruen.
-- **Nachbestellung** - alle markierten Rollen, mit „Liste kopieren“.
-- **Bestand bearbeiten** - nur hier erscheint die **Datenbank** (der komplette
-  Bambu-Lab-Stock offline, 46 Produktlinien/ca. 300 Farben, Suche, Typfilter,
-  „In Bestand“, „Eigenes Material anlegen“); „Fertig“ kehrt zurueck.
-- **Export** - „JSON (komplett)“ enthaelt Bestand, Favoriten, Fotos und alle
-  selbst angelegten Materialien; „CSV“ ist eine Tabelle fuer Excel
-  (Semikolon, UTF-8). Einen Import gibt es bisher nicht.
+![Materiallager: Bestandskacheln mit Markierung fuer eingelegte Rollen](docs/material_loaded.png)
 
-Die Datenbank liefert je Linie Schmelztemperatur, Glasuebergang, Vicat, HDT,
-Dichte, Zug-/Biegefestigkeit, Bruchdehnung, Biege-E-Modul, Schlagzaehigkeit,
-Druck-/Betttemperatur, Trocknen, Duese, Gehaeuse und Besonderheiten; je Farbe
-Vorschau, Name und **Bambu-Nummer** (Filament-Code · Variant-ID).
+*Die orange Markierung oben links an einer Kachel zeigt, wie viele Rollen dieser Farbe gerade in einem Drucker stecken.*
 
-Der Bestand liegt in `material_stock.json` neben der `config.json`
-(Schnittstellen: `GET /api/materials/db`, `GET`/`PUT /api/materials/stock`).
+- Pro Farbe: Rollenzahl (direkt tippbar, auch **0** fuer aufgebrauchtes Material), Stern, Warenkorb
+  (zur Nachbestellung markieren, auch fuer Farben ausserhalb des Bestands), optional eigenes Foto.
+- Die Zahl neben dem Typ ist die Anzahl der Farben *im Bestand*.
+- Reihenfolge: ▲/▼ am Typ verschiebt den Typ, ◀/▶ an der Farbe die Farbe innerhalb des Typs (wird gespeichert).
+- Standardmaessig zeigt eine Karte nur Farbrolle, Bezeichnung und Lagerbestand; die technischen **Parameter** sind eingeklappt.
+- Zur Nachbestellung markierte Rollen werden im Bestand nicht hervorgehoben - sie stehen im Reiter "Nachbestellung".
 
-**Eigene Materialien (v2.20.0).** In der Datenbank legt „Eigenes Material anlegen“
-ein Material mit allen Eigenschaftsfeldern (Temperaturen, Festigkeiten, Dichte,
-Shore-Haerte, Druck-/Bett-/Trockenwerte, Besonderheiten) und beliebig vielen
-Farben (Name, Farbwahl, optionale Nummer) an. Eigene Materialien lassen sich
-bearbeiten, loeschen, vergleichen und in den Bestand uebernehmen.
+### 11.3 Eingelegte Rollen (Markierung, seit v2.24.0 / Darstellung seit v2.28.0)
 
-**Lagerbestand & Nachbestellung (v2.20.0).** Jede Bestandsfarbe hat einen
-Rollenzaehler (+/−, auch 0 moeglich). Das Warenkorb-Symbol markiert eine
-Farbe zur Nachbestellung (auch fuer Farben, die noch nicht im Bestand sind).
-Der Reiter **Nachbestellung** listet alle markierten Rollen mit Nummer und
-Bestand; „Liste kopieren“ legt sie als Text in die Zwischenablage.
+Das Dashboard liest alle 5 s die per MQTT gemeldeten AMS-Faecher der **verbundenen** Drucker (leere Faecher werden ignoriert)
+und ordnet sie dem Katalog zu (Sorte + Farbe, Farbabstand-Toleranz).
 
-**Ehrliche Grenzen:** Die Vorschaubilder sind *generierte Spulen-Illustrationen*
-(Farbe + Oberflaechen-Effekt), keine Produktfotos - eigene Fotos koennen pro
-Bestandsfarbe hinterlegt werden. Die Eigenschaftswerte sind Typwerte aus den
-Bambu-Lab-Datenblaettern/dem Filament Guide; **leere Felder sind im Datenblatt
-nicht verifiziert** (fuer 13 von 46 Linien (PLA Lite/Pure/Palette/Translucent, PETG Matte,
-ASA Aero, TPU 75A/85A/90A, PPA-CF, Support for PLA/ABS/PLA-PETG) liegen nur
-Temperatur-/Handhabungsdaten vor - dort bitte ggf. eigene Werte pflegen). Einzelne Datenblaetter
-enthalten offensichtliche Druckfehler; Werte koennen sich zwischen
-Datenblattversionen unterscheiden. Farbwerte: SpoolmanDB (MIT), Nummern:
-Bambu-Lab-RFID-Library (GPL-3.0, nur Fakten uebernommen).
+- An der passenden Bestandskachel erscheint eine **kleine Markierung mit der Anzahl**; der Tooltip nennt Drucker, AMS, Fach und Restmenge.
+- Eingelegte Rollen, die **nicht im Bestand** stehen, erscheinen nur als kurze Zeile oberhalb der Liste.
+- Die Bestandsmengen werden dadurch **nie veraendert** - die Markierung ist reine Anzeige.
 
-### UltiMaker-Materialien und Filamentdurchmesser (seit v2.22.0)
+### 11.4 Datenbank
 
-Die Datenbank enthaelt neben den Bambu-Lab-Materialien (1,75 mm) jetzt auch die
-UltiMaker-Materialien (2,85 mm): PLA, Tough PLA, ABS, CPE, CPE+, PC, Nylon, PP,
-TPU 95A, PVA, Breakaway, PETG, PET CF und PPS CF. Quellen: UltiMaker-
-Datenblaetter (TDS) und Support-Artikel; Farben sind RAL-Nummern, die Hex-Werte
-sind daraus **angenaehert**. Fehlende Datenblattwerte sind leer gelassen
-(nichts geschaetzt) - die Liste kann unvollstaendig sein, eigene Materialien
-lassen sich jederzeit ergaenzen.
+Offline, ohne Internet: **Bambu Lab** (46 Produktlinien, ca. 300 Farben, 1,75 mm) und **UltiMaker** (PLA, Tough PLA, ABS, CPE,
+CPE+, PC, Nylon, PP, TPU 95A, PVA, Breakaway, PETG, PET CF, PPS CF; 2,85 mm).
 
-- Die **Datenbank**-Ansicht hat einen Hersteller-Filter (Alle / Bambu Lab / UltiMaker / Eigene).
-- Der **Bestand** ist in die Abschnitte **1,75 mm** und **2,85 mm** unterteilt;
-  die Reihenfolge laesst sich innerhalb eines Abschnitts aendern.
-- Eigene Materialien haben ein Feld **Filamentdurchmesser** (1,75 / 2,85 mm).
+- Je Linie: Schmelztemperatur, Glasuebergang, Vicat, HDT, Dichte, Zug-/Biegefestigkeit, Bruchdehnung, Biege-E-Modul,
+  Schlagzaehigkeit, Druck-/Betttemperatur, Trocknen, Duese, Gehaeuse, Besonderheiten.
+- Je Farbe: Vorschau, Name und **Bambu-Nummer** (Filament-Code · Variant-ID).
+- **Eigene Materialien:** "Eigenes Material anlegen" mit allen Eigenschaftsfeldern, **Filamentdurchmesser** (1,75 / 2,85 mm)
+  und beliebig vielen Farben (Name, Farbwahl, optionale Nummer); bearbeiten, loeschen, vergleichen, in den Bestand uebernehmen.
+
+### 11.5 Grenzen
+
+- Vorschaubilder sind *generierte Spulen-Illustrationen* (Farbe + Oberflaechen-Effekt), keine Produktfotos; eigene Fotos sind pro Bestandsfarbe moeglich.
+- Eigenschaftswerte sind Typwerte aus Datenblaettern; **leere Felder sind nicht verifiziert**. Fuer 13 von 46 Bambu-Linien
+  (PLA Lite/Pure/Palette/Translucent, PETG Matte, ASA Aero, TPU 75A/85A/90A, PPA-CF, Support for PLA/ABS/PLA-PETG) liegen nur
+  Temperatur-/Handhabungsdaten vor. Einzelne Datenblaetter enthalten offensichtliche Druckfehler.
+- UltiMaker-Farben sind RAL-Nummern; die Hex-Werte sind daraus **angenaehert**. Die Liste kann unvollstaendig sein.
+- Quellen: Bambu-Lab-Datenblaetter/Filament Guide, UltiMaker-TDS und Support-Artikel, SpoolmanDB (MIT, Farbwerte),
+  Bambu-Lab-RFID-Library (GPL-3.0, nur Fakten uebernommen).
 
 ---
 
 ## 12. DruckerFarm (virtuelle Werkstatt)
 
-Der dritte Reiter **DruckerFarm** zeigt eine gezeichnete Werkstatt in
-**Frontalansicht** (seit v2.25.0 im Stil eines Spiele-Regals: Wand mit
-Deckenlampen, orange Regalboeden, graue Pfosten mit Schrauben; seit v2.26.1 dunkel) mit Regalen,
-Arbeitsplatten, Druckern und AMS-Einheiten. Alle Zeichnungen sind eigene
-Grafiken; die Demo-Daten auf den Bildern sind erfunden.
+Der Reiter **DruckerFarm** zeigt die Werkstatt als gezeichnete **Frontalansicht**: dunkler Raum, Lampen mit Lichtkegel,
+orange Regalboeden, graue Pfosten, Arbeitsplatten, Drucker und AMS. Der Status der echten Drucker wird alle 3 s uebernommen.
+Alle Grafiken sind selbst gezeichnet; die Namen und Werte auf den Bildern sind erfundene Demo-Daten.
 
 ![DruckerFarm in Frontalansicht mit Fortschrittsbalken am Regalboden](docs/farm_front.png)
 
-*Frontalansicht: Je Drucker zeigt der Balken am Regalboden den Fortschritt und die
-Restzeit (orange = druckt, gelb = pausiert, rot = Fehler, gruen = bereit, grau = offline).
-Das AMS zeigt die Spulen in der echten Farbe des geladenen Materials.*
+### 12.1 Schnellstart
 
-- **Zwei Schritte (seit v2.26.0)**: Das Einstellungsmenue hat zwei Reiter.
-  **1 · Werkstatt bauen**: nur Regale und Arbeitsplatten - frei platzieren (per Maus ziehen oder Pfeiltasten),
-  Breite/Tiefe/Regalboeden einstellen, **Duplizieren**, Loeschen. Drucker und AMS sind dabei gesperrt
-  (ausgegraut), sodass man die Werkstatt in Ruhe bauen kann, **bevor** Geraete platziert werden.
-  **2 · Geraete platzieren**: Drucker und AMS hinzufuegen und auf Regalboeden/Platten ziehen; Regale und Platten
-  sind dann gesperrt, damit nichts versehentlich verrutscht. Ohne Geraete startet das Menue in Schritt 1, mit
-  Geraeten in Schritt 2; man kann jederzeit wechseln. Wird ein Regal/eine Platte in Schritt 1 verschoben, **wandern
-  die daraufstehenden Drucker/AMS mit**.
+1. Reiter **DruckerFarm** → **Einstellungen**.
+2. **Schritt 1 · Werkstatt bauen:** Regale und Arbeitsplatten hinzufuegen und platzieren.
+3. **Schritt 2 · Geraete platzieren:** Drucker und AMS hinzufuegen, auf Boeden/Platten ziehen, dem echten Drucker zuweisen.
+4. **Fertig** - die Szene zeigt jetzt den Live-Status. **PNG**/**SVG** exportieren die Szene.
 
-**Export (seit v2.28.0)**: Oberhalb der Szene exportieren die Knoepfe **PNG** und **SVG** die Werkstatt als Bild
-(ohne Bearbeitungshilfen, mit Druckernamen; PNG in hoher Aufloesung, SVG verlustfrei mit eingebettetem Stil). Dateiname
-`Werkstatt-JJJJ-MM-TT`.
+Das Layout wird in `farm_layout.json` gespeichert (steht in `.gitignore`).
 
-![Exportiertes Bild der Werkstatt (PNG)](docs/farm_export.png)
+### 12.2 Bedienung
 
-**AMS auf Regalboden ueber dem Drucker (seit v2.28.0)**: Beim Ablegen ueber einem Drucker auf demselben Boden steht das AMS
-auf dem Drucker. Waehlt man in den Eigenschaften des AMS einen **anderen Regalboden** (z. B. den direkt darueber), bleibt es
-auf diesem Boden stehen und springt nicht mehr auf den Drucker; die Wahl wird gespeichert.
+| Aktion | So geht es |
+|---|---|
+| Objekt auswaehlen | Anklicken (Bambu-Drucker ebenso wie Regale) |
+| Verschieben | Mit der Maus ziehen oder Pfeiltasten |
+| Loeschen | Entf oder Knopf im Auswahl-Bereich |
+| Duplizieren | Knopf im Auswahl-Bereich (Schritt 1) |
+| Regalboden hoehenverstellen | Boden ziehen (Raster 5 cm) oder Feld "Boden n: Hoehe (cm)" |
+| Ganzes Regal verschieben | An Pfosten/freier Flaeche ziehen, oder **Shift** + Ziehen an einem Boden |
+| Zoom | 100-400 % ueber die Schaltflaechen oberhalb der Szene |
+
+Die Szene passt sich der Fensterhoehe an, sodass die **komplette Werkstatt ohne Scrollen** auf einem normalen Bildschirm
+sichtbar ist (Zoom weiterhin moeglich).
+
+### 12.3 Schritt 1: Werkstatt bauen
+
+![Schritt 1 - Werkstatt bauen](docs/farm_build.png)
+
+- **Regale** (1-5 Boeden) und **Arbeitsplatten** hinzufuegen, Breite/Tiefe/Boeden einstellen.
+- **Regalboeden frei platzieren** (seit v2.27.0): jeder Boden hat eine eigene Hoehe (0-270 cm).
+- Drucker und AMS sind in diesem Schritt **gesperrt** (ausgegraut), damit nichts verrutscht.
+- Wird ein Regal/eine Platte oder ein Boden verschoben, **wandern daraufstehende Drucker/AMS mit**.
+
+### 12.4 Schritt 2: Geraete platzieren
+
+![Einstellungsmenue der DruckerFarm](docs/farm_edit.png)
+
+- **Drucker:** Bambu Lab (X1 Carbon, X1E, P1S, P1P, P2S, A1, A1 mini, A2L, H2D, H2S, H2C, X2D) und UltiMaker (S7, S5, S3, Ultimaker 3, Ultimaker 2+).
+  Beim Platzieren wird das Modell gewaehlt und der **reale Drucker** aus dem Dashboard zugewiesen (Liste nach Hersteller gefiltert).
+  Liegt ein Drucker ueber einem Regal oder einer Platte, steht er darauf (Boden waehlbar).
+- **AMS** (AMS, AMS 2 Pro, AMS lite, AMS HT): einem Bambu-Drucker und einer AMS-Nummer zugeordnet, zeigt in jedem Fach eine Spule
+  in der **echten Farbe** des geladenen Materials (Restmenge = Spulengroesse, leeres Fach = gestrichelt).
+- Regale und Platten sind in diesem Schritt gesperrt.
+- Ohne Geraete startet das Menue in Schritt 1, sonst in Schritt 2; ein Wechsel ist jederzeit moeglich.
+
+**AMS auf dem Drucker oder auf dem Boden darueber (seit v2.28.0):** Wird ein AMS ueber einem Drucker auf **demselben Boden**
+abgelegt, steht es auf dem Drucker und erbt dessen Zuordnung. Waehlt man in den AMS-Eigenschaften einen **anderen Regalboden**
+(z. B. den direkt darueber), bleibt es dort stehen und springt nicht mehr auf den Drucker. Diese Wahl wird gespeichert.
 
 ![AMS auf dem Drucker (unten) und auf dem Regalboden darueber (oben)](docs/farm_ams_board.png)
 
-**Regalboeden frei platzieren (seit v2.27.0)**: In Schritt 1 laesst sich jeder Regalboden einzeln in der Hoehe setzen
-- per Maus (Boden nach oben/unten ziehen, Raster 5 cm) oder ueber die Felder "Boden n: Hoehe (cm)" im Auswahl-Bereich.
-Daraufstehende Drucker/AMS wandern mit dem Boden. Ein Regal als Ganzes verschiebt man an den Pfosten/freier Flaeche
-oder mit gedrueckter Umschalttaste (Shift) an einem Boden.
+### 12.5 Anzeige im Betrieb
 
-**Ganzer Raum auf einen Blick (seit v2.27.0)**: Die Szene passt sich der Fensterhoehe an, sodass die komplette Werkstatt
-auf einem normalen Bildschirm ohne Scrollen sichtbar ist (Zoom weiterhin moeglich).
+| Zustand | Balken am Regalboden | Darstellung |
+|---|---|---|
+| Druckt | orange, Fuellstand = Fortschritt, Text = Restzeit | bewegte Achsen, wachsendes Teil, Innenlicht, gruene Lampe |
+| Pausiert | gelb | gelbe Lampe |
+| Fehler | rot, "Fehler" | rot blinkend, Warndreieck |
+| Bereit | gruen, "Bereit" | Innenlicht, atmende blaue Lampe |
+| Offline | grau, "Offline" | ausgegraut |
 
-![Schritt 1 - Werkstatt bauen: Regale und Arbeitsplatten frei platzieren](docs/farm_build.png)
+- **Tooltip:** Mit der Maus ueber einem Drucker: Status, Datei, Fortschritt, Restzeit, Temperaturen; ueber dem AMS die Fach-Belegung.
+- **Namen:** unter den Balken im Bearbeiten-Modus, sonst beim Ueberfahren.
 
-- **Aufbau**: Button **Einstellungen** (im Reiter) oeffnet das Bearbeiten-Menue:
-  Regale (1-5 Boeden) und Arbeitsplatten hinzufuegen, per Maus ziehen oder mit
-  den Pfeiltasten verschieben (Entf = loeschen), Groesse/Boeden einstellen.
-- **Drucker**: Bambu Lab X1 Carbon, X1E, P1S, P2S, P1P, A1, A1 mini, H2D sowie
-  UltiMaker S7, S5, S3, Ultimaker 3 und Ultimaker 2+. Beim Platzieren legt man
-  Typ/Modell fest und weist den **realen Drucker** aus dem Dashboard zu
-  (Auswahl nach Hersteller gefiltert). Liegt ein Drucker ueber einem Regal oder
-  einer Platte, steht er darauf (Regalboden waehlbar).
-- **AMS** (AMS, AMS 2 Pro, AMS lite, AMS HT) sind frei platzierbar, einem
-  Bambu-Drucker und einer AMS-Nummer zugeordnet und zeigen in jedem Fach eine
-  Spule in der **echten Farbe** des geladenen Materials (Restmenge = Spulengroesse,
-  leeres Fach = gestrichelt).
-- **Animationen**: *Druckt* (bewegte Achsen, wachsendes Teil nach Fortschritt,
-  Innenlicht, gruene Lampe), *Leerlauf* (Innenlicht, atmende blaue Lampe),
-  *Pausiert* (gelbe Lampe), *Fehler* (rot blinkend, Warndreieck), *Offline*
-  (ausgegraut, dunkel).
-- **Tooltip**: Mit der Maus ueber einem Drucker erscheinen Status, Datei,
-  Fortschritt, Restzeit, Temperaturen; ueber dem AMS die Fach-Belegung.
-- Das Layout wird in `farm_layout.json` gespeichert (in `.gitignore`).
+![Zoom auf zwei Drucker mit AMS](docs/farm_zoom.png)
 
-![Einstellungsmenue der DruckerFarm (Hinzufuegen, Auswahl, Regalboden)](docs/farm_edit.png)
+### 12.6 Export (seit v2.28.0)
 
-*Einstellungen: Moebel, Drucker und AMS hinzufuegen, Modell/realen Drucker/Regalboden waehlen.
-Im Bearbeiten-Modus erscheinen die Druckernamen unter den Balken, sonst beim Ueberfahren mit der Maus.*
+Die Knoepfe **PNG** und **SVG** oberhalb der Szene speichern die Werkstatt als Bild - ohne Bearbeitungshilfen, mit Druckernamen.
+PNG in hoher Aufloesung, SVG verlustfrei (Stil eingebettet, Systemschrift Arial/Helvetica). Dateiname `Werkstatt-JJJJ-MM-TT`.
+Animationen sind im Export statisch.
 
-**Eingelegte Rollen im Materiallager (seit v2.24.0, Darstellung seit v2.28.0)**: Das Programm liest die per MQTT
-gemeldeten AMS-Faecher (`/api/status`, alle 5 s, nur verbundene Drucker, leere Faecher ignoriert) und ordnet sie dem
-Katalog zu (Sorte + Farbe). Im Reiter "Mein Bestand" erscheint an der jeweiligen Rolle (Kachel) eine **kleine Markierung**
-mit Anzahl und Tooltip (Drucker, AMS-Fach, Restmenge) - es gibt keinen eigenen Abschnitt mehr. Die Bestandsmengen werden
-dadurch NICHT veraendert.
+![Exportiertes Bild der Werkstatt (PNG)](docs/farm_export.png)
 
-**Abgerundete Drucker (seit v2.24.0)**: Gehaeuse, Rahmen, Scheiben und Sockel mit Rundungen statt scharfer Kanten.
+### 12.7 Zusammenspiel mit dem Materiallager
 
-**Dunkle Umgebung (seit v2.26.1)**: Wand, Seitenwand und Boden sind wieder dunkel im Dashboard-Design (Lichtkegel der Lampen dezent, Regale gedaempft); die Bilder in `docs/` zeigen diesen Stand.
+Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung im Materiallager (siehe 11.3).
 
-**Neuer Zeichenstil (seit v2.25.0)**: Orientierung an einem Spiele-Screenshot: reine Frontansicht, duenne dunkle
-Konturen, weicher Glanz auf den Flaechen, Kontaktschatten unter den Druckern, orange Regalboeden mit heller
-Vorderkante, graue Pfosten mit Schrauben, Deckenlampen mit Lichtkegel ueber jedem Regal und ein
-**Fortschrittsbalken je Drucker** auf der Vorderkante des Bodens (Fuellstand = Fortschritt, Text = Restzeit
-bzw. Zustand "Bereit/Fehler/Offline"). Die Druckernamen werden nur beim Ueberfahren und im Bearbeiten-Modus gezeigt.
+### 12.8 Modelle und Zeichenstil
 
-**Frontalansicht + Zoom (seit v2.23.0)**: Die Regale werden fast direkt von vorne gezeigt (flache
-Schraegprojektion, nur leichter Tiefenversatz). Frontflaechen der Drucker sind unverzerrt, dadurch viel
-mehr Details aus den Herstellerfotos (Tuerrahmen, Schrauben, Griffe, Display-Oberflaechen, Schriftzuege,
-Bowdenschlaeuche, Spulen im AMS). Zoom 100-400 % ueber die Schaltflaechen oberhalb der Szene.
+- **Stil:** reine Frontansicht (leichter Tiefenversatz), duenne dunkle Konturen, weicher Glanz, Kontaktschatten, abgerundete Gehaeuse,
+  Tueren der Bambu-Drucker mit scharfen Ecken. Frontflaechen sind unverzerrt, dadurch viele Details (Tuerrahmen, Schrauben, Griffe,
+  Displays, Schriftzuege, Bowdenschlaeuche, Spulen).
+- **Bambu Lab:** X1C/X1E silber mit dunkler Glasfront und Display; P1S schwarz mit kleinem LCD; P2S grau; H2D/H2S/H2C/X2D dunkel mit
+  Seitenfenster und Doppelkopf; A1/A2L mit zwei Saeulen und Querbalken; A1 mini mit einer Saeule.
+- **UltiMaker:** S5/S7/S3 weiss mit hellblauem Glas, Display unten, Bowdenschlaeuche oben (S5 Doppeltuer); Ultimaker 2+ weisser offener
+  Rahmen mit rotem Display und Drehknopf.
 
-![Zoom auf zwei Drucker mit AMS (abgerundete Gehaeuse, Fortschrittsbalken)](docs/farm_zoom.png)
+### 12.9 Grenzen
 
-**Modelle (seit v2.22.2 nach Herstellerfotos)**: Gehaeuse in Herstellermassen.
-Bambu X1C/X1E silber mit dunkler Glasfront, Glasdeckel, aufgesetztem Display
-oben links, Seitenwand mit Logo; P1S schwarz mit kleinem LCD; P2S grau;
-X2D/H2D/H2S/H2C dunkel mit Seitenfenster bzw. hellen Saeulen/Seitenteil und
-Doppelkopf; A1 und A2L mit zwei Saeulen und Querbalken, A1 mini mit einer
-Saeule rechts (Portal steigt mit dem Teil); UltiMaker S5/S7/S3 weiss mit
-hellblauem Glas, Display unten, Bowdenschlaeuchen oben (S5 Doppeltuer);
-Ultimaker 2+ weisser offener Rahmen mit rotem Display und Drehknopf.
-**AMS** (AMS, AMS 2 Pro, AMS lite, AMS HT): dunkle Box mit Haube und Spulen in
-den echten Farben; liegt ein AMS ueber einem Drucker, steht es auf ihm und
-uebernimmt dessen Zuordnung. Neue Modelle: A2L, H2S, H2C, X2D (Massen geschaetzt).
+- Die Modelle sind **stilisierte Eigenzeichnungen** nach Abmessungen und Beschreibungen (keine Fotos/CAD-Daten).
+- Nicht verifiziert: Massen von A2L/H2S/H2C/X2D, Aussehen von S7, S3, UM3, P1P und H2C.
+- Der PNG-Export wurde nur in Chromium getestet.
 
-**Grenzen**: Die Modelle sind selbst gezeichnete, stilisierte Nachbauten nach
-Abmessungen und Beschreibungen (keine Fotos oder CAD-Daten). Einzelne Details
-(Massen von A2L/H2S/H2C/X2D, Aussehen von S7, S3, UM3, P1P, H2C) sind nicht verifiziert. Der Status wird alle 3 s aktualisiert.
+### 12.10 Versionsverlauf der DruckerFarm
+
+| Version | Neu |
+|---|---|
+| 2.22 | Reiter DruckerFarm, Modelle nach Herstellerfotos |
+| 2.23 | Frontalansicht, Zoom, mehr Details |
+| 2.24 | Abgerundete Drucker, eingelegte Rollen im Materiallager |
+| 2.25 | Zeichenstil nach Spiele-Vorbild, Fortschrittsbalken |
+| 2.26 | Zwei Schritte (Werkstatt bauen / Geraete platzieren), Duplizieren; 2.26.1 dunkle Umgebung |
+| 2.27 | Freie Regalboeden, Raum passt auf den Bildschirm, Bambu-Drucker waehlbar, scharfe Tueren |
+| 2.28 | Export (PNG/SVG), AMS auf Boden ueber Drucker, Markierung statt Abschnitt im Materiallager |

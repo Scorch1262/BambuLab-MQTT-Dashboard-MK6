@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.28.0"
+APP_VERSION = "2.31.1"
 
 import os
 import sys
@@ -6726,7 +6726,9 @@ def api_materials_stock_put():
 # die Darstellung (isometrisches SVG) entsteht komplett im Browser.
 # ----------------------------------------------------------------------
 FARM_LAYOUT_PATH = os.path.join(base_dir(), "farm_layout.json")
-FARM_TYPES = {"shelf", "bench", "printer", "ams"}
+FARM_TYPES = {"shelf", "bench", "printer", "ams", "room"}
+FARM_ROOM_KINDS = {"fan", "sensor", "camera", "lamp"}
+FARM_SENSOR_KINDS = {"temp", "hum", "other"}
 _farm_lock = threading.Lock()
 
 
@@ -6747,6 +6749,35 @@ def _clean_farm_object(o):
         "y": _farm_int(o.get("y"), 0, 60, 0),
         "level": _farm_int(o.get("level"), 0, 5, 0),
     }
+    if t == "room":
+        # v2.29.0: Raum-Objekte (Abluft, Sensor-Anzeige, Kamera, Leuchte) haengen an der Rueckwand (x in halben Zellen, z in cm)
+        kind = o.get("kind") if o.get("kind") in FARM_ROOM_KINDS else "fan"
+        xv = o.get("x")
+        out["kind"] = kind
+        out["x"] = max(0.0, min(60.0, round(float(xv) * 2) / 2)) if isinstance(xv, (int, float)) and not isinstance(xv, bool) else 0.0
+        out["y"] = 0
+        out["level"] = 0
+        out["z"] = _farm_int(o.get("z"), 0, 290, 150)
+        def _s(key, n):
+            v = o.get(key)
+            return str(v).strip()[:n] if isinstance(v, (str, int, float)) and not isinstance(v, bool) else ""
+        out["label"] = _s("label", 40)
+        if kind in ("fan", "lamp"):
+            out["ref"] = _s("ref", 120)
+            out["topic"] = _s("topic", 200)
+            out["on_vals"] = _s("on_vals", 80)
+        elif kind == "sensor":
+            out["w"] = _farm_int(o.get("w"), 2, 6, 4)
+            for suf in ("", "2"):
+                out["topic" + suf] = _s("topic" + suf, 200)
+                out["unit" + suf] = _s("unit" + suf, 12)
+            out["name1"] = _s("name1", 30)
+            out["name2"] = _s("name2", 30)
+            out["k1"] = o.get("k1") if o.get("k1") in FARM_SENSOR_KINDS else "other"
+            out["k2"] = o.get("k2") if o.get("k2") in FARM_SENSOR_KINDS else "other"
+        else:
+            out["cam"] = _s("cam", 80)
+        return out
     if t in ("shelf", "bench"):
         out["w"] = _farm_int(o.get("w"), 1, 20, 6)
         out["d"] = _farm_int(o.get("d"), 1, 12, 3)
@@ -6764,6 +6795,54 @@ def _clean_farm_object(o):
             # v2.28.0: Regalboden wurde bewusst gewaehlt (z. B. direkt ueber dem Drucker) -> nicht auf den Drucker springen
             out["manual_level"] = bool(o.get("manual_level"))
     return out
+
+
+# v2.29.0: Signale fuer die Raum-Objekte der DruckerFarm (Sensoren/Schalter des zweiten MQTT-Brokers + Kameras)
+@app.route("/api/farm/signals", methods=["GET"])
+def api_farm_signals():
+    extras = []
+    for pc in dash.cfg.get("printers", []):
+        for ex in pc.get("extras", []):
+            if ex.get("kind") not in ("sensor", "switch"):
+                continue
+            item = {"ref": "p:%s:%s" % (pc.get("id"), ex.get("id")), "kind": ex.get("kind"), "name": ex.get("label") or "",
+                    "owner": pc.get("name") or "", "topic": ex.get("topic") or "", "unit": ex.get("unit") or "",
+                    "display": ex.get("display") or "generic"}
+            extras.append(item)
+    for ex in dash.cfg.get("standalone_extras", []):
+        if ex.get("kind") not in ("sensor", "switch"):
+            continue
+        extras.append({"ref": "s:%s" % ex.get("id"), "kind": ex.get("kind"), "name": ex.get("label") or "", "owner": "",
+                       "topic": ex.get("topic") or "", "unit": ex.get("unit") or "", "display": ex.get("display") or "generic"})
+    values = {}
+    for tp in request.args.getlist("t")[:60]:
+        v = dash.extras.get_value(tp)
+        if v is not None:
+            values[tp] = v
+    cams = [{"ref": "c:%s" % c.get("id"), "name": c.get("name") or ""} for c in dash.get_rtsp_cameras()]
+    out = {"extras": extras, "values": values, "cameras": cams}
+    if request.args.get("disc"):
+        out["topics"] = [x["topic"] for x in dash.extras.list_topics(300)]
+    return jsonify(out)
+
+
+@app.route("/api/farm/switch", methods=["POST"])
+def api_farm_switch():
+    data = request.get_json(force=True, silent=True) or {}
+    ref = str(data.get("ref") or "")
+    action = str(data.get("action") or "").strip().lower()
+    if action not in ("on", "off"):
+        return jsonify({"error": "action muss 'on' oder 'off' sein."}), 400
+    parts = ref.split(":")
+    if len(parts) == 3 and parts[0] == "p":
+        ok, err = dash.send_extra_command(parts[1], parts[2], action)
+    elif len(parts) == 2 and parts[0] == "s":
+        ok, err = dash.send_standalone_extra_command(parts[1], action)
+    else:
+        return jsonify({"error": "Ungueltiger Schalter."}), 400
+    if not ok:
+        return jsonify({"error": err}), 400
+    return jsonify({"ok": True})
 
 
 @app.route("/api/farm/layout", methods=["GET"])
@@ -7719,6 +7798,14 @@ def _restart_process():
                 os._exit(0)
             os.execve(exe, [exe] + sys.argv[1:], env)
         else:
+            if not sys.platform.startswith("win"):
+                # v2.31.0: Werkzeug legt den Listen-Socket vererbbar an - nach execv blieb er offen und blockierte den Port
+                # ("Address already in use"). Alle Dateideskriptoren ab 3 vor dem Neustart schliessen.
+                try:
+                    sys.stdout.flush(); sys.stderr.flush()
+                except Exception:
+                    pass
+                os.closerange(3, 65536)
             os.execv(sys.executable, [sys.executable] + sys.argv)
     except Exception as e:
         print(f"Neustart nach Update fehlgeschlagen: {e} - bitte Dashboard manuell neu starten.")
@@ -7774,9 +7861,20 @@ def api_log_clear():
     return jsonify({"ok": True})
 
 
+BOOT_ID = uuid.uuid4().hex[:12]  # v2.31.0: aendert sich bei jedem Prozessstart (Erkennung eines Neustarts im Browser)
+
+
 @app.route("/api/version", methods=["GET"])
 def api_version():
-    return jsonify({"version": APP_VERSION})
+    return jsonify({"version": APP_VERSION, "boot": BOOT_ID})
+
+
+@app.route("/api/restart", methods=["POST"])
+def api_restart():
+    """v2.31.0: Dienst neu starten (Button in den Einstellungen) - gleicher Mechanismus wie nach einem Update."""
+    print("Neustart ueber die Einstellungen angefordert.")
+    threading.Thread(target=_restart_process, daemon=True).start()
+    return jsonify({"ok": True})
 
 
 @app.route("/camera/<printer_id>")
@@ -8431,6 +8529,15 @@ INDEX_HTML = r"""
   .pf-txt{ pointer-events:none; font-family:var(--sans); }
   .pf-label{ opacity:0; transition:opacity .15s; font-size:7px; fill:#c9d1d9; pointer-events:none; paint-order:stroke; stroke:#0c1015; stroke-width:2px; }
   .pf-lamp,.pf-warn,.pf-light{ display:none; }
+  .pf-spin{ animation:pfSpin .5s linear infinite; animation-play-state:paused; transform-origin:0 0; }
+  .pf-spin.on{ animation-play-state:running; }
+  @keyframes pfSpin{ to{ transform:rotate(360deg); } }
+  .pf-air{ animation:pfAir 1.7s linear infinite; opacity:0; }
+  @keyframes pfAir{ 0%{ transform:translateY(0); opacity:0; } 15%{ opacity:.9; } 100%{ transform:translateY(calc(-1 * var(--air))); opacity:0; } }
+  .pf-rec{ animation:pfBlink 1.6s infinite; }
+  .pf-g.pf-dropover{ filter:drop-shadow(0 0 6px #3fb950) drop-shadow(0 0 2px #3fb950); }
+  #farmSvg:not(.edit) .pf-furn > .pf-hit{ pointer-events:none; }
+  #farmSvg:not(.edit) .pf-room .pf-hit{ cursor:pointer; }
   .pf-g .pf-bedy,.pf-g .pf-headx,.pf-g .pf-heady{ animation-play-state:paused; }
   @keyframes pfMove{ from{ transform:translate(0,0); } to{ transform:translate(var(--tx),var(--ty)); } }
   @keyframes pfBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.15; } }
@@ -8466,6 +8573,14 @@ INDEX_HTML = r"""
   .mt-bar input,.mt-bar select,.mt-cmpsel select{ background:#0d1014; border:1px solid var(--border); color:var(--text); padding:9px 10px; border-radius:6px; font-size:13px; }
   .mt-bar input{ min-width:260px; }
   .mt-note{ color:var(--text-dim); font-size:12px; margin:14px 0; line-height:1.5; }
+  .mt-cards{ display:flex; flex-wrap:wrap; gap:14px; align-items:stretch; margin-bottom:14px; }
+  .mt-cards > .mt-card{ display:flex; flex-direction:column; }
+  .mt-cards > .mt-card > .mt-body{ flex:1; display:flex; flex-direction:column; }
+  .mt-cards > .mt-card .mt-par{ margin-top:auto; }
+  .mt-cards > .mt-card > .mt-head{ align-content:flex-start; }
+  .mt-cards > .mt-card{ margin-bottom:0; flex:1 1 100%; min-width:0; }
+  .mt-cards > .mt-card.sm{ flex:1 1 calc(var(--n, 3) * 142px + 44px); max-width:100%; min-width:300px; }
+  .mt-cards > .mt-card.sm:has(details[open]){ flex-basis:100%; }
   .mt-card{ background:var(--panel); border:1px solid var(--border); border-radius:10px; margin-bottom:14px; }
   .mt-card > summary,.mt-card > .mt-head{ list-style:none; cursor:pointer; padding:14px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .mt-card > summary::-webkit-details-marker{ display:none; }
@@ -8723,6 +8838,17 @@ INDEX_HTML = r"""
     </div>
     <button class="btn upd-btn" id="updateBtn" onclick="updateClick()" title="Update" data-i18n-title="upd_title">&#8635; <span data-i18n="upd_btn">Update</span></button>
     <span class="hint-text" id="updateStatusText" style="margin-left:10px;"></span>
+  </div>
+
+  <!-- v2.31.0: Dienst neu starten -->
+  <div class="settings-section">
+    <h2 data-i18n="restart_title">Dienst neu starten</h2>
+    <div class="hint-text" data-i18n="restart_hint">
+      Startet das Dashboard neu (z. B. nach Aenderungen an der config.json oder wenn eine Verbindung haengt).
+      Die Seite laedt danach automatisch neu.
+    </div>
+    <button class="btn" id="restartBtn" onclick="restartClick()">&#8635; <span data-i18n="restart_btn">Dienst neu starten</span></button>
+    <span class="hint-text" id="restartStatusText" style="margin-left:10px;"></span>
   </div>
 
   <div class="settings-section">
@@ -9321,6 +9447,48 @@ de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
   upd_btn: "Update",
+  restart_title: "Dienst neu starten",
+  restart_hint: "Startet das Dashboard neu (z. B. nach Änderungen an der config.json oder wenn eine Verbindung hängt). Die Seite lädt danach automatisch neu.",
+  restart_btn: "Dienst neu starten",
+  restart_confirm: "Dashboard jetzt neu starten? Laufende Uploads und Kamerastreams werden kurz unterbrochen.",
+  restart_running: "Dashboard startet neu ...",
+  restart_failed: "Der Neustart konnte nicht ausgelöst werden.",
+  farm_tip_ams_temp: "Temperatur",
+  farm_tip_ams_hum: "Feuchte",
+  farm_tip_level: "Stufe {n}",
+  farm_drop_none: "Bitte die Datei auf einen Drucker ziehen.",
+  farm_drop_unassigned: "Diesem Drucker ist noch kein echter Drucker zugewiesen.",
+  farm_drop_unsupported: "Dieser Druckertyp unterstützt keinen Druck per Drag & Drop.",
+  farm_tip_drop: "G-Code-Datei hierher ziehen zum Drucken",
+  farm_room: "Raum & Technik",
+  farm_fan: "Abluft",
+  farm_sensor: "Sensor-Anzeige",
+  farm_camera: "Kamera",
+  farm_lamp: "Leuchte",
+  farm_label: "Beschriftung",
+  farm_xpos: "Position an der Wand (Zellen)",
+  farm_height: "Höhe (cm)",
+  farm_switch_src: "Schalter (MQTT)",
+  farm_state_src: "Statusquelle (optional)",
+  farm_topic: "MQTT-Topic",
+  farm_on_vals: "Werte für „Ein“ (Komma-getrennt)",
+  farm_channel: "Anzeige {n}",
+  farm_unit: "Einheit",
+  farm_kind: "Art",
+  farm_k_temp: "Temperatur",
+  farm_k_hum: "Luftfeuchte",
+  farm_k_other: "Sonstiges",
+  farm_width: "Breite (Zellen)",
+  farm_pick: "– wählen –",
+  farm_pick_sensor: "Sensor übernehmen",
+  farm_cam_src: "Kamera-Quelle",
+  farm_tip_on: "Ein",
+  farm_tip_off: "Aus",
+  farm_tip_unknown: "Zustand unbekannt",
+  farm_tip_click_toggle: "Klicken zum Schalten",
+  farm_tip_click_cam: "Klicken für Live-Bild",
+  farm_hist_hint: "Der Verlauf (Graph) entsteht im Browser und geht beim Neuladen verloren.",
+  farm_room_hint: "Hängt an der Rückwand: ziehen oder Pfeiltasten (←/→ seitlich, ↑/↓ Höhe). Schalter und Sensoren kommen aus „MQTT-Geräte“ in den Einstellungen.",
   farm_export: "Export",
   farm_ams_hint: "Gleicher Regalboden wie der Drucker darunter = AMS steht auf dem Drucker. Anderen Boden wählen (z. B. direkt darüber) = AMS steht auf diesem Regalboden.",
   mat_loaded_extra: "Eingelegt, aber nicht im Bestand: {list}",
@@ -9673,6 +9841,48 @@ en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
   upd_btn: "Update",
+  restart_title: "Restart service",
+  restart_hint: "Restarts the dashboard (e.g. after editing config.json or when a connection hangs). The page reloads automatically afterwards.",
+  restart_btn: "Restart service",
+  restart_confirm: "Restart the dashboard now? Running uploads and camera streams will be interrupted briefly.",
+  restart_running: "Dashboard is restarting ...",
+  restart_failed: "The restart could not be triggered.",
+  farm_tip_ams_temp: "Temperature",
+  farm_tip_ams_hum: "Humidity",
+  farm_tip_level: "Level {n}",
+  farm_drop_none: "Please drop the file onto a printer.",
+  farm_drop_unassigned: "No real printer is assigned to this printer yet.",
+  farm_drop_unsupported: "This printer type does not support printing by drag & drop.",
+  farm_tip_drop: "Drop a G-code file here to print",
+  farm_room: "Room & equipment",
+  farm_fan: "Exhaust fan",
+  farm_sensor: "Sensor display",
+  farm_camera: "Camera",
+  farm_lamp: "Light",
+  farm_label: "Label",
+  farm_xpos: "Position on wall (cells)",
+  farm_height: "Height (cm)",
+  farm_switch_src: "Switch (MQTT)",
+  farm_state_src: "State source (optional)",
+  farm_topic: "MQTT topic",
+  farm_on_vals: "Values meaning \"on\" (comma separated)",
+  farm_channel: "Reading {n}",
+  farm_unit: "Unit",
+  farm_kind: "Type",
+  farm_k_temp: "Temperature",
+  farm_k_hum: "Humidity",
+  farm_k_other: "Other",
+  farm_width: "Width (cells)",
+  farm_pick: "- choose -",
+  farm_pick_sensor: "Take over sensor",
+  farm_cam_src: "Camera source",
+  farm_tip_on: "On",
+  farm_tip_off: "Off",
+  farm_tip_unknown: "state unknown",
+  farm_tip_click_toggle: "Click to switch",
+  farm_tip_click_cam: "Click for live image",
+  farm_hist_hint: "The graph history is kept in the browser and is lost on reload.",
+  farm_room_hint: "Hangs on the back wall: drag or use arrow keys (left/right sideways, up/down height). Switches and sensors come from \"MQTT devices\" in the settings.",
   farm_export: "Export",
   farm_ams_hint: "Same shelf board as the printer below = AMS sits on the printer. Pick another board (e.g. directly above) = AMS sits on that board.",
   mat_loaded_extra: "Loaded but not in stock: {list}",
@@ -10025,6 +10235,48 @@ fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
   upd_btn: "Mise a jour",
+  restart_title: "Redemarrer le service",
+  restart_hint: "Redemarre le tableau de bord (p. ex. apres modification de config.json ou si une connexion est bloquee). La page se recharge ensuite automatiquement.",
+  restart_btn: "Redemarrer le service",
+  restart_confirm: "Redemarrer le tableau de bord maintenant ? Les envois et flux camera en cours seront brievement interrompus.",
+  restart_running: "Redemarrage en cours ...",
+  restart_failed: "Le redemarrage n'a pas pu etre lance.",
+  farm_tip_ams_temp: "Temperature",
+  farm_tip_ams_hum: "Humidite",
+  farm_tip_level: "Niveau {n}",
+  farm_drop_none: "Deposez le fichier sur une imprimante.",
+  farm_drop_unassigned: "Aucune imprimante reelle n'est encore assignee.",
+  farm_drop_unsupported: "Ce type d'imprimante ne prend pas en charge l'impression par glisser-deposer.",
+  farm_tip_drop: "Deposez un fichier G-code ici pour imprimer",
+  farm_room: "Piece et equipement",
+  farm_fan: "Extraction d'air",
+  farm_sensor: "Affichage capteur",
+  farm_camera: "Camera",
+  farm_lamp: "Lampe",
+  farm_label: "Libelle",
+  farm_xpos: "Position sur le mur (cellules)",
+  farm_height: "Hauteur (cm)",
+  farm_switch_src: "Interrupteur (MQTT)",
+  farm_state_src: "Source d'etat (optionnel)",
+  farm_topic: "Topic MQTT",
+  farm_on_vals: "Valeurs pour « marche » (separees par des virgules)",
+  farm_channel: "Valeur {n}",
+  farm_unit: "Unite",
+  farm_kind: "Type",
+  farm_k_temp: "Temperature",
+  farm_k_hum: "Humidite",
+  farm_k_other: "Autre",
+  farm_width: "Largeur (cellules)",
+  farm_pick: "- choisir -",
+  farm_pick_sensor: "Reprendre un capteur",
+  farm_cam_src: "Source camera",
+  farm_tip_on: "Marche",
+  farm_tip_off: "Arret",
+  farm_tip_unknown: "etat inconnu",
+  farm_tip_click_toggle: "Cliquer pour commuter",
+  farm_tip_click_cam: "Cliquer pour l'image en direct",
+  farm_hist_hint: "Le graphique est conserve dans le navigateur et perdu au rechargement.",
+  farm_room_hint: "Fixe au mur du fond : glisser ou fleches (gauche/droite lateral, haut/bas hauteur). Interrupteurs et capteurs viennent des « appareils MQTT » dans les reglages.",
   farm_export: "Exporter",
   farm_ams_hint: "Meme etagere que l'imprimante dessous = AMS pose sur l'imprimante. Autre etagere (p. ex. juste au-dessus) = AMS pose sur cette etagere.",
   mat_loaded_extra: "Charge mais pas en stock : {list}",
@@ -10377,6 +10629,48 @@ es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
   upd_btn: "Actualizar",
+  restart_title: "Reiniciar el servicio",
+  restart_hint: "Reinicia el panel (p. ej. tras editar config.json o si una conexion se cuelga). La pagina se recarga despues automaticamente.",
+  restart_btn: "Reiniciar el servicio",
+  restart_confirm: "¿Reiniciar el panel ahora? Las subidas y transmisiones de camara en curso se interrumpiran brevemente.",
+  restart_running: "Reiniciando el panel ...",
+  restart_failed: "No se pudo iniciar el reinicio.",
+  farm_tip_ams_temp: "Temperatura",
+  farm_tip_ams_hum: "Humedad",
+  farm_tip_level: "Nivel {n}",
+  farm_drop_none: "Suelte el archivo sobre una impresora.",
+  farm_drop_unassigned: "Aun no hay una impresora real asignada.",
+  farm_drop_unsupported: "Este tipo de impresora no admite imprimir arrastrando y soltando.",
+  farm_tip_drop: "Suelte aqui un archivo G-code para imprimir",
+  farm_room: "Sala y equipos",
+  farm_fan: "Extractor",
+  farm_sensor: "Pantalla de sensor",
+  farm_camera: "Camara",
+  farm_lamp: "Luz",
+  farm_label: "Etiqueta",
+  farm_xpos: "Posicion en la pared (celdas)",
+  farm_height: "Altura (cm)",
+  farm_switch_src: "Interruptor (MQTT)",
+  farm_state_src: "Fuente de estado (opcional)",
+  farm_topic: "Topic MQTT",
+  farm_on_vals: "Valores para \"encendido\" (separados por comas)",
+  farm_channel: "Lectura {n}",
+  farm_unit: "Unidad",
+  farm_kind: "Tipo",
+  farm_k_temp: "Temperatura",
+  farm_k_hum: "Humedad",
+  farm_k_other: "Otro",
+  farm_width: "Ancho (celdas)",
+  farm_pick: "- elegir -",
+  farm_pick_sensor: "Tomar sensor",
+  farm_cam_src: "Fuente de camara",
+  farm_tip_on: "Encendido",
+  farm_tip_off: "Apagado",
+  farm_tip_unknown: "estado desconocido",
+  farm_tip_click_toggle: "Clic para conmutar",
+  farm_tip_click_cam: "Clic para imagen en vivo",
+  farm_hist_hint: "El grafico se guarda en el navegador y se pierde al recargar.",
+  farm_room_hint: "Va en la pared del fondo: arrastrar o flechas (izq./der. lateral, arriba/abajo altura). Interruptores y sensores vienen de \"dispositivos MQTT\" en los ajustes.",
   farm_export: "Exportar",
   farm_ams_hint: "Misma balda que la impresora de abajo = AMS sobre la impresora. Otra balda (p. ej. justo encima) = AMS sobre esa balda.",
   mat_loaded_extra: "Cargado pero sin stock: {list}",
@@ -10729,6 +11023,48 @@ zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
   upd_btn: "更新",
+  restart_title: "重启服务",
+  restart_hint: "重启仪表盘(例如修改 config.json 后或连接卡住时)。之后页面会自动刷新。",
+  restart_btn: "重启服务",
+  restart_confirm: "现在重启仪表盘吗?正在进行的上传和摄像头流会短暂中断。",
+  restart_running: "仪表盘正在重启 ...",
+  restart_failed: "无法触发重启。",
+  farm_tip_ams_temp: "温度",
+  farm_tip_ams_hum: "湿度",
+  farm_tip_level: "等级 {n}",
+  farm_drop_none: "请将文件拖到打印机上。",
+  farm_drop_unassigned: "尚未分配实际打印机。",
+  farm_drop_unsupported: "此打印机类型不支持拖放打印。",
+  farm_tip_drop: "将 G-code 文件拖到此处打印",
+  farm_room: "房间与设备",
+  farm_fan: "排风扇",
+  farm_sensor: "传感器显示",
+  farm_camera: "摄像头",
+  farm_lamp: "灯",
+  farm_label: "标签",
+  farm_xpos: "墙上位置(格)",
+  farm_height: "高度(厘米)",
+  farm_switch_src: "开关(MQTT)",
+  farm_state_src: "状态来源(可选)",
+  farm_topic: "MQTT 主题",
+  farm_on_vals: "表示“开”的值(逗号分隔)",
+  farm_channel: "读数 {n}",
+  farm_unit: "单位",
+  farm_kind: "类型",
+  farm_k_temp: "温度",
+  farm_k_hum: "湿度",
+  farm_k_other: "其他",
+  farm_width: "宽度(格)",
+  farm_pick: "- 选择 -",
+  farm_pick_sensor: "选用传感器",
+  farm_cam_src: "摄像头来源",
+  farm_tip_on: "开",
+  farm_tip_off: "关",
+  farm_tip_unknown: "状态未知",
+  farm_tip_click_toggle: "点击切换",
+  farm_tip_click_cam: "点击查看实时画面",
+  farm_hist_hint: "曲线历史保存在浏览器中,刷新后丢失。",
+  farm_room_hint: "挂在后墙上:拖动或用方向键(左右移动,上下调高度)。开关和传感器来自设置中的“MQTT 设备”。",
   farm_export: "导出",
   farm_ams_hint: "与下方打印机同一层板 = AMS 放在打印机上。选择其他层板(如正上方)= AMS 放在该层板上。",
   mat_loaded_extra: "已装载但不在库存中:{list}",
@@ -11081,6 +11417,48 @@ ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
   upd_btn: "更新",
+  restart_title: "サービスを再起動",
+  restart_hint: "ダッシュボードを再起動します(config.json の編集後や接続が止まったときなど)。その後ページは自動的に再読み込みされます。",
+  restart_btn: "サービスを再起動",
+  restart_confirm: "今すぐダッシュボードを再起動しますか?実行中のアップロードやカメラ配信は一時的に中断されます。",
+  restart_running: "ダッシュボードを再起動しています ...",
+  restart_failed: "再起動を開始できませんでした。",
+  farm_tip_ams_temp: "温度",
+  farm_tip_ams_hum: "湿度",
+  farm_tip_level: "レベル {n}",
+  farm_drop_none: "ファイルをプリンターにドロップしてください。",
+  farm_drop_unassigned: "実際のプリンターがまだ割り当てられていません。",
+  farm_drop_unsupported: "このプリンター種別はドラッグ&ドロップ印刷に対応していません。",
+  farm_tip_drop: "G-code ファイルをここにドロップして印刷",
+  farm_room: "部屋と設備",
+  farm_fan: "換気扇",
+  farm_sensor: "センサー表示",
+  farm_camera: "カメラ",
+  farm_lamp: "照明",
+  farm_label: "ラベル",
+  farm_xpos: "壁での位置(マス)",
+  farm_height: "高さ(cm)",
+  farm_switch_src: "スイッチ(MQTT)",
+  farm_state_src: "状態の取得元(任意)",
+  farm_topic: "MQTT トピック",
+  farm_on_vals: "「オン」を表す値(カンマ区切り)",
+  farm_channel: "表示 {n}",
+  farm_unit: "単位",
+  farm_kind: "種類",
+  farm_k_temp: "温度",
+  farm_k_hum: "湿度",
+  farm_k_other: "その他",
+  farm_width: "幅(マス)",
+  farm_pick: "- 選択 -",
+  farm_pick_sensor: "センサーを引き継ぐ",
+  farm_cam_src: "カメラの取得元",
+  farm_tip_on: "オン",
+  farm_tip_off: "オフ",
+  farm_tip_unknown: "状態不明",
+  farm_tip_click_toggle: "クリックで切替",
+  farm_tip_click_cam: "クリックでライブ映像",
+  farm_hist_hint: "グラフの履歴はブラウザ内に保持され、再読み込みで消えます。",
+  farm_room_hint: "奥の壁に取り付け:ドラッグまたは矢印キー(左右=横、上下=高さ)。スイッチとセンサーは設定の「MQTT デバイス」から。",
   farm_export: "エクスポート",
   farm_ams_hint: "下のプリンターと同じ棚板=AMSはプリンターの上。別の棚板(真上など)を選ぶ=その棚板の上に置かれます。",
   mat_loaded_extra: "セット中だが在庫なし:{list}",
@@ -11433,6 +11811,48 @@ tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
   upd_btn: "Guncelle",
+  restart_title: "Hizmeti yeniden baslat",
+  restart_hint: "Panoyu yeniden baslatir (ornegin config.json duzenlendikten sonra veya bir baglanti takildiginda). Sayfa sonra otomatik yenilenir.",
+  restart_btn: "Hizmeti yeniden baslat",
+  restart_confirm: "Pano simdi yeniden baslatilsin mi? Devam eden yuklemeler ve kamera akislari kisa sure kesilir.",
+  restart_running: "Pano yeniden baslatiliyor ...",
+  restart_failed: "Yeniden baslatma tetiklenemedi.",
+  farm_tip_ams_temp: "Sicaklik",
+  farm_tip_ams_hum: "Nem",
+  farm_tip_level: "Seviye {n}",
+  farm_drop_none: "Dosyayi bir yaziciya birakin.",
+  farm_drop_unassigned: "Bu yaziciya henuz gercek bir yazici atanmadi.",
+  farm_drop_unsupported: "Bu yazici turu surukle-birak ile yazdirmayi desteklemiyor.",
+  farm_tip_drop: "Yazdirmak icin G-code dosyasini buraya birakin",
+  farm_room: "Oda ve ekipman",
+  farm_fan: "Egzoz fani",
+  farm_sensor: "Sensor ekrani",
+  farm_camera: "Kamera",
+  farm_lamp: "Lamba",
+  farm_label: "Etiket",
+  farm_xpos: "Duvardaki konum (hucre)",
+  farm_height: "Yukseklik (cm)",
+  farm_switch_src: "Anahtar (MQTT)",
+  farm_state_src: "Durum kaynagi (istege bagli)",
+  farm_topic: "MQTT topic",
+  farm_on_vals: "\"Acik\" anlamina gelen degerler (virgulle)",
+  farm_channel: "Deger {n}",
+  farm_unit: "Birim",
+  farm_kind: "Tur",
+  farm_k_temp: "Sicaklik",
+  farm_k_hum: "Nem",
+  farm_k_other: "Diger",
+  farm_width: "Genislik (hucre)",
+  farm_pick: "- sec -",
+  farm_pick_sensor: "Sensoru al",
+  farm_cam_src: "Kamera kaynagi",
+  farm_tip_on: "Acik",
+  farm_tip_off: "Kapali",
+  farm_tip_unknown: "durum bilinmiyor",
+  farm_tip_click_toggle: "Degistirmek icin tikla",
+  farm_tip_click_cam: "Canli goruntu icin tikla",
+  farm_hist_hint: "Grafik gecmisi tarayicida tutulur, yenilemede kaybolur.",
+  farm_room_hint: "Arka duvara asilir: surukle veya ok tuslari (sag/sol yan, yukari/asagi yukseklik). Anahtar ve sensorler ayarlardaki \"MQTT cihazlari\"ndan gelir.",
   farm_export: "Disa aktar",
   farm_ams_hint: "Alttaki yaziciyla ayni raf = AMS yazicinin ustunde durur. Baska raf (or. hemen ustu) = AMS o rafta durur.",
   mat_loaded_extra: "Takili ama stokta yok: {list}",
@@ -14424,6 +14844,31 @@ async function updateClick(){
   }
 }
 
+// v2.31.0: Dienst neu starten - wartet, bis der Server mit anderer Boot-ID wieder antwortet, und laedt die Seite neu.
+async function restartClick(){
+  if(!confirm(t('restart_confirm'))) return;
+  const btn = document.getElementById('restartBtn'), st = document.getElementById('restartStatusText');
+  btn.disabled = true;
+  let boot = null;
+  try{ const v = await fetch('/api/version', {cache:'no-store'}).then(r => r.json()); boot = v.boot; }catch(e){}
+  try{
+    const r = await fetch('/api/restart', {method:'POST'});
+    if(!r.ok){ showToast(t('restart_failed'), 'err'); btn.disabled = false; return; }
+  }catch(e){ showToast(t('restart_failed'), 'err'); btn.disabled = false; return; }
+  showToast(t('restart_running'), 'ok'); if(st) st.textContent = t('restart_running');
+  let tries = 0, down = false;
+  const wait = async () => {
+    tries++;
+    try{
+      const v = await fetch('/api/version', {cache:'no-store'});
+      if(v.ok){ const j = await v.json(); if((boot && j.boot !== boot) || (!boot && down)){ location.reload(); return; } }
+    }catch(e){ down = true; }
+    if(tries < 200) setTimeout(wait, 1500);
+    else { showToast(t('upd_manual_restart'), 'err'); btn.disabled = false; if(st) st.textContent = ''; }
+  };
+  setTimeout(wait, 2500);
+}
+
 // v2.15.0: Log-Anzeige (Einstellungen). Pollt /api/log nur, solange der
 // Einstellungen-Modus offen ist.
 let logLast = 0, logTimer = null;
@@ -14830,7 +15275,6 @@ function matColorTile(l, c, inStock, owned){
     h += '<div style="margin-bottom:2px"><button class="btn-mini" title="' + matEsc(t('mat_move_left')) + '" onclick=\'matMoveItem(' + A + ',-1)\'>&#9664;</button> <button class="btn-mini" title="' + matEsc(t('mat_move_right')) + '" onclick=\'matMoveItem(' + A + ',1)\'>&#9654;</button></div>';
     h += '<button class="mt-star fv' + (owned.fav ? ' on' : '') + '" title="' + matEsc(t('mat_fav')) + '" onclick=\'matToggleItemFav(' + A + ')\'>&#9733;</button>';
     h += '<button class="btn-mini" title="' + matEsc(t('mat_reorder')) + '" onclick=\'matToggleReorder(' + A + ')\'>&#128722;</button>';
-    h += '<button class="btn-mini" title="' + matEsc(t('mat_photo')) + '" onclick=\'matPhoto(' + A + ')\'>&#128247;</button>';
     if(owned.photo) h += '<button class="btn-mini" title="' + matEsc(t('mat_photo_rm')) + '" onclick=\'matPhotoRm(' + A + ')\'>&#8856;</button>';
     h += '<button class="btn-mini" title="' + matEsc(t('mat_remove')) + '" onclick=\'matToggleItem(' + A + ')\'>&#10005;</button>';
   } else {
@@ -14870,11 +15314,13 @@ function matRenderStock(){
   const all = allIds.filter(id => matDiam(matLine(id)) === dm);
   if(!all.length) return;
   let nd = 0; all.forEach(id => { (byLine[id] || []).forEach(i => { nd += (i.qty == null ? 1 : i.qty); }); });
-  h += '<h3 class="mt-diam">' + matEsc(t('mat_diam_h', {d:String(dm).replace('.', ','), n:nd})) + '</h3>';
+  h += '<h3 class="mt-diam">' + matEsc(t('mat_diam_h', {d:String(dm).replace('.', ','), n:nd})) + '</h3><div class="mt-cards">';
   all.forEach((id, n) => {
     const l = matLine(id);
     const items = byLine[id] || [];
-    h += '<div class="mt-card"><div class="mt-head">' + matCardHead(l, items.length)
+    // v2.29.0: Typen mit wenigen Farben stehen nebeneinander (mehrere Zeilen werden zusammengefasst)
+    const small = items.length <= 5;
+    h += '<div class="mt-card' + (small ? ' sm' : '') + '"' + (small ? ' style="--n:' + Math.max(2, items.length) + '"' : '') + '><div class="mt-head">' + matCardHead(l, items.length)
       + '<span style="margin-left:auto"><button class="btn-mini" title="' + matEsc(t('mat_move_up')) + '"' + (n === 0 ? ' disabled' : '') + ' onclick="matMoveLine(' + matJa(id) + ',-1)">&#9650;</button> <button class="btn-mini" title="' + matEsc(t('mat_move_down')) + '"' + (n === all.length - 1 ? ' disabled' : '') + ' onclick="matMoveLine(' + matJa(id) + ',1)">&#9660;</button></span></div><div class="mt-body"><div class="mt-grid">';
     for(const it of items){
       const c = l.colors.find(x => x.name === it.color) || {name:it.color, hex:[], code:null, variant:null};
@@ -14884,6 +15330,7 @@ function matRenderStock(){
       + '<div style="margin-bottom:8px"><button class="btn-mini" onclick="matCmpFrom(0,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_a')) + '</button> <button class="btn-mini" onclick="matCmpFrom(1,' + matJa(l.id) + ')">' + matEsc(t('mat_cmp_set_b')) + '</button></div>'
       + matPropsTable(l) + '</details></div></div>';
   });
+  h += '</div>';
   });
   return h;
 }
@@ -15074,6 +15521,27 @@ function renderMaterial(){
   h += '<div class="mt-note">' + matEsc(t('mat_src_note')) + '</div>';
   box.innerHTML = h;
   if(matView === 'db' && !matForm) matRerenderList();
+  if(!box.__matAlign){ box.__matAlign = true; box.addEventListener('toggle', () => matAlignRows(), true); window.addEventListener('resize', () => { clearTimeout(matAlignRows.t); matAlignRows.t = setTimeout(matAlignRows, 80); }); }
+  matAlignRows(); requestAnimationFrame(matAlignRows); setTimeout(matAlignRows, 300);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(matAlignRows);
+}
+// v2.31.1: Karten einer Zeile bekommen gleich hohe Kopfzeilen und Kachelbereiche, damit alle Kacheln auf einer Linie liegen
+function matAlignRows(){
+  const box = document.getElementById('materialPanel'); if(!box || box.offsetParent === null) return;
+  box.querySelectorAll('.mt-cards').forEach(cs => {
+    const cards = Array.from(cs.children).filter(c => c.classList.contains('mt-card'));
+    const head = (c) => c.querySelector(':scope > .mt-head'), grid = (c) => c.querySelector('.mt-grid');
+    cards.forEach(c => { const hd = head(c), gr = grid(c); if(hd) hd.style.minHeight = ''; if(gr) gr.style.minHeight = ''; });
+    const rows = new Map();
+    cards.forEach(c => { const k = Math.round(c.offsetTop/4); if(!rows.has(k)) rows.set(k, []); rows.get(k).push(c); });
+    rows.forEach(list => {
+      if(list.length < 2) return;
+      let mh = 0; list.forEach(c => { const hd = head(c); if(hd) mh = Math.max(mh, hd.offsetHeight); });
+      list.forEach(c => { const hd = head(c); if(hd) hd.style.minHeight = mh + 'px'; });
+      let gh = 0; list.forEach(c => { const gr = grid(c); if(gr) gh = Math.max(gh, gr.offsetHeight); });
+      list.forEach(c => { const gr = grid(c); if(gr) gr.style.minHeight = gh + 'px'; });
+    });
+  });
 }
 
 // ======================================================================
@@ -15189,6 +15657,7 @@ function farmAmsSlots(o){
 
 // ---------- Layout / Stuetzen ----------
 function farmDims(o){
+  if(o.type === 'room') return farmRoomDims(o);
   if(o.type === 'printer'){ const m = FARM_MODELS[o.model] || FARM_MODELS.bambu_x1c; return {w:m.w, d:m.d, h:m.h}; }
   if(o.type === 'ams'){ const m = FARM_AMS_MODELS[o.model] || FARM_AMS_MODELS.ams; return {w:m.w, d:m.d, h:m.h}; }
   if(o.type === 'shelf') return {w:o.w, d:o.d, h:farmShelfTop(o)};
@@ -15216,6 +15685,7 @@ function farmPrinterUnder(o){
     && ((farmSupportOf(p) || {}).id || '') === so && (p.level || 0) === (o.level || 0)) || null;
 }
 function farmZ(o){
+  if(o.type === 'room') return o.z || 0;
   const pu = farmPrinterUnder(o); if(pu) return farmZ(pu) + farmDims(pu).h;
   const s = farmSupportOf(o); if(!s) return 0;
   if(s.type === 'bench') return 75;
@@ -15225,6 +15695,7 @@ function farmZ(o){
 function farmObj(id){ return FARM.layout.objects.find(o => o.id === id); }
 function farmClamp(o){
   const dm = farmDims(o);
+  if(o.type === 'room'){ o.y = 0; o.x = Math.max(0, Math.min(FARM_W - dm.w, Math.round((o.x || 0)*2)/2)); o.z = Math.max(0, Math.min(FARM_WALLH - dm.h, Math.round((o.z || 0)/5)*5)); return; }
   o.x = Math.max(0, Math.min(FARM_W - dm.w, Math.round(o.x)));
   o.y = Math.max(0, Math.min(FARM_D - dm.d, Math.round(o.y)));
 }
@@ -15568,13 +16039,255 @@ function farmPrinterName(o){
   const p = FARM.printers.find(p => p.id === o.printer_id); return p ? p.name : '';
 }
 
+// ---------- Raum-Objekte an der Rueckwand: Abluft, Sensor-Anzeige, Kamera, Leuchte (v2.29.0) ----------
+const FARM_ROOM = {fan:{w:2, h:40}, lamp:{w:1.2, h:14}, camera:{w:0.9, h:20}};
+const FARM_WALLH = 290;
+FARM.vals = {}; FARM.sw = {}; FARM.hist = {}; FARM.sig2 = {extras:[], cameras:[], topics:[]};
+function farmRoomDims(o){
+  if(o.kind === 'sensor'){ const n = o.topic2 ? 2 : 1; return {w:Math.max(2, Math.min(6, o.w || 4)), d:0.2, h:(n*38 + 8)/FARM_ZS}; }
+  const m = FARM_ROOM[o.kind] || FARM_ROOM.fan; return {w:m.w, d:0.2, h:m.h};
+}
+function farmNum(v){
+  if(v == null) return NaN;
+  const s = String(v).replace(',', '.'), n = parseFloat(s);
+  if(isFinite(n)) return n;
+  const m = s.match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN;
+}
+function farmOn(o){
+  const v = o.topic ? FARM.vals[o.topic] : null;
+  if(v != null){
+    const list = String(o.on_vals || 'on,1,true,ein,an').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+    return list.includes(String(v).trim().toLowerCase());
+  }
+  return FARM.sw[o.id] === 'on';
+}
+function farmHistPush(){
+  const seen = new Set();
+  FARM.layout.objects.forEach(o => {
+    if(o.type !== 'room' || o.kind !== 'sensor') return;
+    [o.topic, o.topic2].forEach(tp => {
+      if(!tp || seen.has(tp)) return; seen.add(tp);
+      const n = farmNum(FARM.vals[tp]); if(!isFinite(n)) return;
+      const h = FARM.hist[tp] = FARM.hist[tp] || []; h.push(n); if(h.length > 90) h.shift();
+    });
+  });
+}
+function farmFanSvg(o, x, z, w, h){
+  const on = farmOn(o), c = fP(x + w/2, 0, z + h/2), r = h*0.42*FARM_ZS, top = z + h, ceil = FARM_WALLH - 6;
+  let s = '';
+  if(top + 14 < ceil){ // Abluftkanal bis zur Decke
+    s += fRect(x, 0, top - 2, w, 0.22, 0.78, 0, ceil - top + 2, '#2b323b', 0, 'stroke="#1b2128" stroke-width=".7"');
+    for(let zz = top + 8; zz < ceil - 6; zz += 14) s += fRect(x, 0, zz, w, 0.2, 0.8, 0, 2, '#3b444f', 0);
+    s += fRect(x, 0, ceil, w, 0.14, 0.86, 0, 6, '#3b444f', 1, 'stroke="#1b2128" stroke-width=".6"');
+    if(on){ const p = fP(x + w/2, 0, top + 10), run = Math.max(10, (ceil - top - 16)*FARM_ZS);
+      for(let k = 0; k < 3; k++) s += '<path class="pf-air" d="M' + (p[0] - 4).toFixed(1) + ',' + p[1].toFixed(1) + ' l4,-5 l4,5" fill="none" stroke="#9fd0ff" stroke-width="1.4" stroke-linecap="round" style="--air:' + run.toFixed(0) + 'px;animation-delay:-' + (k*0.55).toFixed(2) + 's"/>'; }
+  }
+  s += fRect(x, 0, z, w, 0, 1, 0, h, '#3a424c', 4, 'stroke="#1c2229" stroke-width="1"');
+  s += fRect(x, 0, z, w, 0.04, 0.96, 2, h - 2, '#2c333c', 3);
+  s += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (r*1.08).toFixed(1) + '" fill="#0d1115" stroke="#59626d" stroke-width="1.2"/>';
+  let bl = ''; for(let k = 0; k < 5; k++) bl += '<path transform="rotate(' + (k*72) + ')" d="M0,0 C' + (r*0.15).toFixed(1) + ',' + (-r*0.5).toFixed(1) + ' ' + (r*0.75).toFixed(1) + ',' + (-r*0.8).toFixed(1) + ' ' + (r*0.92).toFixed(1) + ',' + (-r*0.15).toFixed(1) + ' C' + (r*0.6).toFixed(1) + ',' + (-r*0.1).toFixed(1) + ' ' + (r*0.3).toFixed(1) + ',0 0,0Z" fill="#7d8792" stroke="#4a525c" stroke-width=".5"/>';
+  s += '<g transform="translate(' + c[0].toFixed(1) + ',' + c[1].toFixed(1) + ')"><g class="pf-spin' + (on ? ' on' : '') + '">' + bl + '<circle r="' + (r*0.16).toFixed(1) + '" fill="#4a525c"/></g>'
+     + '<circle r="' + r.toFixed(1) + '" fill="none" stroke="#59626d" stroke-width=".8" stroke-dasharray="1.5 2.5"/><path d="M' + (-r).toFixed(1) + ',0 H' + r.toFixed(1) + ' M0,' + (-r).toFixed(1) + ' V' + r.toFixed(1) + '" stroke="#59626d" stroke-width=".6" opacity=".7"/></g>';
+  const led = fP(x + w*0.88, 0, z + 4);
+  s += '<circle cx="' + led[0].toFixed(1) + '" cy="' + led[1].toFixed(1) + '" r="1.8" fill="' + (on ? '#3fb950' : '#6e7681') + '"/>';
+  return s;
+}
+function farmLampSvg(o, x, z, w, h){
+  const on = farmOn(o); let s = '';
+  if(on){
+    const lo = Math.max(0, z - 70);
+    s += fPoly([fP(x + 0.1, 0.2, z), fP(x + w - 0.1, 0.2, z), fP(x + w + 1.8, 0.2, lo), fP(x - 1.8, 0.2, lo)], 'rgba(255,226,140,.15)', 'pointer-events="none"');
+    const g = fP(x + w/2, 0, z + h*0.3); s += '<circle cx="' + g[0].toFixed(1) + '" cy="' + g[1].toFixed(1) + '" r="' + (h*1.1*FARM_ZS).toFixed(1) + '" fill="rgba(255,226,140,.16)" pointer-events="none"/>';
+  }
+  s += fRect(x, 0, z + h - 3, w, 0.35, 0.65, 0, 3, '#4a525c', 1);
+  s += fRect(x, 0, z, w, 0, 1, 0, h*0.8, on ? '#ffe9a8' : '#59626d', 3, 'stroke="#1c2229" stroke-width=".8"');
+  s += fRect(x, 0, z, w, 0.08, 0.92, h*0.15, h*0.35, on ? '#fff6d6' : '#6a737e', 2);
+  return s;
+}
+function farmCamSvg(o, x, z, w, h){
+  let s = fBox(x + w*0.38, 0, z + 12, 0.2, 0.16, 8, '#6a727c');
+  s += fBox(x + w*0.3, 0.1, z + 7, 0.28, 0.5, 4, '#59626d');
+  s += fBox(x, 0.1, z + 2, w*0.95, 0.75, 10.5, '#dfe3e8');
+  s += fBox(x - 0.04, 0.08, z + 12, w*0.95 + 0.08, 0.8, 1.4, '#b9bec6');
+  const fy = 0.1 + 0.75;
+  s += fCircF(x, fy, z + 2, w*0.95, 0.5, 5.2, 3.6, '#101216', 'stroke="#5b6168" stroke-width=".8"');
+  s += fCircF(x, fy, z + 2, w*0.95, 0.5, 5.2, 2.2, '#1f3a5a');
+  s += fCircF(x, fy, z + 2, w*0.95, 0.42, 6.2, 0.7, 'rgba(255,255,255,.75)');
+  if(o.cam) s += fCircF(x, fy, z + 2, w*0.95, 0.88, 9.0, 0.8, '#ff4d4d', 'class="pf-rec"');
+  return s;
+}
+function farmSensorSvg(o){
+  const dm = farmRoomDims(o), pw = dm.w*FARM_TW, n = o.topic2 ? 2 : 1, ph = n*38 + 8, a = fP(o.x, 0, (o.z || 0) + dm.h);
+  let s = '<g transform="translate(' + a[0].toFixed(1) + ',' + a[1].toFixed(1) + ')">';
+  s += '<rect width="' + pw + '" height="' + ph + '" rx="4" fill="#10161d" stroke="#3a424c" stroke-width="1.2"/><rect x="1.5" y="1.5" width="' + (pw - 3) + '" height="' + (ph - 3) + '" rx="3" fill="url(#pfSheen)" pointer-events="none"/>';
+  for(let c = 0; c < n; c++){
+    const suf = c ? '2' : '', tp = o['topic' + suf], nm = o[c ? 'name2' : 'name1'] || '', un = o['unit' + suf] || '', kd = o[c ? 'k2' : 'k1'] || 'other';
+    const col = {temp:'#ff9142', hum:'#58a6ff', other:'#3fb950'}[kd] || '#3fb950', y0 = 4 + c*38, v = tp ? FARM.vals[tp] : null, num = farmNum(v);
+    const txt = !tp ? '' : (v == null ? '–' : (isFinite(num) ? String(Math.round(num*10)/10) : String(v).slice(0, 8)));
+    s += '<text class="pf-txt" x="6" y="' + (y0 + 9) + '" font-size="7.5" fill="#8b98a6">' + matEsc(nm) + '</text>';
+    s += '<text class="pf-txt" x="6" y="' + (y0 + 29) + '" font-size="' + (pw >= 110 ? 17 : 14) + '" font-weight="700" fill="#e6edf3" text-anchor="start">' + matEsc(txt) + '<tspan font-size="8.5" font-weight="400" fill="' + col + '" dx="2">' + matEsc(un) + '</tspan></text>';
+    const hs = (tp && FARM.hist[tp]) || [], gx = pw*0.5, gw = pw - gx - 6, gy = y0 + 6, gh = 26;
+    if(hs.length >= 2){
+      const mn = Math.min.apply(null, hs), mx = Math.max.apply(null, hs), rg = (mx - mn) || 1;
+      const pts = hs.map((val, i) => (gx + gw*i/(hs.length - 1)).toFixed(1) + ',' + (gy + gh - 2 - (gh - 4)*(val - mn)/rg).toFixed(1)).join(' ');
+      s += '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if(tp) s += '<line x1="' + gx + '" y1="' + (gy + gh/2) + '" x2="' + (gx + gw) + '" y2="' + (gy + gh/2) + '" stroke="#3a424c" stroke-dasharray="2 2"/>';
+    if(c < n - 1) s += '<line x1="5" y1="' + (y0 + 35) + '" x2="' + (pw - 5) + '" y2="' + (y0 + 35) + '" stroke="#232a33"/>';
+  }
+  return s + '</g>';
+}
+function farmRoomSvg(o){
+  const dm = farmRoomDims(o), z = o.z || 0, x = o.x, w = dm.w, h = dm.h;
+  let s = '<g id="o-' + o.id + '" data-oid="' + o.id + '" class="pf-g pf-room" data-kind="' + o.kind + '">';
+  s += '<polygon class="pf-hit" points="' + fPts([fP(x - 0.1, 0, z - 3), fP(x + w + 0.1, 0, z - 3), fP(x + w + 0.1, 0, z + h + 3), fP(x - 0.1, 0, z + h + 3)]) + '"/>';
+  if(o.kind === 'fan') s += farmFanSvg(o, x, z, w, h);
+  else if(o.kind === 'lamp') s += farmLampSvg(o, x, z, w, h);
+  else if(o.kind === 'camera') s += farmCamSvg(o, x, z, w, h);
+  else s += farmSensorSvg(o);
+  if(o.label) s += fTxt(x, 0, z, w, 0.5, -8, matEsc(o.label), 6.5, '#9aa7b4');
+  return s + '</g>';
+}
+function farmRoomSig(o){
+  if(o.kind === 'fan' || o.kind === 'lamp') return (farmOn(o) ? 1 : 0) + '|' + (o.topic || '') + '|' + (o.label || '');
+  if(o.kind === 'sensor') return [o.topic, o.topic2].map(tp => tp ? (FARM.vals[tp] + ':' + ((FARM.hist[tp] || []).length)) : '-').join('|');
+  return String(o.cam || '');
+}
+function farmRoomTip(o){
+  let h = '<b>' + matEsc(o.label || t('farm_' + o.kind)) + '</b>';
+  if(o.kind === 'fan' || o.kind === 'lamp'){
+    const known = (o.topic && FARM.vals[o.topic] != null) || FARM.sw[o.id], on = farmOn(o);
+    h += '<br><span class="pf-st pf-st-' + (on ? 'idle' : 'offline') + '">' + matEsc(t(on ? 'farm_tip_on' : 'farm_tip_off')) + '</span>' + (known ? '' : ' <span class="dim">(' + matEsc(t('farm_tip_unknown')) + ')</span>');
+    if(o.ref) h += '<br><span class="dim">' + matEsc(t('farm_tip_click_toggle')) + '</span>';
+  } else if(o.kind === 'sensor'){
+    [['topic','name1','unit'], ['topic2','name2','unit2']].forEach(f => {
+      if(!o[f[0]]) return;
+      const v = FARM.vals[o[f[0]]];
+      h += '<br>' + matEsc(o[f[1]] || o[f[0]]) + ': ' + (v == null ? '–' : matEsc(String(v)) + ' ' + matEsc(o[f[2]] || ''));
+    });
+  } else {
+    const nm = farmCamName(o.cam);
+    h += '<br>' + (nm ? matEsc(nm) + '<br><span class="dim">' + matEsc(t('farm_tip_click_cam')) + '</span>' : '<span class="dim">' + matEsc(t('farm_tip_unassigned')) + '</span>');
+  }
+  return h;
+}
+function farmCamName(ref){
+  if(!ref) return '';
+  if(ref.startsWith('p:')){ const p = FARM.printers.find(q => q.id === ref.slice(2)); return p ? p.name : ''; }
+  const c = (FARM.sig2.cameras || []).find(q => q.ref === ref); return c ? c.name : '';
+}
+function farmSvgPt(ev){
+  const svg = document.getElementById('farmSvg'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  return pt.matrixTransform(svg.querySelector('g').getScreenCTM().inverse());
+}
+function farmNewRoom(kind, id){
+  const dm = farmRoomDims({kind:kind, w:4, topic2:''}), z = {fan:200, lamp:150, camera:200, sensor:120}[kind] || 150;
+  let x = 0.5;
+  const occ = (xx) => FARM.layout.objects.some(q => q.type === 'room' && Math.abs((q.z || 0) - z) < 60 && xx < q.x + farmRoomDims(q).w && xx + dm.w > q.x);
+  for(let xx = 0.5; xx + dm.w <= FARM_W; xx += 0.5){ if(!occ(xx)){ x = xx; break; } }
+  const o = {id:id, type:'room', kind:kind, x:x, y:0, z:z, level:0, label:''};
+  if(kind === 'sensor'){ o.w = 4; o.k1 = 'temp'; o.unit = '°C'; o.k2 = 'hum'; o.unit2 = '%'; }
+  return o;
+}
+function farmSetRoom(k, v){
+  const o = FARM.sel && farmObj(FARM.sel); if(!o || o.type !== 'room') return;
+  if(['x','z','w'].includes(k)){ v = parseFloat(String(v).replace(',', '.')); if(!isFinite(v)) return; }
+  else v = String(v).trim();
+  o[k] = v; farmClamp(o); farmRedraw(); farmRenderSide(); farmSave();
+}
+function farmPickSensor(ch, ref){
+  const o = FARM.sel && farmObj(FARM.sel); if(!o || o.type !== 'room') return;
+  const e = (FARM.sig2.extras || []).find(q => q.ref === ref); if(!e) return;
+  const suf = ch === 2 ? '2' : '';
+  o['topic' + suf] = e.topic; o['unit' + suf] = e.unit || ''; o[ch === 2 ? 'name2' : 'name1'] = e.name;
+  o[ch === 2 ? 'k2' : 'k1'] = e.display === 'temperature' ? 'temp' : (e.display === 'humidity' ? 'hum' : 'other');
+  farmClamp(o); farmRedraw(); farmRenderSide(); farmSave();
+}
+async function farmToggle(o){
+  if(!o.ref) return;
+  const to = farmOn(o) ? 'off' : 'on';
+  FARM.sw[o.id] = to; farmRefreshDynamic();
+  try{
+    const r = await fetch('/api/farm/switch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ref:o.ref, action:to})});
+    if(!r.ok){ delete FARM.sw[o.id]; const j = await r.json().catch(() => ({})); showToast(j.error || 'Fehler beim Schalten.', 'err'); farmRefreshDynamic(); }
+  }catch(e){ delete FARM.sw[o.id]; farmRefreshDynamic(); }
+}
+// v2.30.0: G-Code-Datei auf einen Drucker der Werkstatt ziehen = wie Ablegen auf dem Hochlade-Feld der Drucker-Karte
+function farmDropTarget(ev){
+  const g = ev.target.closest ? ev.target.closest('[data-oid]') : null, o = g ? farmObj(g.getAttribute('data-oid')) : null;
+  return (o && (o.type === 'printer' || o.type === 'ams')) ? {o:o, g:g} : null;
+}
+function farmDropClear(){ document.querySelectorAll('.pf-dropover').forEach(e => e.classList.remove('pf-dropover')); }
+function farmDragOver(ev){
+  if(!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes('Files')) return;
+  ev.preventDefault(); farmDropClear();
+  const d = farmDropTarget(ev); if(d) d.g.classList.add('pf-dropover');
+}
+function farmDragLeave(ev){ if(!ev.relatedTarget || !ev.currentTarget.contains(ev.relatedTarget)) farmDropClear(); }
+async function farmDrop(ev){
+  if(!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) return;
+  ev.preventDefault(); farmDropClear();
+  const d = farmDropTarget(ev);
+  if(!d){ showToast(t('farm_drop_none'), 'err'); return; }
+  const pid = d.o.printer_id;
+  if(!pid){ showToast(t('farm_drop_unassigned'), 'err'); return; }
+  const st = FARM.status[pid], type = (st && st.type) || ((FARM.printers.find(q => q.id === pid) || {}).type);
+  const zone = document.getElementById('dz-' + pid) || document.createElement('div');
+  const fake = {preventDefault(){}, currentTarget:zone, dataTransfer:ev.dataTransfer};
+  if(type === 'bambu') await dzDrop(fake, pid);
+  else if(type === 'ultimaker') await dzDropUltimaker(fake, pid);
+  else showToast(t('farm_drop_unsupported'), 'err');
+}
+function farmClick(ev){
+  if(FARM.edit) return;
+  const g = ev.target.closest ? ev.target.closest('[data-oid]') : null; if(!g) return;
+  const o = farmObj(g.getAttribute('data-oid')); if(!o || o.type !== 'room') return;
+  if(o.kind === 'fan' || o.kind === 'lamp') farmToggle(o);
+  else if(o.kind === 'camera' && o.cam){ if(o.cam.startsWith('p:')) openCam(o.cam.slice(2)); else if(o.cam.startsWith('c:')) openExternalCam(o.cam.slice(2)); }
+}
+function farmRoomProps(o){
+  const E = (v) => matEsc(v == null ? '' : String(v));
+  const txt = (k, lab) => '<label>' + E(t(lab)) + '</label><input type="text" value="' + E(o[k]) + '" onchange="farmSetRoom(\'' + k + '\',this.value)">';
+  const nu = (k, lab, min, max, step) => '<label>' + E(t(lab)) + '</label><input type="number" min="' + min + '" max="' + max + '" step="' + step + '" value="' + (o[k] == null ? 0 : o[k]) + '" onchange="farmSetRoom(\'' + k + '\',this.value)">';
+  const ex = FARM.sig2.extras || [];
+  const sel = (k, lab, opts, cur) => '<label>' + E(t(lab)) + '</label><select onchange="farmSetRoom(\'' + k + '\',this.value)"><option value="">' + E(t('farm_pick')) + '</option>'
+    + opts.map(p => '<option value="' + E(p[0]) + '"' + (p[0] === cur ? ' selected' : '') + '>' + E(p[1]) + '</option>').join('') + '</select>';
+  let h = '<div><b>' + E(t('farm_' + o.kind)) + '</b></div>' + txt('label', 'farm_label') + nu('x', 'farm_xpos', 0, 22, 0.5) + nu('z', 'farm_height', 0, 280, 5);
+  const dl = '<datalist id="farmTopics">' + (FARM.sig2.topics || []).map(tp => '<option value="' + E(tp) + '">').join('') + '</datalist>';
+  if(o.kind === 'fan' || o.kind === 'lamp'){
+    h += sel('ref', 'farm_switch_src', ex.filter(e => e.kind === 'switch').map(e => [e.ref, (e.owner ? e.owner + ' · ' : '') + e.name]), o.ref);
+    h += '<label>' + E(t('farm_state_src')) + '</label><select onchange="farmSetRoom(\'topic\',this.value)"><option value="">' + E(t('farm_pick')) + '</option>'
+      + ex.filter(e => e.kind === 'sensor' && e.topic).map(e => '<option value="' + E(e.topic) + '"' + (e.topic === o.topic ? ' selected' : '') + '>' + E((e.owner ? e.owner + ' · ' : '') + e.name) + '</option>').join('') + '</select>';
+    h += '<label>' + E(t('farm_topic')) + '</label><input type="text" list="farmTopics" value="' + E(o.topic) + '" onchange="farmSetRoom(\'topic\',this.value)">' + dl;
+    h += txt('on_vals', 'farm_on_vals');
+  } else if(o.kind === 'sensor'){
+    h += '<label>' + E(t('farm_width')) + '</label><select onchange="farmSetRoom(\'w\',this.value)">' + [2,3,4,5,6].map(n => '<option value="' + n + '"' + (n === (o.w || 4) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
+    [1, 2].forEach(ch => {
+      const suf = ch === 2 ? '2' : '', kk = ch === 2 ? 'k2' : 'k1', nn = ch === 2 ? 'name2' : 'name1';
+      h += '<div style="margin-top:10px"><b>' + E(t('farm_channel', {n:ch})) + '</b></div>';
+      h += '<label>' + E(t('farm_pick_sensor')) + '</label><select onchange="farmPickSensor(' + ch + ',this.value)"><option value="">' + E(t('farm_pick')) + '</option>'
+        + ex.filter(e => e.kind === 'sensor').map(e => '<option value="' + E(e.ref) + '"' + (e.topic && e.topic === o['topic' + suf] ? ' selected' : '') + '>' + E((e.owner ? e.owner + ' · ' : '') + e.name) + '</option>').join('') + '</select>';
+      h += '<label>' + E(t('farm_topic')) + '</label><input type="text" list="farmTopics" value="' + E(o['topic' + suf]) + '" onchange="farmSetRoom(\'topic' + suf + '\',this.value)">' + (ch === 1 ? dl : '');
+      h += txt(nn, 'farm_label') + txt('unit' + suf, 'farm_unit');
+      h += '<label>' + E(t('farm_kind')) + '</label><select onchange="farmSetRoom(\'' + kk + '\',this.value)">' + ['temp','hum','other'].map(k => '<option value="' + k + '"' + (k === (o[kk] || 'other') ? ' selected' : '') + '>' + E(t('farm_k_' + k)) + '</option>').join('') + '</select>';
+    });
+    h += '<div class="dim" style="font-size:11px;margin-top:6px">' + E(t('farm_hist_hint')) + '</div>';
+  } else {
+    h += '<label>' + E(t('farm_cam_src')) + '</label><select onchange="farmSetRoom(\'cam\',this.value)"><option value="">' + E(t('farm_pick')) + '</option>'
+      + FARM.printers.filter(p => p.type !== 'formlabs').map(p => '<option value="p:' + E(p.id) + '"' + (o.cam === 'p:' + p.id ? ' selected' : '') + '>' + E(p.name) + '</option>').join('')
+      + (FARM.sig2.cameras || []).map(c => '<option value="' + E(c.ref) + '"' + (o.cam === c.ref ? ' selected' : '') + '>' + E(c.name) + '</option>').join('') + '</select>';
+  }
+  return h + '<div class="dim" style="font-size:11px;margin-top:6px">' + E(t('farm_room_hint')) + '</div>';
+}
+
 // ---------- Gesamtszene ----------
 function farmSig(o){
+  if(o.type === 'room') return farmRoomSig(o);
   if(o.type === 'printer'){ const st = FARM.status[o.printer_id]; return farmState(st) + '|' + Math.round(farmProg(st)*100) + '|' + (o.printer_id || '') + '|' + (st ? st.remaining_min : ''); }
   if(o.type === 'ams'){ const sl = farmAmsSlots(o); return (sl || []).map(s => s ? (s.color + ':' + s.remain + ':' + (s.empty ? 1 : 0)) : '-').join(',') + '|' + (FARM.status[o.printer_id] ? 1 : 0); }
   return '';
 }
 function farmObjSvg(o){
+  if(o.type === 'room') return farmRoomSvg(o);
   if(o.type === 'printer') return farmPrinterSvg(o);
   if(o.type === 'ams') return farmAmsSvg(o);
   if(o.type === 'bench') return farmBenchSvg(o);
@@ -15609,6 +16322,7 @@ function farmSceneSvg(){
     for(let j = 1; j < D; j++){ const a = fP(0,j,0), b = fP(W,j,0); g += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
     s += '<g class="pf-grid">' + g + '</g>';
   }
+  objs.filter(o => o.type === 'room').forEach(o => { s += farmRoomSvg(o); });
   // Sortierung: Einheiten (Moebel + getragene Objekte) nach Mitteltiefe
   const furn = objs.filter(o => o.type === 'shelf' || o.type === 'bench');
   const items = objs.filter(o => o.type === 'printer' || o.type === 'ams');
@@ -15634,7 +16348,10 @@ function farmSceneSvg(){
     s += parts.front;
   });
   const sel = FARM.sel && farmObj(FARM.sel);
-  if(FARM.edit && sel){
+  if(FARM.edit && sel && sel.type === 'room'){
+    const dm = farmDims(sel), z = sel.z || 0;
+    s += '<polygon class="pf-sel" points="' + fPts([fP(sel.x - 0.1,0,z - 3),fP(sel.x + dm.w + 0.1,0,z - 3),fP(sel.x + dm.w + 0.1,0,z + dm.h + 3),fP(sel.x - 0.1,0,z + dm.h + 3)]) + '"/>';
+  } else if(FARM.edit && sel){
     const dm = farmDims(sel), z = farmZ(sel);
     s += '<polygon class="pf-sel" points="' + fPts([fP(sel.x,sel.y,z),fP(sel.x+dm.w,sel.y,z),fP(sel.x+dm.w,sel.y+dm.d,z),fP(sel.x,sel.y+dm.d,z)]) + '"/>';
   }
@@ -15648,7 +16365,7 @@ function farmRedraw(){
 }
 function farmRefreshDynamic(){
   FARM.layout.objects.forEach(o => {
-    if(o.type !== 'printer' && o.type !== 'ams') return;
+    if(o.type !== 'printer' && o.type !== 'ams' && o.type !== 'room') return;
     const sg = farmSig(o);
     if(FARM.sig[o.id] === sg) return;
     FARM.sig[o.id] = sg;
@@ -15658,6 +16375,7 @@ function farmRefreshDynamic(){
 }
 // ---------- Tooltip ----------
 function farmTipHtml(o){
+  if(o.type === 'room') return farmRoomTip(o);
   let h = '';
   if(o.type === 'shelf' || o.type === 'bench') return '<b>' + matEsc(t(o.type === 'shelf' ? 'farm_shelf' : 'farm_bench')) + '</b>';
   const m = o.type === 'printer' ? FARM_MODELS[o.model] : FARM_AMS_MODELS[o.model];
@@ -15678,6 +16396,7 @@ function farmTipHtml(o){
       if(st.bed_temp != null) h += '<br>' + matEsc(t('farm_tip_bed')) + ': ' + formatTemp(st.bed_temp) + ' °C';
       if(st.chamber_temp != null) h += '<br>' + matEsc(t('farm_tip_chamber')) + ': ' + formatTemp(st.chamber_temp) + ' °C';
     }
+    if(st && (st.type === 'bambu' || st.type === 'ultimaker')) h += '<br><span class="dim">' + matEsc(t('farm_tip_drop')) + '</span>';
   } else {
     const sl = farmAmsSlots(o);
     if(!sl) h += '<br><span class="dim">' + matEsc(t('farm_state_offline')) + '</span>';
@@ -15685,6 +16404,13 @@ function farmTipHtml(o){
       h += '<br><span class="pf-dot" style="background:' + (s && !s.empty ? fHex(s.color, '#888') : 'transparent') + '"></span> ' + (k + 1) + ': '
         + (s && !s.empty ? matEsc((s.sub_brand || s.type || '') + (s.remain >= 0 ? ' · ' + s.remain + ' %' : '')) : matEsc(t('farm_empty_slot')));
     });
+    // v2.30.0: Temperatur und Feuchte der AMS-Einheit
+    const un = st && Array.isArray(st.ams_units) ? st.ams_units.find(u => String(u.id) === String(o.ams_unit || 0)) : null;
+    if(un){
+      if(un.temp != null) h += '<br>' + matEsc(t('farm_tip_ams_temp')) + ': ' + formatTemp(un.temp) + ' °C';
+      if(un.humidity_raw != null) h += '<br>' + matEsc(t('farm_tip_ams_hum')) + ': ' + matEsc(String(un.humidity_raw)) + ' %';
+      else if(un.humidity != null){ const lv = HUMIDITY_LEVELS[un.humidity]; h += '<br>' + matEsc(t('farm_tip_ams_hum')) + ': ' + matEsc(t('farm_tip_level', {n:un.humidity})) + (lv ? ' (' + matEsc(lv.label) + ')' : ''); }
+    }
   }
   return h;
 }
@@ -15721,6 +16447,11 @@ function farmDown(ev){
     farmRenderSide(); ev.preventDefault(); return;
   }
   if(farmIsFurn(o) !== (FARM.mode === 'build')){ FARM.sel = null; farmRedraw(); farmRenderSide(); return; }
+  if(o.type === 'room'){
+    const q = farmSvgPt(ev); FARM.sel = o.id;
+    FARM.drag = {id:o.id, kind:'wall', gx:q.x/FARM_TW, gz:-q.y/FARM_ZS, ox:o.x, oz:o.z || 0, moved:false};
+    farmRedraw(); farmRenderSide(); ev.preventDefault(); return;
+  }
   FARM.sel = o.id;
   const fp = farmFloorPt(ev);
   FARM.drag = {id:o.id, fx:fp ? fp.x : 0, fy:fp ? fp.y : 0, ox:o.x, oy:o.y, moved:false, items:farmCarried(o).map(c => ({o:c, ox:c.x, oy:c.y}))};
@@ -15734,6 +16465,13 @@ function farmMove(ev){
     const p = pt.matrixTransform(svg.querySelector('g').getScreenCTM().inverse());
     const z = Math.max(0, Math.min(270, Math.round((FARM.drag.z0 - (p.y - FARM.drag.sy)/FARM_ZS)/5)*5));
     if(z !== farmBoardZ(o, FARM.drag.k)){ farmEnsureBz(o)[FARM.drag.k] = z; FARM.drag.moved = true; farmRedraw(); }
+    return;
+  }
+  if(FARM.drag && FARM.drag.kind === 'wall'){
+    const o = farmObj(FARM.drag.id); if(!o) return;
+    const q = farmSvgPt(ev);
+    o.x = FARM.drag.ox + (q.x/FARM_TW - FARM.drag.gx); o.z = FARM.drag.oz + (-q.y/FARM_ZS - FARM.drag.gz);
+    farmClamp(o); FARM.drag.moved = true; farmRedraw();
     return;
   }
   if(FARM.drag){
@@ -15760,6 +16498,12 @@ function farmKey(ev){
   if(!FARM.edit || !FARM.sel || document.getElementById('farmPanel').style.display !== 'block') return;
   if(['INPUT','SELECT','TEXTAREA'].includes((ev.target.tagName || ''))) return;
   const o = farmObj(FARM.sel); if(!o) return;
+  if(o.type === 'room'){
+    const rm = {ArrowLeft:[-0.5,0], ArrowRight:[0.5,0], ArrowUp:[0,5], ArrowDown:[0,-5]}[ev.key];
+    if(rm){ o.x += rm[0]; o.z = (o.z || 0) + rm[1]; farmClamp(o); farmRedraw(); farmSave(); farmRenderSide(); ev.preventDefault(); return; }
+    if(ev.key === 'Delete') farmDelete();
+    return;
+  }
   const mv = {ArrowLeft:[-1,1], ArrowRight:[1,-1], ArrowUp:[-1,-1], ArrowDown:[1,1]}[ev.key];
   if(mv){ const car = farmCarried(o).map(c => ({o:c, ox:c.x, oy:c.y})), px = o.x, py = o.y; o.x += mv[0]; o.y += mv[1]; farmClamp(o); farmCarryMove(o, car, o.x - px, o.y - py); farmRedraw(); farmSave(); farmRenderSide(); ev.preventDefault(); }
   else if(ev.key === 'Delete'){ farmDelete(); }
@@ -15784,6 +16528,7 @@ function farmAdd(kind, model){
   let o;
   if(kind === 'shelf'){ const sp = farmFindSpot(7, 3, false); o = {id:id, type:'shelf', x:sp.x, y:sp.y, w:7, d:3, levels:3, level:0}; }
   else if(kind === 'bench'){ const sp = farmFindSpot(7, 3, false); o = {id:id, type:'bench', x:sp.x, y:sp.y, w:7, d:3, level:0}; }
+  else if(kind === 'room'){ o = farmNewRoom(model, id); }
   else {
     const m = kind === 'printer' ? FARM_MODELS[model] : FARM_AMS_MODELS[model], sp = farmFindSpot(m.w, m.d, true);
     o = {id:id, type:kind, x:sp.x, y:sp.y, level:0, model:model, printer_id:''};
@@ -15834,7 +16579,8 @@ function farmRenderSide(){
   if(build) h += '<div class="farm-pal"><b>' + matEsc(t('farm_furniture')) + '</b><br>' + btn('shelf','', t('farm_shelf')) + btn('bench','', t('farm_bench')) + '</div>';
   else h += '<div class="farm-pal"><b>Bambu Lab</b><br>' + Object.keys(FARM_MODELS).filter(k => FARM_MODELS[k].brand === 'bambu').map(k => btn('printer', k, FARM_MODELS[k].name.replace('Bambu Lab ',''))).join('') + '</div>';
   if(!build) h += '<div class="farm-pal"><b>UltiMaker</b><br>' + Object.keys(FARM_MODELS).filter(k => FARM_MODELS[k].brand === 'ultimaker').map(k => btn('printer', k, FARM_MODELS[k].name.replace('UltiMaker ',''))).join('') + '</div>'
-    + '<div class="farm-pal"><b>AMS</b><br>' + Object.keys(FARM_AMS_MODELS).map(k => btn('ams', k, FARM_AMS_MODELS[k].name)).join('') + '</div>';
+    + '<div class="farm-pal"><b>AMS</b><br>' + Object.keys(FARM_AMS_MODELS).map(k => btn('ams', k, FARM_AMS_MODELS[k].name)).join('') + '</div>'
+    + '<div class="farm-pal"><b>' + matEsc(t('farm_room')) + '</b><br>' + ['fan','sensor','camera','lamp'].map(k => btn('room', k, t('farm_' + k))).join('') + '</div>';
   h += '<h3>' + matEsc(t('farm_sel')) + '</h3>';
   const o = FARM.sel && farmObj(FARM.sel);
   if(!o) h += '<div class="dim">' + matEsc(t('farm_none_sel')) + '</div>';
@@ -15854,6 +16600,8 @@ function farmRenderSide(){
       const brand = FARM_MODELS[o.model].brand, cands = FARM.printers.filter(p => p.type === brand);
       h += '<label>' + matEsc(t('farm_real')) + '</label><select onchange="farmSetProp(\'printer_id\',this.value)"><option value="">' + matEsc(t('farm_unassigned')) + '</option>'
         + cands.map(p => '<option value="' + matEsc(p.id) + '"' + (p.id === o.printer_id ? ' selected' : '') + '>' + matEsc(p.name) + (FARM.layout.objects.some(x => x.type === 'printer' && x.id !== o.id && x.printer_id === p.id) ? ' ✓' : '') + '</option>').join('') + '</select>';
+    } else if(o.type === 'room'){
+      h += farmRoomProps(o);
     } else {
       h += '<label>' + matEsc(t('farm_model')) + '</label><select onchange="farmSetProp(\'model\',this.value)">' + Object.keys(FARM_AMS_MODELS).map(k => '<option value="' + k + '"' + (k === o.model ? ' selected' : '') + '>' + matEsc(FARM_AMS_MODELS[k].name) + '</option>').join('') + '</select>';
       h += '<label>' + matEsc(t('farm_ams_printer')) + '</label><select onchange="farmSetProp(\'printer_id\',this.value)"><option value="">' + matEsc(t('farm_unassigned')) + '</option>'
@@ -15892,7 +16640,7 @@ function farmExportSvg(scale){
   let css = '';
   for(const sh of document.styleSheets){
     let rules; try{ rules = sh.cssRules; }catch(e){ continue; }
-    for(const r of rules){ const tx = r.cssText || ''; if(/\.pf-|farmSvg|pfMove|pfBlink|pfBreath/.test(tx)) css += tx + '\n'; }
+    for(const r of rules){ const tx = r.cssText || ''; if(/\.pf-|farmSvg|pfMove|pfBlink|pfBreath|pfSpin|pfAir/.test(tx)) css += tx + '\n'; }
   }
   css = css.replace(/var\(--sans\)/g, 'Arial, Helvetica, sans-serif') + '.pf-label{opacity:1 !important}';
   svg = svg.replace(/^<svg id="farmSvg"[^>]*? viewBox/, '<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" id="farmSvg" width="' + Math.round(vw*scale) + '" height="' + Math.round(vh*scale) + '" viewBox');
@@ -15920,7 +16668,7 @@ function farmRenderAll(){
     + '<button class="btn' + (FARM.edit ? '' : ' btn-ghost') + '" onclick="farmToggleEdit()">' + (FARM.edit ? '&#10003; ' + matEsc(t('mat_done')) : '&#9881; ' + matEsc(t('farm_settings'))) + '</button></div>'
     + '<div class="farm-layout"><div id="farmSide" class="farm-side"></div><div id="farmWrap" class="farm-wrap"><div id="farmScroll" class="farm-scroll"><div id="farmScene"></div></div><div id="farmTip" class="farm-tip"></div></div></div>';
   const wrap = document.getElementById('farmWrap');
-  wrap.onpointerdown = farmDown; wrap.onpointermove = farmMove; wrap.onmouseleave = () => { const tp = document.getElementById('farmTip'); if(tp) tp.style.display = 'none'; };
+  wrap.onpointerdown = farmDown; wrap.onpointermove = farmMove; wrap.onclick = farmClick; wrap.ondragover = farmDragOver; wrap.ondragleave = farmDragLeave; wrap.ondrop = farmDrop; wrap.onmouseleave = () => { const tp = document.getElementById('farmTip'); if(tp) tp.style.display = 'none'; };
   farmFit(); farmRedraw(); farmRenderSide();
 }
 async function farmPoll(){
@@ -15928,6 +16676,15 @@ async function farmPoll(){
     const list = await fetch('/api/status').then(r => r.json());
     FARM.status = {}; list.forEach(p => { FARM.status[p.id] = p; });
     FARM.printers = list.map(p => ({id:p.id, name:p.name, type:p.type || 'bambu'}));
+    if(FARM.layout.objects.some(o => o.type === 'room') || FARM.edit){
+      try{
+        const tps = new Set(); FARM.layout.objects.forEach(o => { if(o.type === 'room') [o.topic, o.topic2].forEach(x => { if(x) tps.add(x); }); });
+        const q = Array.from(tps).map(x => 't=' + encodeURIComponent(x)).concat(FARM.edit ? ['disc=1'] : []).join('&');
+        const sg = await fetch('/api/farm/signals' + (q ? '?' + q : '')).then(r => r.json());
+        FARM.sig2.extras = sg.extras || []; FARM.sig2.cameras = sg.cameras || []; if(sg.topics) FARM.sig2.topics = sg.topics;
+        FARM.vals = sg.values || {}; farmHistPush();
+      }catch(e){ /* Signale optional */ }
+    }
     farmRefreshDynamic();
     if(FARM.edit && !FARM.drag && !document.activeElement.closest('#farmSide')) farmRenderSide();
   }catch(e){ /* naechster Versuch */ }

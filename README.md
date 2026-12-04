@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.28.0**.
+**v2.31.1**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -25,7 +25,7 @@ Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
 |---|---|---|
 | **Drucker** | Karten aller Drucker: Status, Temperaturen, AMS, Kamera, Druck per Drag & Drop, Verlauf, Warteschlangen, FarmBot, eigene MQTT-Sensoren | 2-8 |
 | **Materiallager** | Filament-Bestand, Vergleich, Nachbestellung, Offline-Datenbank (Bambu Lab + UltiMaker), Anzeige der gerade eingelegten Rollen | 11 |
-| **DruckerFarm** | Gezeichnete Werkstatt mit Regalen, Druckern und AMS in Echtzeit-Status, frei baubar, als PNG/SVG exportierbar | 12 |
+| **DruckerFarm** | Gezeichnete Werkstatt mit Regalen, Druckern und AMS in Echtzeit-Status, frei baubar, mit Abluft/Sensor-Anzeigen/Kameras per MQTT, als PNG/SVG exportierbar | 12 |
 
 ## Inhalt
 
@@ -264,6 +264,14 @@ danach Neustart und Neuladen der Seite, `config.json` bleibt unberuehrt.
   naechsten Start geloescht. Ist das Release noch nicht gebaut, meldet der
   Button das - spaeter erneut versuchen. Der Download ist gross.
 
+**Dienst neu starten** (seit v2.31.0, Einstellungen): Der Knopf startet das Dashboard neu - z. B. nach Aenderungen an der
+`config.json` oder wenn eine Verbindung haengt. Nach einer Rueckfrage startet der Prozess neu, die Seite wartet, bis der Server
+wieder antwortet (erkannt an einer neuen Prozess-Kennung), und laedt sich dann selbst neu. Laufende Uploads und Kamerastreams
+werden kurz unterbrochen. Es ist derselbe Mechanismus wie nach einem Programm-Update (Quellcode und EXE/Binary; bei Betrieb als
+Systemdienst bleibt der Prozess dieselbe PID).
+
+![Einstellungen: Dienst neu starten](docs/settings_restart.png)
+
 **Log** (ganz unten in den Einstellungen): Konsolenausgabe der letzten 2000
 Zeilen (nur im Arbeitsspeicher), aktualisiert alle 2 s. *Kopieren* (fuer
 Fehlermeldungen), *Leeren*, *Automatisch scrollen*.
@@ -359,8 +367,14 @@ Er ist auch aus dem Einstellungen-Modus erreichbar. Der Bestand liegt in `materi
 
 *Die orange Markierung oben links an einer Kachel zeigt, wie viele Rollen dieser Farbe gerade in einem Drucker stecken.*
 
+**Kompaktes Layout (seit v2.29.0):** Materialtypen mit wenigen Farben (bis 5) stehen **nebeneinander in einer Zeile**, statt
+jeweils eine ganze Zeile zu belegen; Typen mit vielen Farben behalten die volle Breite. **Alle Karten einer Zeile sind gleich hoch und ihre Kacheln beginnen auf einer Linie** (seit v2.30.0, Kopfzeilen seit v2.31.1 angeglichen, auch wenn eine Kopfzeile umbricht), die Zeile "Parameter" steht jeweils unten. Klappt man die **Parameter** einer
+schmalen Karte auf, nimmt sie voruebergehend die ganze Zeile ein.
+
+![Mein Bestand: Typen mit wenigen Farben stehen nebeneinander](docs/material_compact.png)
+
 - Pro Farbe: Rollenzahl (direkt tippbar, auch **0** fuer aufgebrauchtes Material), Stern, Warenkorb
-  (zur Nachbestellung markieren, auch fuer Farben ausserhalb des Bestands), optional eigenes Foto.
+  (zur Nachbestellung markieren, auch fuer Farben ausserhalb des Bestands). Den frueheren Foto-Knopf gibt es seit v2.30.0 nicht mehr; bereits hinterlegte Fotos werden weiter angezeigt und lassen sich mit dem Knopf ⊘ entfernen.
 - Die Zahl neben dem Typ ist die Anzahl der Farben *im Bestand*.
 - Reihenfolge: ▲/▼ am Typ verschiebt den Typ, ◀/▶ an der Farbe die Farbe innerhalb des Typs (wird gespeichert).
 - Standardmaessig zeigt eine Karte nur Farbrolle, Bezeichnung und Lagerbestand; die technischen **Parameter** sind eingeklappt.
@@ -388,7 +402,7 @@ CPE+, PC, Nylon, PP, TPU 95A, PVA, Breakaway, PETG, PET CF, PPS CF; 2,85 mm).
 
 ### 11.5 Grenzen
 
-- Vorschaubilder sind *generierte Spulen-Illustrationen* (Farbe + Oberflaechen-Effekt), keine Produktfotos; eigene Fotos sind pro Bestandsfarbe moeglich.
+- Vorschaubilder sind *generierte Spulen-Illustrationen* (Farbe + Oberflaechen-Effekt), keine Produktfotos.
 - Eigenschaftswerte sind Typwerte aus Datenblaettern; **leere Felder sind nicht verifiziert**. Fuer 13 von 46 Bambu-Linien
   (PLA Lite/Pure/Palette/Translucent, PETG Matte, ASA Aero, TPU 75A/85A/90A, PPA-CF, Support for PLA/ABS/PLA-PETG) liegen nur
   Temperatur-/Handhabungsdaten vor. Einzelne Datenblaetter enthalten offensichtliche Druckfehler.
@@ -467,10 +481,17 @@ abgelegt, steht es auf dem Drucker und erbt dessen Zuordnung. Waehlt man in den 
 | Bereit | gruen, "Bereit" | Innenlicht, atmende blaue Lampe |
 | Offline | grau, "Offline" | ausgegraut |
 
-- **Tooltip:** Mit der Maus ueber einem Drucker: Status, Datei, Fortschritt, Restzeit, Temperaturen; ueber dem AMS die Fach-Belegung.
+- **Tooltip:** Mit der Maus ueber einem Drucker: Status, Datei, Fortschritt, Restzeit, Temperaturen; ueber dem **AMS** die Fach-Belegung sowie **Temperatur und Feuchte** der AMS-Einheit (seit v2.30.0; AMS 2 Pro: Prozentwert, aeltere AMS: Stufe 1-5; AMS lite meldet keine Werte, dann entfaellt die Zeile).
 - **Namen:** unter den Balken im Bearbeiten-Modus, sonst beim Ueberfahren.
 
 ![Zoom auf zwei Drucker mit AMS](docs/farm_zoom.png)
+
+### 12.5a G-Code per Drag & Drop drucken (seit v2.30.0)
+
+Eine Datei kann direkt auf einen **Drucker (oder dessen AMS) in der Werkstatt** gezogen werden. Das Verhalten ist **identisch** zum Ablegen
+auf dem Hochlade-Feld der Drucker-Karte (Kapitel 4): Bambu Lab nimmt `.gcode.3mf` (Material-Dialog, bei belegtem Drucker automatisch in
+die Warteschlange), Ultimaker nimmt `.gcode`. Beim Ueberfahren mit der Datei leuchtet der Drucker gruen auf. Ist dem Drucker in der Werkstatt
+noch kein echter Drucker zugewiesen, ein anderer Druckertyp (OctoPrint, Creality, Formlabs) oder wurde neben einen Drucker gezogen, erscheint ein Hinweis.
 
 ### 12.6 Export (seit v2.28.0)
 
@@ -480,11 +501,36 @@ Animationen sind im Export statisch.
 
 ![Exportiertes Bild der Werkstatt (PNG)](docs/farm_export.png)
 
-### 12.7 Zusammenspiel mit dem Materiallager
+### 12.7 Raum & Technik (seit v2.29.0)
+
+In Schritt 2 gibt es unter **Raum & Technik** weitere Objekte, die an der **Rueckwand** haengen: **Abluft**,
+**Sensor-Anzeige**, **Kamera** und **Leuchte**. Verschieben per Maus oder Pfeiltasten (←/→ seitlich in halben Zellen,
+↑/↓ Hoehe in 5 cm); Hoehe, Position und Beschriftung stehen auch im Auswahl-Bereich.
+
+![Werkstatt mit Abluft, Sensor-Anzeige, Kamera und Leuchte](docs/farm_room.png)
+
+| Objekt | Darstellung | Anbindung |
+|---|---|---|
+| **Abluft** | Luefter mit drehenden Fluegeln und Abluftkanal zur Decke; Luftstrom-Pfeile und gruene LED, solange sie laeuft | **Schalter (MQTT)** aus den eigenen Sensoren/Schaltern (Kapitel 7) zum Ein-/Ausschalten per Klick; optionale **Statusquelle** (Sensor oder freies Topic) zeigt den echten Zustand, "Werte fuer Ein" (Standard `on,1,true,ein,an`) |
+| **Leuchte** | Wandlampe, leuchtet mit Lichtkegel, wenn sie an ist | wie Abluft |
+| **Sensor-Anzeige** | Tafel mit bis zu **zwei Werten** (z. B. Temperatur und Luftfeuchte): Zahl, Einheit und kleiner **Graph** | Sensor aus der Liste uebernehmen oder ein beliebiges Topic des zweiten MQTT-Brokers eintragen; Art (Temperatur/Luftfeuchte/Sonstiges) bestimmt die Farbe |
+| **Kamera** | Wandkamera mit Linse und roter Aufnahme-LED | Kamera eines Druckers oder eine **externe RTSP-Kamera**; Klick oeffnet das Live-Bild |
+
+Im Betrieb (nicht im Bearbeiten-Modus): **Klick auf Abluft/Leuchte** schaltet, **Klick auf die Kamera** oeffnet das Live-Bild,
+der Tooltip zeigt Zustand bzw. Werte.
+
+![Eigenschaften einer Sensor-Anzeige](docs/farm_room_edit.png)
+
+**Voraussetzungen und Grenzen:** Die Anbindung nutzt den zweiten MQTT-Broker aus Kapitel 7 (Einstellungen → "MQTT-Geraete");
+ohne ihn bleiben Werte leer ("–"). Schalter sind *Fire-and-forget*: ohne Statusquelle kennt die Anzeige nur den zuletzt im Browser
+geschalteten Zustand (Tooltip: "Zustand unbekannt"). Die Graphen entstehen im Browser (alle 3 s ein Punkt, max. 90) und gehen beim
+Neuladen verloren. Die Objekte haengen nur an der Rueckwand; hinter einem Regal sind sie teilweise verdeckt. Beim Export sind sie enthalten.
+
+### 12.8 Zusammenspiel mit dem Materiallager
 
 Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung im Materiallager (siehe 11.3).
 
-### 12.8 Modelle und Zeichenstil
+### 12.9 Modelle und Zeichenstil
 
 - **Stil:** reine Frontansicht (leichter Tiefenversatz), duenne dunkle Konturen, weicher Glanz, Kontaktschatten, abgerundete Gehaeuse,
   Tueren der Bambu-Drucker mit scharfen Ecken. Frontflaechen sind unverzerrt, dadurch viele Details (Tuerrahmen, Schrauben, Griffe,
@@ -494,13 +540,13 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 - **UltiMaker:** S5/S7/S3 weiss mit hellblauem Glas, Display unten, Bowdenschlaeuche oben (S5 Doppeltuer); Ultimaker 2+ weisser offener
   Rahmen mit rotem Display und Drehknopf.
 
-### 12.9 Grenzen
+### 12.10 Grenzen
 
 - Die Modelle sind **stilisierte Eigenzeichnungen** nach Abmessungen und Beschreibungen (keine Fotos/CAD-Daten).
 - Nicht verifiziert: Massen von A2L/H2S/H2C/X2D, Aussehen von S7, S3, UM3, P1P und H2C.
 - Der PNG-Export wurde nur in Chromium getestet.
 
-### 12.10 Versionsverlauf der DruckerFarm
+### 12.11 Versionsverlauf der DruckerFarm
 
 | Version | Neu |
 |---|---|
@@ -511,3 +557,6 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 | 2.26 | Zwei Schritte (Werkstatt bauen / Geraete platzieren), Duplizieren; 2.26.1 dunkle Umgebung |
 | 2.27 | Freie Regalboeden, Raum passt auf den Bildschirm, Bambu-Drucker waehlbar, scharfe Tueren |
 | 2.28 | Export (PNG/SVG), AMS auf Boden ueber Drucker, Markierung statt Abschnitt im Materiallager |
+| 2.29 | Raum & Technik: Abluft, Sensor-Anzeige, Kamera, Leuchte (MQTT); kompaktes Layout im Bestand |
+| 2.30 | AMS-Tooltip mit Temperatur/Feuchte, G-Code per Drag & Drop auf Drucker, gleich hohe Bestandskarten, Foto-Knopf entfernt |
+| 2.31 | Knopf "Dienst neu starten" in den Einstellungen; 2.31.1: Kacheln im Bestand liegen zeilenweise exakt auf einer Linie |

@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.31.1**.
+**v2.32.0**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -251,7 +251,7 @@ unabhaengigen Broker (z. B. Home Assistant/Mosquitto) lassen sich Sensoren
 Alternativ per Hand in `config.json` (Beispiel: `config.example.json`, Felder
 `extras_mqtt` global und `extras` je Drucker).
 
-## 8. Einstellungen: Update, Log, App-Symbol
+## 8. Einstellungen: Update, Speicherort, Log, Neustart, App-Symbol
 
 **Programm-Update** (Einstellungen): prueft das GitHub-Repo
 (`Scorch1262/BambuLab-MQTT-Dashboard-MK6`, Branch `main`) auf eine neuere
@@ -264,7 +264,25 @@ danach Neustart und Neuladen der Seite, `config.json` bleibt unberuehrt.
   naechsten Start geloescht. Ist das Release noch nicht gebaut, meldet der
   Button das - spaeter erneut versuchen. Der Download ist gross.
 
-**Dienst neu starten** (seit v2.31.0, Einstellungen): Der Knopf startet das Dashboard neu - z. B. nach Aenderungen an der
+**Speicherort der Druckdateien** (seit v2.32.0, Einstellungen): Legt fest, wo die gesendeten Druckdateien liegen - Druckverlauf
+(`print_history/`), Drucker-Warteschlangen (`print_queue/`) und FarmBot-Warteschlangen (`farmbot_queue/`). Standard ist der
+Programmordner. Ablauf:
+1. Ordner ueber **Durchsuchen...** waehlen (Ordner-Dialog mit Laufwerken/Wurzel, Pfadfeld, "Neuer Ordner") oder den Pfad eintippen.
+   Der Dialog zeigt die Ordner des Rechners, auf dem das Dashboard laeuft (bei Betrieb auf einem Server also dessen Ordner,
+   nicht die des Browser-PCs); Netzlaufwerke/UNC-Pfade koennen eingetippt werden.
+2. Haken **"Vorhandene Dateien an den neuen Ort verschieben"** (Standard: an): Die Dateien werden zuerst kopiert, waehrend das Dashboard
+   normal weiterlaeuft (Fortschrittsbalken), dann kurz gesperrt, nachgezogen, geprueft (Dateigroesse) und erst danach am alten
+   Ort geloescht. Schlaegt etwas fehl oder fehlt Speicherplatz, bleibt alles unveraendert am alten Ort. Liegen am Ziel schon
+   Verlauf-/Warteschlangen-Eintraege, werden die `index.json` zusammengefuehrt. Ohne Haken wird nur umgeschaltet; die alten
+   Dateien bleiben liegen und sind dann nicht mehr sichtbar.
+3. **Standard** setzt den Ordner neben dem Programm zurueck (mit Verschieben holt man die Dateien zurueck).
+`config.json`, Materiallager und DruckerFarm bleiben immer im Programmordner. Ist der gewaehlte Ordner spaeter nicht erreichbar
+(z. B. getrenntes Netzlaufwerk), meldet das Log eine Warnung und das Dashboard nutzt vorlaeufig den Programmordner - es werden
+keine Daten verschoben oder geloescht. Gespeichert wird der Pfad in `config.json` unter `storage_dir` (leer = Standard).
+
+![Einstellungen: Speicherort der Druckdateien](docs/settings_storage.png)
+
+**Dienst neu starten** (seit v2.31.0, ab v2.32.0 ganz unten in den Einstellungen): Der Knopf startet das Dashboard neu - z. B. nach Aenderungen an der
 `config.json` oder wenn eine Verbindung haengt. Nach einer Rueckfrage startet der Prozess neu, die Seite wartet, bis der Server
 wieder antwortet (erkannt an einer neuen Prozess-Kennung), und laedt sich dann selbst neu. Laufende Uploads und Kamerastreams
 werden kurz unterbrochen. Es ist derselbe Mechanismus wie nach einem Programm-Update (Quellcode und EXE/Binary; bei Betrieb als
@@ -272,7 +290,7 @@ Systemdienst bleibt der Prozess dieselbe PID).
 
 ![Einstellungen: Dienst neu starten](docs/settings_restart.png)
 
-**Log** (ganz unten in den Einstellungen): Konsolenausgabe der letzten 2000
+**Log** (unten in den Einstellungen, ueber "Dienst neu starten"): Konsolenausgabe der letzten 2000
 Zeilen (nur im Arbeitsspeicher), aktualisiert alle 2 s. *Kopieren* (fuer
 Fehlermeldungen), *Leeren*, *Automatisch scrollen*.
 
@@ -559,4 +577,5 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 | 2.28 | Export (PNG/SVG), AMS auf Boden ueber Drucker, Markierung statt Abschnitt im Materiallager |
 | 2.29 | Raum & Technik: Abluft, Sensor-Anzeige, Kamera, Leuchte (MQTT); kompaktes Layout im Bestand |
 | 2.30 | AMS-Tooltip mit Temperatur/Feuchte, G-Code per Drag & Drop auf Drucker, gleich hohe Bestandskarten, Foto-Knopf entfernt |
+| 2.32 | Speicherort der Druckdateien frei waehlbar (Durchsuchen-Dialog, Dateien verschieben); "Dienst neu starten" ganz unten in den Einstellungen |
 | 2.31 | Knopf "Dienst neu starten" in den Einstellungen; 2.31.1: Kacheln im Bestand liegen zeilenweise exakt auf einer Linie |

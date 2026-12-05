@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.31.1"
+APP_VERSION = "2.32.0"
 
 import os
 import sys
@@ -191,6 +191,38 @@ def base_dir() -> str:
     if getattr(sys, "frozen", False):          # laeuft als PyInstaller-EXE
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.abspath(__file__))
+
+
+# v2.32.0: frei waehlbarer Speicherort fuer Druckdateien (Druckverlauf,
+# Warteschlangen, FarmBot-Warteschlange). Leer = Ordner neben dem Programm
+# (wie bisher). config.json, Materiallager und Farm-Layout bleiben immer
+# neben dem Programm.
+STORAGE_SUBDIRS = ("print_history", "print_queue", "farmbot_queue")
+_STORAGE_DIR = ""
+_storage_warned = False
+
+
+def set_storage_dir(path) -> None:
+    global _STORAGE_DIR
+    _STORAGE_DIR = (path or "").strip() if isinstance(path, str) else ""
+
+
+def files_root() -> str:
+    """Wurzelordner fuer die Druckdateien: der gewaehlte Speicherort oder,
+    wenn keiner gesetzt (oder nicht anlegbar) ist, base_dir()."""
+    global _storage_warned
+    if _STORAGE_DIR:
+        try:
+            os.makedirs(_STORAGE_DIR, exist_ok=True)
+            if os.path.isdir(_STORAGE_DIR):
+                return _STORAGE_DIR
+        except Exception:
+            pass
+        if not _storage_warned:
+            _storage_warned = True
+            print(f"[MK6] Warnung: Speicherort {_STORAGE_DIR!r} ist nicht erreichbar - "
+                  f"verwende vorübergehend den Programmordner.")
+    return base_dir()
 
 
 def _find_ftps_upload_helper():
@@ -532,7 +564,7 @@ class PrintHistoryStore:
         self.max_jobs_per_printer = max_jobs_per_printer
 
     def dir_for(self, printer_id: str) -> str:
-        d = os.path.join(base_dir(), "print_history", printer_id)
+        d = os.path.join(files_root(), "print_history", printer_id)
         os.makedirs(d, exist_ok=True)
         return d
 
@@ -736,7 +768,7 @@ class PrintQueueStore:
         self._root = root
 
     def dir_for(self, printer_id: str) -> str:
-        d = os.path.join(base_dir(), self._root, printer_id)
+        d = os.path.join(files_root(), self._root, printer_id)
         os.makedirs(d, exist_ok=True)
         return d
 
@@ -892,6 +924,7 @@ def load_config() -> dict:
     if cfg.get("language") not in SUPPORTED_LANGUAGES:
         cfg["language"] = DEFAULT_CONFIG["language"]
     cfg.setdefault("history_max_jobs", DEFAULT_CONFIG["history_max_jobs"])
+    cfg.setdefault("storage_dir", "")  # v2.32.0
     cfg.setdefault("extras_mqtt", json.loads(json.dumps(DEFAULT_CONFIG["extras_mqtt"])))
     cfg.setdefault("groups", [])
     cfg.setdefault("rtsp_cameras", [])
@@ -983,6 +1016,78 @@ def save_config(cfg: dict) -> None:
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=4, ensure_ascii=False)
 
+
+
+# ----------------------------------------------------------------------
+# v2.32.0: Speicherort der Druckdateien - Hilfsfunktionen zum Scannen,
+# Kopieren, Zusammenfuehren der index.json und Aufraeumen.
+# ----------------------------------------------------------------------
+def _storage_scan(root: str) -> list:
+    """Liste (relativer Pfad, Groesse) aller Dateien in den drei
+    Druckdatei-Ordnern unterhalb von root."""
+    out = []
+    for sub in STORAGE_SUBDIRS:
+        base = os.path.join(root, sub)
+        for dp, _dn, fn in os.walk(base):
+            for f in fn:
+                full = os.path.join(dp, f)
+                try:
+                    out.append((os.path.relpath(full, root), os.path.getsize(full)))
+                except OSError:
+                    pass
+    return out
+
+
+def _storage_merge_index(src_file: str, dst_file: str) -> None:
+    """index.json zusammenfuehren: vorhandene Eintraege des Ziels bleiben,
+    fehlende (job_id) aus der Quelle werden angehaengt."""
+    def _load(pth):
+        try:
+            with open(pth, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            return d if isinstance(d, list) else []
+        except Exception:
+            return []
+    src = _load(src_file)
+    dst = _load(dst_file) if os.path.exists(dst_file) else []
+    seen = {e.get("job_id") for e in dst if isinstance(e, dict)}
+    for e in src:
+        if isinstance(e, dict) and e.get("job_id") not in seen:
+            dst.append(e)
+            seen.add(e.get("job_id"))
+    os.makedirs(os.path.dirname(dst_file), exist_ok=True)
+    tmp = dst_file + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dst, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, dst_file)
+
+
+def _storage_copy_one(src_root: str, dst_root: str, rel: str) -> bool:
+    """Kopiert eine Datei (ueber eine .part-Datei, damit nie halbe Dateien
+    im Ziel liegen). True, wenn kopiert wurde."""
+    srcf = os.path.join(src_root, rel)
+    dstf = os.path.join(dst_root, rel)
+    if not os.path.exists(srcf):
+        return False
+    if os.path.exists(dstf) and os.path.getsize(dstf) == os.path.getsize(srcf):
+        return False
+    os.makedirs(os.path.dirname(dstf), exist_ok=True)
+    tmp = dstf + ".part"
+    shutil.copyfile(srcf, tmp)
+    os.replace(tmp, dstf)
+    return True
+
+
+def _storage_prune_empty(root: str) -> None:
+    for sub in STORAGE_SUBDIRS:
+        base = os.path.join(root, sub)
+        if not os.path.isdir(base):
+            continue
+        for dp, _dn, _fn in os.walk(base, topdown=False):
+            try:
+                os.rmdir(dp)  # schlaegt bei nicht leeren Ordnern fehl (gewollt)
+            except OSError:
+                pass
 
 # ----------------------------------------------------------------------
 # MQTT-Client fuer einen einzelnen Bambu Lab Drucker
@@ -4258,6 +4363,9 @@ class DashboardApp:
 
     def __init__(self):
         self.cfg = load_config()
+        set_storage_dir(self.cfg.get("storage_dir"))  # v2.32.0
+        self._storage_lock = threading.Lock()
+        self._storage_move = {"state": "idle"}
         self.connections = {}
         # v2.2.21: Limit aus config.json ("history_max_jobs") statt der
         # bisher fest codierten Konstante - siehe _resolve_history_max_jobs().
@@ -4722,6 +4830,7 @@ class DashboardApp:
             # v2.8.0: siehe SUPPORTED_LANGUAGES/CONFIG_WAS_FRESH/update_language().
             "language": self.cfg.get("language", "de"),
             "first_run": CONFIG_WAS_FRESH,
+            "storage_dir": self.cfg.get("storage_dir", "") or "",
         }
 
     def update_history_max_jobs(self, raw_value):
@@ -4729,6 +4838,189 @@ class DashboardApp:
         save_config(self.cfg)
         self.history.max_jobs_per_printer = _resolve_history_max_jobs(raw_value)
         return True
+
+    # ------------------------------------------------------------------
+    # v2.32.0: Speicherort der Druckdateien (Einstellungen)
+    # ------------------------------------------------------------------
+    def storage_info(self):
+        files = _storage_scan(files_root())
+        cur = self.cfg.get("storage_dir", "") or ""
+        root = files_root()
+        return {
+            "configured": cur,
+            "effective": root,
+            "default": base_dir(),
+            "is_default": os.path.realpath(root) == os.path.realpath(base_dir()),
+            "files": len(files),
+            "bytes": sum(sz for _r, sz in files),
+            "status": self._storage_move,
+        }
+
+    @staticmethod
+    def storage_browse(path):
+        path = (path or "").strip() or files_root()
+        path = os.path.abspath(os.path.expanduser(path))
+        while not os.path.isdir(path):
+            parent = os.path.dirname(path)
+            if parent == path:
+                break
+            path = parent
+        dirs = []
+        try:
+            with os.scandir(path) as it:
+                for e in it:
+                    try:
+                        if e.name.startswith((".", "$")):
+                            continue
+                        if e.is_dir(follow_symlinks=True):
+                            dirs.append(e.name)
+                    except OSError:
+                        pass
+        except OSError as ex:
+            return None, f"Ordner nicht lesbar: {ex}"
+        dirs.sort(key=str.lower)
+        parent = os.path.dirname(path)
+        roots = []
+        if os.name == "nt":
+            for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+                d = letter + ":\\"
+                if os.path.isdir(d):
+                    roots.append(d)
+        else:
+            roots.append("/")
+        home = os.path.expanduser("~")
+        if os.path.isdir(home) and home not in roots:
+            roots.append(home)
+        return {
+            "path": path,
+            "parent": None if parent == path else parent,
+            "dirs": dirs,
+            "roots": roots,
+            "writable": os.access(path, os.W_OK),
+            "sep": os.sep,
+        }, None
+
+    @staticmethod
+    def storage_mkdir(parent, name):
+        name = (name or "").strip()
+        if not name or name in (".", "..") or any(c in name for c in '/\\:*?"<>|'):
+            return None, "Ungültiger Ordnername."
+        base = os.path.abspath(os.path.expanduser((parent or "").strip()))
+        if not os.path.isdir(base):
+            return None, "Übergeordneter Ordner existiert nicht."
+        full = os.path.join(base, name)
+        try:
+            os.makedirs(full, exist_ok=True)
+        except OSError as ex:
+            return None, f"Ordner konnte nicht angelegt werden: {ex}"
+        return full, None
+
+    def storage_apply(self, new_path, move):
+        """Setzt den Speicherort (leer = Standard neben dem Programm) und
+        verschiebt auf Wunsch die vorhandenen Druckdateien dorthin."""
+        if self._storage_move.get("state") == "running":
+            return False, "Es läuft bereits ein Verschieben."
+        new_path = (new_path or "").strip()
+        target = os.path.abspath(os.path.expanduser(new_path)) if new_path else base_dir()
+        old_root = files_root()
+        real_t, real_o = os.path.realpath(target), os.path.realpath(old_root)
+        if real_t == real_o:
+            return False, "Das ist bereits der aktuelle Speicherort."
+        for sub in STORAGE_SUBDIRS:
+            for a, b in ((real_t, os.path.join(real_o, sub)), (real_o, os.path.join(real_t, sub))):
+                if a == os.path.realpath(b) or a.startswith(os.path.realpath(b) + os.sep):
+                    return False, "Der Zielordner darf nicht in den Datenordnern des alten Speicherorts liegen (und umgekehrt)."
+        try:
+            os.makedirs(target, exist_ok=True)
+            probe = os.path.join(target, f".mk6_write_test_{uuid.uuid4().hex[:8]}")
+            with open(probe, "w") as f:
+                f.write("ok")
+            os.remove(probe)
+        except Exception as ex:
+            return False, f"Zielordner ist nicht beschreibbar: {ex}"
+        stored = "" if (not new_path or os.path.realpath(target) == os.path.realpath(base_dir())) else target
+        if not move:
+            self._storage_switch(stored)
+            self._storage_move = {"state": "done", "moved": False, "message": "", "errors": []}
+            return True, None
+        files = _storage_scan(old_root)
+        free = shutil.disk_usage(target).free
+        need = sum(sz for _r, sz in files)
+        if need > free:
+            return False, "Zu wenig freier Speicherplatz am Ziel."
+        self._storage_move = {"state": "running", "total_files": len(files), "total_bytes": need,
+                              "done_files": 0, "done_bytes": 0, "errors": [], "phase": "copy"}
+        threading.Thread(target=self._storage_move_worker, args=(old_root, target, stored, files), daemon=True).start()
+        return True, None
+
+    def _storage_switch(self, stored):
+        self.cfg["storage_dir"] = stored
+        save_config(self.cfg)
+        set_storage_dir(stored)
+        for fb in self.cfg.get("farmbots", []):
+            try:
+                self.farmbot_queue.ensure_dir(fb["id"])
+            except Exception:
+                pass
+
+    def _storage_move_worker(self, old_root, target, stored, files):
+        st = self._storage_move
+        try:
+            # Phase 1: kopieren, waehrend das Dashboard normal weiterlaeuft
+            for rel, sz in files:
+                if os.path.basename(rel) == "index.json":
+                    st["done_files"] += 1
+                    continue
+                try:
+                    _storage_copy_one(old_root, target, rel)
+                except Exception as ex:
+                    st["errors"].append(f"{rel}: {ex}")
+                st["done_files"] += 1
+                st["done_bytes"] += sz
+            if st["errors"]:
+                st["state"] = "error"
+                st["message"] = "Kopieren fehlgeschlagen - nichts wurde verändert."
+                return
+            # Phase 2: kurz sperren, Nachzügler kopieren, index.json zusammenführen, umschalten
+            st["phase"] = "finish"
+            locks = [self.history._lock, self.queue._lock, self.farmbot_queue._lock]
+            for lk in locks:
+                lk.acquire()
+            try:
+                final = _storage_scan(old_root)
+                for rel, _sz in final:
+                    if os.path.basename(rel) == "index.json":
+                        _storage_merge_index(os.path.join(old_root, rel), os.path.join(target, rel))
+                    else:
+                        _storage_copy_one(old_root, target, rel)
+                bad = []
+                for rel, _sz in final:
+                    a, b = os.path.join(old_root, rel), os.path.join(target, rel)
+                    if not os.path.exists(b) or (os.path.basename(rel) != "index.json"
+                                                 and os.path.getsize(a) != os.path.getsize(b)):
+                        bad.append(rel)
+                if bad:
+                    st["errors"].extend(f"{r}: Prüfung fehlgeschlagen" for r in bad)
+                    st["state"] = "error"
+                    st["message"] = "Prüfung fehlgeschlagen - nichts wurde verändert."
+                    return
+                self._storage_switch(stored)
+                for rel, _sz in final:
+                    try:
+                        os.remove(os.path.join(old_root, rel))
+                    except OSError as ex:
+                        st["errors"].append(f"{rel}: alte Datei nicht gelöscht ({ex})")
+                _storage_prune_empty(old_root)
+            finally:
+                for lk in locks:
+                    lk.release()
+            st["state"] = "done"
+            st["moved"] = True
+            st["message"] = ""
+        except Exception as ex:
+            st["state"] = "error"
+            st["message"] = f"Verschieben fehlgeschlagen: {ex}"
+            st["errors"].append(str(ex))
 
     def update_language(self, lang):
         """v2.8.0: auf ausdruecklichen Nutzerwunsch - Oberflaechensprache,
@@ -6910,6 +7202,38 @@ def api_update_settings():
     return jsonify(dash.get_settings())
 
 
+# v2.32.0: Speicherort der Druckdateien (Einstellungen)
+@app.route("/api/storage", methods=["GET"])
+def api_storage():
+    return jsonify(dash.storage_info())
+
+
+@app.route("/api/storage/browse", methods=["GET"])
+def api_storage_browse():
+    res, err = dash.storage_browse(request.args.get("path", ""))
+    if err:
+        return jsonify({"error": err}), 400
+    return jsonify(res)
+
+
+@app.route("/api/storage/mkdir", methods=["POST"])
+def api_storage_mkdir():
+    data = request.get_json(force=True) or {}
+    full, err = dash.storage_mkdir(data.get("parent", ""), data.get("name", ""))
+    if err:
+        return jsonify({"error": err}), 400
+    return jsonify({"path": full})
+
+
+@app.route("/api/storage/apply", methods=["POST"])
+def api_storage_apply():
+    data = request.get_json(force=True) or {}
+    ok, err = dash.storage_apply(data.get("path", ""), bool(data.get("move")))
+    if not ok:
+        return jsonify({"error": err}), 400
+    return jsonify(dash.storage_info())
+
+
 @app.route("/api/status", methods=["GET"])
 def api_status():
     return jsonify(dash.all_status())
@@ -8484,6 +8808,11 @@ INDEX_HTML = r"""
     padding:9px 10px; border-radius:6px; margin:6px 0 14px 0; font-family:var(--mono); font-size:13px;
   }
   .modal input:focus, .modal select:focus{ outline:none; border-color:var(--accent); }
+  /* v2.32.0: Ordner-Auswahl */
+  .stor-list{ margin-top:10px; border:1px solid var(--border); border-radius:6px; background:#0d1014; max-height:320px; min-height:120px; overflow-y:auto; }
+  .stor-item{ padding:7px 12px; cursor:pointer; font-family:var(--mono); font-size:13px; border-bottom:1px solid #161b21; }
+  .stor-item:hover{ background:#1b2027; color:var(--accent); }
+  .stor-empty{ padding:14px; color:var(--text-dim); font-size:12px; }
   .checkbox-row{ display:flex; align-items:center; gap:8px; margin:6px 0 14px 0; }
   .checkbox-row input{ width:auto; margin:0; }
   .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:6px;}
@@ -8840,17 +9169,6 @@ INDEX_HTML = r"""
     <span class="hint-text" id="updateStatusText" style="margin-left:10px;"></span>
   </div>
 
-  <!-- v2.31.0: Dienst neu starten -->
-  <div class="settings-section">
-    <h2 data-i18n="restart_title">Dienst neu starten</h2>
-    <div class="hint-text" data-i18n="restart_hint">
-      Startet das Dashboard neu (z. B. nach Aenderungen an der config.json oder wenn eine Verbindung haengt).
-      Die Seite laedt danach automatisch neu.
-    </div>
-    <button class="btn" id="restartBtn" onclick="restartClick()">&#8635; <span data-i18n="restart_btn">Dienst neu starten</span></button>
-    <span class="hint-text" id="restartStatusText" style="margin-left:10px;"></span>
-  </div>
-
   <div class="settings-section">
     <h2 data-i18n="settings_printers_title">Drucker verwalten</h2>
     <div class="hint-text" data-i18n="settings_printers_hint">
@@ -8970,6 +9288,31 @@ INDEX_HTML = r"""
     </div>
   </div>
 
+  <!-- v2.32.0: Speicherort der Druckdateien -->
+  <div class="settings-section">
+    <h2 data-i18n="stor_title">Speicherort der Druckdateien</h2>
+    <div class="hint-text" data-i18n="stor_hint">
+      Ordner fuer Druckverlauf, Warteschlangen und FarmBot-Warteschlange (die gesendeten .gcode.3mf-/.gcode-Dateien).
+      Die Einstellungen (config.json), das Materiallager und die DruckerFarm bleiben im Programmordner.
+      Der Ordner liegt auf dem Rechner, auf dem das Dashboard laeuft.
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input id="storDirInput" style="flex:1; min-width:260px; max-width:560px;" placeholder="">
+      <button class="btn" onclick="storageBrowseOpen()">&#128193; <span data-i18n="stor_browse">Durchsuchen...</span></button>
+      <button class="btn btn-ghost" onclick="storageReset()" data-i18n="stor_reset">Standard</button>
+    </div>
+    <div class="checkbox-row" style="margin-top:10px;">
+      <input type="checkbox" id="storMove" checked>
+      <label style="margin:0;" data-i18n="stor_move">Vorhandene Dateien an den neuen Ort verschieben</label>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn" id="storApplyBtn" onclick="storageApply()" data-i18n="stor_apply">Speicherort uebernehmen</button>
+      <span class="hint-text" id="storStatus" style="margin:0;"></span>
+    </div>
+    <div class="progress-track" id="storBar" style="display:none; margin-top:10px; max-width:560px;"><div class="progress-fill" id="storBarFill"></div></div>
+    <div class="hint-text" id="storInfo" style="margin:10px 0 0 0;"></div>
+  </div>
+
   <!-- v2.15.0: Log unten in den Einstellungen (Ringpuffer, siehe LOG_BUFFER) -->
   <div class="settings-section">
     <h2 data-i18n="log_title">Log</h2>
@@ -8985,6 +9328,38 @@ INDEX_HTML = r"""
     <pre id="logBox" class="log-box"></pre>
   </div>
 
+  <!-- v2.31.0: Dienst neu starten (v2.32.0: ganz unten in den Einstellungen) -->
+  <div class="settings-section">
+    <h2 data-i18n="restart_title">Dienst neu starten</h2>
+    <div class="hint-text" data-i18n="restart_hint">
+      Startet das Dashboard neu (z. B. nach Aenderungen an der config.json oder wenn eine Verbindung haengt).
+      Die Seite laedt danach automatisch neu.
+    </div>
+    <button class="btn" id="restartBtn" onclick="restartClick()">&#8635; <span data-i18n="restart_btn">Dienst neu starten</span></button>
+    <span class="hint-text" id="restartStatusText" style="margin-left:10px;"></span>
+  </div>
+
+</div>
+
+<!-- v2.32.0: Ordner-Auswahl fuer den Speicherort -->
+<div class="modal-backdrop" id="storModal">
+  <div class="modal" style="width:560px;">
+    <h2 data-i18n="stor_modal_title">Ordner auswaehlen</h2>
+    <div class="error-msg" id="storModalError"></div>
+    <div id="storRoots" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-ghost" id="storUpBtn" onclick="storageBrowseUp()" title="..">&uarr;</button>
+      <input id="storPathInput" style="margin:0; flex:1;" onkeydown="if(event.key==='Enter')storageBrowse(this.value)">
+      <button class="btn btn-ghost" onclick="storageBrowse(document.getElementById('storPathInput').value)">&#8629;</button>
+    </div>
+    <div id="storDirList" class="stor-list"></div>
+    <div class="hint-text" id="storWritable" style="margin:8px 0 0 0;"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-ghost" onclick="storageMkdir()" style="margin-right:auto;" data-i18n="stor_newfolder">+ Neuer Ordner</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('storModal').classList.remove('show')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="storagePick()" data-i18n="stor_choose">Diesen Ordner waehlen</button>
+    </div>
+  </div>
 </div>
 
 <!-- Modal: externe RTSP-Kamera anlegen/bearbeiten (Einstellungen-Modus) -->
@@ -9447,6 +9822,30 @@ de: {
   layout_switch_title: "Kartenlayout",
   btn_settings: "Einstellungen",
   upd_btn: "Update",
+  stor_title: "Speicherort der Druckdateien",
+  stor_hint: "Ordner für Druckverlauf, Warteschlangen und FarmBot-Warteschlange (die gesendeten .gcode.3mf-/.gcode-Dateien). Die Einstellungen (config.json), das Materiallager und die DruckerFarm bleiben im Programmordner. Der Ordner liegt auf dem Rechner, auf dem das Dashboard läuft.",
+  stor_browse: "Durchsuchen...",
+  stor_reset: "Standard",
+  stor_move: "Vorhandene Dateien an den neuen Ort verschieben",
+  stor_apply: "Speicherort übernehmen",
+  stor_current: "Aktuell:",
+  stor_default_tag: "Standard",
+  stor_size: "{n} Dateien, {s}",
+  stor_modal_title: "Ordner auswählen",
+  stor_newfolder: "+ Neuer Ordner",
+  stor_newfolder_prompt: "Name des neuen Ordners:",
+  stor_choose: "Diesen Ordner wählen",
+  stor_empty: "Keine Unterordner",
+  stor_not_writable: "Achtung: In diesem Ordner darf nicht geschrieben werden.",
+  stor_moving: "Verschiebe... {a}/{b} Dateien ({s} von {p})",
+  stor_finishing: "Schließe ab...",
+  stor_done: "Speicherort geändert.",
+  stor_failed: "Vorgang fehlgeschlagen.",
+  stor_same: "Das ist bereits der aktuelle Speicherort.",
+  stor_need_path: "Bitte einen Ordner angeben.",
+  stor_confirm_move: "Druckdateien nach {p} verschieben? Die alten Dateien werden danach gelöscht.",
+  stor_confirm_switch: "Speicherort auf {p} ändern? Vorhandene Dateien bleiben am alten Ort und sind danach nicht mehr sichtbar.",
+  stor_switched: "Speicherort geändert.",
   restart_title: "Dienst neu starten",
   restart_hint: "Startet das Dashboard neu (z. B. nach Änderungen an der config.json oder wenn eine Verbindung hängt). Die Seite lädt danach automatisch neu.",
   restart_btn: "Dienst neu starten",
@@ -9841,6 +10240,30 @@ en: {
   layout_switch_title: "Card layout",
   btn_settings: "Settings",
   upd_btn: "Update",
+  stor_title: "Print file location",
+  stor_hint: "Folder for print history, queues and the FarmBot queue (the sent .gcode.3mf/.gcode files). Settings (config.json), the material stock and the PrinterFarm stay in the program folder. The folder is on the computer running the dashboard.",
+  stor_browse: "Browse...",
+  stor_reset: "Default",
+  stor_move: "Move existing files to the new location",
+  stor_apply: "Apply location",
+  stor_current: "Current:",
+  stor_default_tag: "default",
+  stor_size: "{n} files, {s}",
+  stor_modal_title: "Choose folder",
+  stor_newfolder: "+ New folder",
+  stor_newfolder_prompt: "Name of the new folder:",
+  stor_choose: "Choose this folder",
+  stor_empty: "No subfolders",
+  stor_not_writable: "Warning: this folder is not writable.",
+  stor_moving: "Moving... {a}/{b} files ({s} of {p})",
+  stor_finishing: "Finishing...",
+  stor_done: "Location changed.",
+  stor_failed: "Operation failed.",
+  stor_same: "This is already the current location.",
+  stor_need_path: "Please enter a folder.",
+  stor_confirm_move: "Move print files to {p}? The old files will be deleted afterwards.",
+  stor_confirm_switch: "Change location to {p}? Existing files stay at the old location and will no longer be visible.",
+  stor_switched: "Location changed.",
   restart_title: "Restart service",
   restart_hint: "Restarts the dashboard (e.g. after editing config.json or when a connection hangs). The page reloads automatically afterwards.",
   restart_btn: "Restart service",
@@ -10235,6 +10658,30 @@ fr: {
   layout_switch_title: "Disposition des cartes",
   btn_settings: "Parametres",
   upd_btn: "Mise a jour",
+  stor_title: "Emplacement des fichiers d'impression",
+  stor_hint: "Dossier pour l'historique, les files d'attente et la file FarmBot (fichiers .gcode.3mf/.gcode envoyés). Les réglages (config.json), le stock de matériaux et la ferme restent dans le dossier du programme. Le dossier se trouve sur l'ordinateur qui exécute le tableau de bord.",
+  stor_browse: "Parcourir...",
+  stor_reset: "Par défaut",
+  stor_move: "Déplacer les fichiers existants vers le nouvel emplacement",
+  stor_apply: "Appliquer l'emplacement",
+  stor_current: "Actuel :",
+  stor_default_tag: "par défaut",
+  stor_size: "{n} fichiers, {s}",
+  stor_modal_title: "Choisir un dossier",
+  stor_newfolder: "+ Nouveau dossier",
+  stor_newfolder_prompt: "Nom du nouveau dossier :",
+  stor_choose: "Choisir ce dossier",
+  stor_empty: "Aucun sous-dossier",
+  stor_not_writable: "Attention : ce dossier n'est pas accessible en écriture.",
+  stor_moving: "Déplacement... {a}/{b} fichiers ({s} sur {p})",
+  stor_finishing: "Finalisation...",
+  stor_done: "Emplacement modifié.",
+  stor_failed: "Échec de l'opération.",
+  stor_same: "C'est déjà l'emplacement actuel.",
+  stor_need_path: "Veuillez indiquer un dossier.",
+  stor_confirm_move: "Déplacer les fichiers vers {p} ? Les anciens fichiers seront supprimés ensuite.",
+  stor_confirm_switch: "Changer l'emplacement pour {p} ? Les fichiers existants restent à l'ancien emplacement et ne seront plus visibles.",
+  stor_switched: "Emplacement modifié.",
   restart_title: "Redemarrer le service",
   restart_hint: "Redemarre le tableau de bord (p. ex. apres modification de config.json ou si une connexion est bloquee). La page se recharge ensuite automatiquement.",
   restart_btn: "Redemarrer le service",
@@ -10629,6 +11076,30 @@ es: {
   layout_switch_title: "Disposicion de tarjetas",
   btn_settings: "Ajustes",
   upd_btn: "Actualizar",
+  stor_title: "Ubicación de los archivos de impresión",
+  stor_hint: "Carpeta para el historial, las colas y la cola FarmBot (archivos .gcode.3mf/.gcode enviados). Los ajustes (config.json), el almacén de material y la granja permanecen en la carpeta del programa. La carpeta está en el equipo donde se ejecuta el panel.",
+  stor_browse: "Examinar...",
+  stor_reset: "Predeterminado",
+  stor_move: "Mover los archivos existentes a la nueva ubicación",
+  stor_apply: "Aplicar ubicación",
+  stor_current: "Actual:",
+  stor_default_tag: "predeterminado",
+  stor_size: "{n} archivos, {s}",
+  stor_modal_title: "Elegir carpeta",
+  stor_newfolder: "+ Nueva carpeta",
+  stor_newfolder_prompt: "Nombre de la nueva carpeta:",
+  stor_choose: "Elegir esta carpeta",
+  stor_empty: "Sin subcarpetas",
+  stor_not_writable: "Atención: no se puede escribir en esta carpeta.",
+  stor_moving: "Moviendo... {a}/{b} archivos ({s} de {p})",
+  stor_finishing: "Finalizando...",
+  stor_done: "Ubicación cambiada.",
+  stor_failed: "La operación falló.",
+  stor_same: "Esta ya es la ubicación actual.",
+  stor_need_path: "Indique una carpeta.",
+  stor_confirm_move: "¿Mover los archivos a {p}? Los archivos antiguos se eliminarán después.",
+  stor_confirm_switch: "¿Cambiar la ubicación a {p}? Los archivos existentes permanecen en la ubicación anterior y dejarán de verse.",
+  stor_switched: "Ubicación cambiada.",
   restart_title: "Reiniciar el servicio",
   restart_hint: "Reinicia el panel (p. ej. tras editar config.json o si una conexion se cuelga). La pagina se recarga despues automaticamente.",
   restart_btn: "Reiniciar el servicio",
@@ -11023,6 +11494,30 @@ zh: {
   layout_switch_title: "卡片布局",
   btn_settings: "设置",
   upd_btn: "更新",
+  stor_title: "打印文件存放位置",
+  stor_hint: "用于打印历史、队列和 FarmBot 队列（已发送的 .gcode.3mf/.gcode 文件）的文件夹。设置 (config.json)、材料库存和打印农场仍保存在程序文件夹中。该文件夹位于运行仪表板的计算机上。",
+  stor_browse: "浏览...",
+  stor_reset: "默认",
+  stor_move: "将现有文件移动到新位置",
+  stor_apply: "应用位置",
+  stor_current: "当前：",
+  stor_default_tag: "默认",
+  stor_size: "{n} 个文件，{s}",
+  stor_modal_title: "选择文件夹",
+  stor_newfolder: "+ 新建文件夹",
+  stor_newfolder_prompt: "新文件夹名称：",
+  stor_choose: "选择此文件夹",
+  stor_empty: "没有子文件夹",
+  stor_not_writable: "注意：此文件夹不可写。",
+  stor_moving: "正在移动... {a}/{b} 个文件（{s} / {p}）",
+  stor_finishing: "正在完成...",
+  stor_done: "位置已更改。",
+  stor_failed: "操作失败。",
+  stor_same: "这已经是当前位置。",
+  stor_need_path: "请输入文件夹。",
+  stor_confirm_move: "将打印文件移动到 {p}？之后将删除旧文件。",
+  stor_confirm_switch: "将位置更改为 {p}？现有文件保留在旧位置，之后将不再显示。",
+  stor_switched: "位置已更改。",
   restart_title: "重启服务",
   restart_hint: "重启仪表盘(例如修改 config.json 后或连接卡住时)。之后页面会自动刷新。",
   restart_btn: "重启服务",
@@ -11417,6 +11912,30 @@ ja: {
   layout_switch_title: "カードレイアウト",
   btn_settings: "設定",
   upd_btn: "更新",
+  stor_title: "印刷ファイルの保存場所",
+  stor_hint: "印刷履歴、キュー、FarmBot キュー（送信済みの .gcode.3mf/.gcode ファイル）用のフォルダです。設定 (config.json)、材料在庫、プリンターファームはプログラムフォルダに残ります。このフォルダはダッシュボードを実行しているコンピューター上にあります。",
+  stor_browse: "参照...",
+  stor_reset: "標準",
+  stor_move: "既存のファイルを新しい場所へ移動する",
+  stor_apply: "保存場所を適用",
+  stor_current: "現在：",
+  stor_default_tag: "標準",
+  stor_size: "{n} ファイル、{s}",
+  stor_modal_title: "フォルダを選択",
+  stor_newfolder: "+ 新しいフォルダ",
+  stor_newfolder_prompt: "新しいフォルダの名前：",
+  stor_choose: "このフォルダを選択",
+  stor_empty: "サブフォルダなし",
+  stor_not_writable: "注意：このフォルダには書き込めません。",
+  stor_moving: "移動中... {a}/{b} ファイル（{s} / {p}）",
+  stor_finishing: "完了処理中...",
+  stor_done: "保存場所を変更しました。",
+  stor_failed: "処理に失敗しました。",
+  stor_same: "すでに現在の保存場所です。",
+  stor_need_path: "フォルダを指定してください。",
+  stor_confirm_move: "印刷ファイルを {p} へ移動しますか？古いファイルは後で削除されます。",
+  stor_confirm_switch: "保存場所を {p} に変更しますか？既存のファイルは元の場所に残り、表示されなくなります。",
+  stor_switched: "保存場所を変更しました。",
   restart_title: "サービスを再起動",
   restart_hint: "ダッシュボードを再起動します(config.json の編集後や接続が止まったときなど)。その後ページは自動的に再読み込みされます。",
   restart_btn: "サービスを再起動",
@@ -11811,6 +12330,30 @@ tr: {
   layout_switch_title: "Kart duzeni",
   btn_settings: "Ayarlar",
   upd_btn: "Guncelle",
+  stor_title: "Baski dosyalarinin konumu",
+  stor_hint: "Baski gecmisi, kuyruklar ve FarmBot kuyrugu (gonderilen .gcode.3mf/.gcode dosyalari) icin klasor. Ayarlar (config.json), malzeme deposu ve yazici ciftligi program klasorunde kalir. Klasor, panelin calistigi bilgisayardadir.",
+  stor_browse: "Gozat...",
+  stor_reset: "Varsayilan",
+  stor_move: "Mevcut dosyalari yeni konuma tasi",
+  stor_apply: "Konumu uygula",
+  stor_current: "Gecerli:",
+  stor_default_tag: "varsayilan",
+  stor_size: "{n} dosya, {s}",
+  stor_modal_title: "Klasor sec",
+  stor_newfolder: "+ Yeni klasor",
+  stor_newfolder_prompt: "Yeni klasorun adi:",
+  stor_choose: "Bu klasoru sec",
+  stor_empty: "Alt klasor yok",
+  stor_not_writable: "Dikkat: Bu klasore yazilamiyor.",
+  stor_moving: "Tasiniyor... {a}/{b} dosya ({s} / {p})",
+  stor_finishing: "Tamamlaniyor...",
+  stor_done: "Konum degistirildi.",
+  stor_failed: "Islem basarisiz.",
+  stor_same: "Bu zaten gecerli konum.",
+  stor_need_path: "Lutfen bir klasor girin.",
+  stor_confirm_move: "Baski dosyalari {p} konumuna tasinsin mi? Eski dosyalar sonra silinir.",
+  stor_confirm_switch: "Konum {p} olarak degistirilsin mi? Mevcut dosyalar eski konumda kalir ve artik gorunmez.",
+  stor_switched: "Konum degistirildi.",
   restart_title: "Hizmeti yeniden baslat",
   restart_hint: "Panoyu yeniden baslatir (ornegin config.json duzenlendikten sonra veya bir baglanti takildiginda). Sayfa sonra otomatik yenilenir.",
   restart_btn: "Hizmeti yeniden baslat",
@@ -14844,6 +15387,114 @@ async function updateClick(){
   }
 }
 
+// v2.32.0: Speicherort der Druckdateien
+let storInfo = null, storBrowsePath = '', storBrowseParent = null, storPollTimer = null;
+async function storageRefresh(){
+  try{ storInfo = await fetch('/api/storage', {cache:'no-store'}).then(r => r.json()); }catch(e){ return; }
+  const inp = document.getElementById('storDirInput');
+  if(inp && document.activeElement !== inp) inp.value = storInfo.effective || '';
+  if(inp) inp.placeholder = storInfo.default || '';
+  const info = document.getElementById('storInfo');
+  if(info) info.textContent = t('stor_current') + ' ' + storInfo.effective + (storInfo.is_default ? ' (' + t('stor_default_tag') + ')' : '')
+    + ' \u2013 ' + t('stor_size', {n: storInfo.files, s: formatBytes(storInfo.bytes)});
+  const st = storInfo.status || {};
+  if(st.state === 'running') storageShowProgress(st);
+}
+function storageShowProgress(st){
+  const bar = document.getElementById('storBar'), fill = document.getElementById('storBarFill'), txt = document.getElementById('storStatus');
+  const b = document.getElementById('storApplyBtn');
+  if(b) b.disabled = true;
+  bar.style.display = '';
+  const pct = st.total_bytes ? Math.min(99, Math.round(100 * st.done_bytes / st.total_bytes)) : 50;
+  fill.style.width = pct + '%';
+  txt.textContent = st.phase === 'finish' ? t('stor_finishing')
+    : t('stor_moving', {a: st.done_files, b: st.total_files, s: formatBytes(st.done_bytes), p: formatBytes(st.total_bytes)});
+  if(!storPollTimer) storPollTimer = setInterval(storagePoll, 1000);
+}
+async function storagePoll(){
+  let d;
+  try{ d = await fetch('/api/storage', {cache:'no-store'}).then(r => r.json()); }catch(e){ return; }
+  const st = d.status || {};
+  if(st.state === 'running'){ storageShowProgress(st); return; }
+  clearInterval(storPollTimer); storPollTimer = null;
+  const b = document.getElementById('storApplyBtn'); if(b) b.disabled = false;
+  document.getElementById('storBar').style.display = 'none';
+  const txt = document.getElementById('storStatus');
+  if(st.state === 'error'){
+    txt.textContent = '';
+    showToast((st.message || t('stor_failed')) + (st.errors && st.errors.length ? ' ' + st.errors[0] : ''), 'err');
+  } else if(st.state === 'done'){
+    txt.textContent = t('stor_done');
+    showToast(t('stor_done'), 'ok');
+  }
+  storageRefresh();
+}
+function storageReset(){
+  document.getElementById('storDirInput').value = (storInfo && storInfo.default) || '';
+}
+async function storageApply(){
+  const inp = document.getElementById('storDirInput');
+  const path = inp.value.trim();
+  const move = document.getElementById('storMove').checked;
+  if(!path){ showToast(t('stor_need_path'), 'err'); return; }
+  if(storInfo && path === storInfo.effective){ showToast(t('stor_same'), 'err'); return; }
+  if(!confirm(t(move ? 'stor_confirm_move' : 'stor_confirm_switch', {p: path}))) return;
+  let res, data;
+  try{
+    res = await fetch('/api/storage/apply', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({path, move})});
+    data = await res.json().catch(() => ({}));
+  }catch(e){ showToast(t('stor_failed'), 'err'); return; }
+  if(!res.ok){ showToast(data.error || t('stor_failed'), 'err'); return; }
+  if(move){ storageShowProgress(data.status || {state:'running', phase:'copy', done_files:0, total_files:0, done_bytes:0, total_bytes:0}); }
+  else { showToast(t('stor_switched'), 'ok'); storageRefresh(); }
+}
+function storageBrowseOpen(){
+  document.getElementById('storModal').classList.add('show');
+  storageBrowse(document.getElementById('storDirInput').value.trim());
+}
+async function storageBrowse(path){
+  const err = document.getElementById('storModalError');
+  err.style.display = 'none';
+  let res, d;
+  try{
+    res = await fetch('/api/storage/browse?path=' + encodeURIComponent(path || ''));
+    d = await res.json();
+  }catch(e){ err.textContent = t('stor_failed'); err.style.display = 'block'; return; }
+  if(!res.ok){ err.textContent = d.error || t('stor_failed'); err.style.display = 'block'; return; }
+  storBrowsePath = d.path; storBrowseParent = d.parent;
+  document.getElementById('storPathInput').value = d.path;
+  document.getElementById('storUpBtn').disabled = !d.parent;
+  document.getElementById('storWritable').textContent = d.writable ? '' : t('stor_not_writable');
+  const roots = document.getElementById('storRoots'); roots.innerHTML = '';
+  (d.roots || []).forEach(r => {
+    const b = document.createElement('button'); b.className = 'btn btn-ghost'; b.textContent = r;
+    b.onclick = () => storageBrowse(r); roots.appendChild(b);
+  });
+  const list = document.getElementById('storDirList'); list.innerHTML = '';
+  if(!d.dirs.length){ const e = document.createElement('div'); e.className = 'stor-empty'; e.textContent = t('stor_empty'); list.appendChild(e); }
+  d.dirs.forEach(n => {
+    const el = document.createElement('div'); el.className = 'stor-item'; el.textContent = '\uD83D\uDCC1 ' + n;
+    el.onclick = () => storageBrowse(d.path.replace(/[\\/]+$/, '') + d.sep + n);
+    list.appendChild(el);
+  });
+}
+function storageBrowseUp(){ if(storBrowseParent) storageBrowse(storBrowseParent); }
+async function storageMkdir(){
+  const name = prompt(t('stor_newfolder_prompt'));
+  if(!name) return;
+  let res, d;
+  try{
+    res = await fetch('/api/storage/mkdir', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({parent: storBrowsePath, name})});
+    d = await res.json().catch(() => ({}));
+  }catch(e){ showToast(t('stor_failed'), 'err'); return; }
+  if(!res.ok){ showToast(d.error || t('stor_failed'), 'err'); return; }
+  storageBrowse(d.path);
+}
+function storagePick(){
+  document.getElementById('storDirInput').value = storBrowsePath;
+  document.getElementById('storModal').classList.remove('show');
+}
+
 // v2.31.0: Dienst neu starten - wartet, bis der Server mit anderer Boot-ID wieder antwortet, und laedt die Seite neu.
 async function restartClick(){
   if(!confirm(t('restart_confirm'))) return;
@@ -16784,6 +17435,7 @@ async function refreshSettingsPanel(){
     applyTranslations();
   }
   populateLanguageSelect();
+  storageRefresh();
 }
 
 function refreshPrinterManageList(printers, groups){

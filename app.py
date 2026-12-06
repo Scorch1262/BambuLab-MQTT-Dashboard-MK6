@@ -124,7 +124,7 @@ Konfiguration:         config.json (liegt im selben Ordner wie das Skript
 # in Blau (humidity-spark) - cardForStandaloneExtra() hat die Sparkline-
 # Klasse schlicht nicht anhand von "display" gewaehlt. Fix: dieselbe
 # Logik wie in extraChip() ergaenzt. Siehe UEBERGABE.md v2.5.6.
-APP_VERSION = "2.32.0"
+APP_VERSION = "2.33.1"
 
 import os
 import sys
@@ -8586,7 +8586,11 @@ INDEX_HTML = r"""
      AMS (haeufigster Fall, meist nur ein Fach aktiv) nicht wie ein
      Fehler/eine Warnung anfuehlt. */
   .ams-slot-active{ background:rgba(74,158,255,0.08); border-radius:5px; margin-left:-4px; padding-left:4px; }
-  .ams-active-badge{ font-family:var(--mono); font-size:10px; font-weight:600; color:var(--accent); white-space:nowrap; flex-shrink:0; }
+  .ams-active-badge{ font-family:var(--mono); font-size:10px; font-weight:600; color:var(--accent); white-space:nowrap; flex-shrink:0; width:8px; overflow:visible; }
+  /* v2.33.1: das Marker-Symbol der aktiven Zeile nimmt seinen Platz (8px + 10px Abstand)
+     aus der Namensspalte, damit alle Balken gleich lang bleiben und gleich enden. */
+  .ams-meta{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box; }
+  .ams-slot-active .ams-meta{ width:92px; }
   /* v2.13.1: Nutzer meldete, dass Temperatur- und Feuchte-Chip trotz
      gemeinsamen Flex-Containers (siehe .temps oben) meistens doch
      untereinander statt nebeneinander erscheinen - Ursache: .temps
@@ -9086,6 +9090,51 @@ INDEX_HTML = r"""
      analog zur Drop-Zone auf der Drucker-Kachel selbst) */
   .queue-drop-zone{ margin-top:0; margin-bottom:14px; }
   .queue-drop-zone .file-btn{ margin-top:4px; }
+
+  /* v2.33.0: Kleinbildschirm-Ansicht (z. B. 5"-Display hochkant, ca. 360-480 px
+     Breite): kompakte zweizeilige Kopfzeile, Reiter ueber die volle Breite,
+     weniger Randabstand, Dialoge passen sich der Bildschirmbreite an. Nur
+     Darstellung, keine Funktion geaendert. */
+  @media (max-width:760px){
+    header{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 8px; padding:10px 12px; }
+    header h1{ font-size:15px; flex:1 1 auto; white-space:nowrap; }
+    .main-tabs{ order:3; flex:1 1 100%; justify-self:stretch; gap:4px; }
+    .main-tab{ flex:1 1 0; min-width:0; padding:10px 4px; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #operatorControls,#settingsModeControls{ gap:6px !important; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
+    .layout-switch{ display:none; }
+    header .btn{ padding:9px 10px; font-size:12px; }
+    main{ padding:12px; gap:14px; }
+    .mt-wrap{ padding:12px 10px 40px; }
+    #settingsPanel{ padding:12px; }
+    .settings-section{ padding:14px; margin-bottom:14px; }
+    .card-head{ padding:12px 14px; flex-wrap:wrap; gap:8px; }
+    .card-head .ip{ margin-left:6px; }
+    .card-body{ padding:14px; gap:16px; }
+    .temps{ gap:8px; }
+    .temp-chip{ padding:7px 9px; }
+    .btn{ min-height:38px; }
+    .mt-bar input{ min-width:0; flex:1 1 100%; }
+    .manage-row{ flex-wrap:wrap; }
+    .manage-row .manage-info{ flex:1 1 calc(100% - 70px); min-width:140px; }
+    .manage-row .manage-info .manage-sub{ word-break:normal; overflow-wrap:anywhere; }
+    .manage-row .manage-actions{ flex:1 1 100%; flex-wrap:wrap; }
+    .manage-row select{ max-width:100%; flex:1 1 120px; min-width:0; }
+    .settings-inline-form input{ min-width:0; }
+    .modal-backdrop{ padding:8px; }
+    .modal-backdrop:not(.cam-modal) .modal{ width:100% !important; max-width:none; padding:16px; max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); }
+    .modal-backdrop:not(.cam-modal) .modal.ams2{ padding:0; }
+    .modal h2{ font-size:14px; margin-bottom:12px; }
+    .modal-actions{ flex-wrap:wrap; }
+    .modal-actions .btn{ flex:1 1 auto; }
+    .ams2-foot .btn{ flex:1 1 0; }
+    .cam-modal .modal{ max-width:100%; }
+    .cam-modal .modal img, .cam-modal .modal video{ max-width:100%; height:auto; }
+  }
+  @media (max-width:400px){
+    header h1{ font-size:13.5px; letter-spacing:.2px; }
+    .main-tab{ font-size:11.5px; }
+    .ams2-head, .ams2-body, .ams2-foot{ padding-left:12px; padding-right:12px; }
+  }
 </style>
 </head>
 <body>
@@ -14200,7 +14249,7 @@ function renderAms(printerId, ams, amsUnits, bambuFamily, externalSpoolActive){
       return `<div class="ams-slot${activeClass}">
         <div class="ams-swatch" style="background:${t.color}"></div>
         ${activeBadge}
-        <div class="ams-meta">${t.type}</div>
+        <div class="ams-meta" title="${t.type}">${t.type}</div>
         <div class="ams-track"><div class="ams-fill" style="width:${width}%; background:${t.color}"></div></div>
         <div class="ams-remain">${remain}</div>
       </div>`;

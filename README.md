@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.32.0**.
+**v2.33.1**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -36,9 +36,9 @@ Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
 **Drucker-Reiter:** [4 Druck per Drag & Drop](#4-bambu-lab-druck-per-drag--drop) ·
 [5 Verlauf, Warteschlangen, FarmBot](#5-verlauf-warteschlangen--farmbot) ·
 [6 Anzeigen der Karte](#6-anzeigen-auf-der-drucker-karte) ·
-[7 MQTT-Sensoren/Schalter](#7-eigene-mqtt-sensorenschalter)
+[7 MQTT-Sensoren/Schalter](#7-eigene-mqtt-sensorenschalter) · [7a Kleine Bildschirme](#7a-bedienung-auf-kleinen-bildschirmen)
 
-**Betrieb:** [8 Update, Log, App-Symbol](#8-einstellungen-update-log-app-symbol) ·
+**Betrieb:** [8 Einstellungen](#8-einstellungen-update-speicherort-log-neustart-app-symbol) ·
 [9 Build & Release](#9-build--release-github-actions) ·
 [10 Fehlersuche & Grenzen](#10-fehlersuche--grenzen)
 
@@ -250,6 +250,19 @@ unabhaengigen Broker (z. B. Home Assistant/Mosquitto) lassen sich Sensoren
 
 Alternativ per Hand in `config.json` (Beispiel: `config.example.json`, Felder
 `extras_mqtt` global und `extras` je Drucker).
+
+## 7a. Bedienung auf kleinen Bildschirmen
+
+**Kleine Bildschirme** (seit v2.33.0): Bei Fensterbreiten bis 760 px (z. B. ein 5"-Display hochkant mit ca. 360-480 px) schaltet die
+Oberflaeche automatisch auf eine kompakte Ansicht: zweizeilige Kopfzeile (Titel und Einstellungen oben, die drei Reiter ueber die
+volle Breite darunter), eine Karte pro Zeile, weniger Randabstand und groessere Bedienflaechen. Der Layout-Umschalter 1-4 entfaellt
+dort (es gibt ohnehin nur eine Spalte). **Alle Dialoge** (AMS-Zuordnung/Zuweisen, Auftrag zuweisen, Verlauf, Warteschlange, Drucker
+anlegen, MQTT, FarmBot, Ordner waehlen) passen sich der Bildschirmbreite an, scrollen bei Bedarf innen und haben den Fuss mit den
+Knoepfen immer im Bild. Die Listen in den Einstellungen brechen um. Es gibt kein seitliches Scrollen mehr. Die Kamera-Vollansicht
+bleibt unveraendert.
+
+![Drucker-Reiter auf einem schmalen Display](docs/mobile_printers.png)
+![AMS-Zuordnung auf einem schmalen Display](docs/mobile_ams.png)
 
 ## 8. Einstellungen: Update, Speicherort, Log, Neustart, App-Symbol
 
@@ -577,5 +590,7 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 | 2.28 | Export (PNG/SVG), AMS auf Boden ueber Drucker, Markierung statt Abschnitt im Materiallager |
 | 2.29 | Raum & Technik: Abluft, Sensor-Anzeige, Kamera, Leuchte (MQTT); kompaktes Layout im Bestand |
 | 2.30 | AMS-Tooltip mit Temperatur/Feuchte, G-Code per Drag & Drop auf Drucker, gleich hohe Bestandskarten, Foto-Knopf entfernt |
+| 2.33.1 | AMS-Balken: alle Faecher gleich lang, auch beim geladenen Fach (Marker verkuerzt nicht mehr den Balken) |
+| 2.33 | Kleinbildschirm-Ansicht (5"-Display hochkant): kompakte Kopfzeile, Dialoge und Einstellungslisten passen sich der Breite an |
 | 2.32 | Speicherort der Druckdateien frei waehlbar (Durchsuchen-Dialog, Dateien verschieben); "Dienst neu starten" ganz unten in den Einstellungen |
 | 2.31 | Knopf "Dienst neu starten" in den Einstellungen; 2.31.1: Kacheln im Bestand liegen zeilenweise exakt auf einer Linie |

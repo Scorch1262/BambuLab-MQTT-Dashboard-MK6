@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard fuer 3D-/Resin-Drucker im eigenen Netzwerk. Ein
 Python-Skript (`app.py`), keine Cloud, kein Account. Aktueller Stand:
-**v2.33.1**.
+**v2.34.2**.
 
 | Druckertyp | Anbindung | Kamera | Druck per Drag & Drop |
 |---|---|:-:|:-:|
@@ -428,6 +428,17 @@ CPE+, PC, Nylon, PP, TPU 95A, PVA, Breakaway, PETG, PET CF, PPS CF; 2,85 mm).
 - Je Linie: Schmelztemperatur, Glasuebergang, Vicat, HDT, Dichte, Zug-/Biegefestigkeit, Bruchdehnung, Biege-E-Modul,
   Schlagzaehigkeit, Druck-/Betttemperatur, Trocknen, Duese, Gehaeuse, Besonderheiten.
 - Je Farbe: Vorschau, Name und **Bambu-Nummer** (Filament-Code · Variant-ID).
+- **Hersteller (seit v2.34.0):** zusaetzlich **eSUN**, **Polymaker**, **SUNLU** und **PrimaCreator PrimaSelect** (je PLA-/PETG-/ABS-/TPU-Linien,
+  1,75 mm, 29 Linien). Filter *Alle Hersteller* und Herstellermarke auf jeder Karte.
+- **Temperaturstabilitaet des fertigen Teils (seit v2.34.0, ab v2.34.1 statt Duesentemperatur):** jede Karte zeigt ein Kennzeichen *Formstabil bis X °C*
+  (Reihenfolge: HDT, sonst Vicat, sonst Tg, sonst Tm) und den Schmelzpunkt, aufgeklappt eine **Skala 0-300 °C** mit HDT, Vicat, Tg und Tm. Die Zeilen
+  HDT, Vicat, Tg und Schmelztemperatur sind hervorgehoben. Amorphe Materialien (PETG, ABS, ASA, PC) haben keinen ausgepraegten Schmelzpunkt.
+- **Erweichungstemperaturen (v2.34.2):** Fehlen HDT/Vicat im Datenblatt, wird ein **typischer Familienwert** ergaenzt (z. B. PLA HDT ~55, Vicat ~58 °C) und mit "~" bzw.
+  "typisch fuer die Familie" gekennzeichnet; das Kennzeichen zeigt zusaetzlich *Vicat*. Echte Datenblattwerte haben Vorrang.
+- **Creality und Recreus (seit v2.34.1):** Creality Hyper/CR/Ender PLA, CR-Silk, Hyper/CR-PETG, CR-ABS, HP-ASA, CR-TPU, CR-Nylon; Recreus Filaflex 60A/70A/82A/95A und Foamy.
+
+![Temperaturskala im Materiallager](docs/material_temp.png)
+
 - **Eigene Materialien:** "Eigenes Material anlegen" mit allen Eigenschaftsfeldern, **Filamentdurchmesser** (1,75 / 2,85 mm)
   und beliebig vielen Farben (Name, Farbwahl, optionale Nummer); bearbeiten, loeschen, vergleichen, in den Bestand uebernehmen.
 
@@ -438,6 +449,8 @@ CPE+, PC, Nylon, PP, TPU 95A, PVA, Breakaway, PETG, PET CF, PPS CF; 2,85 mm).
   (PLA Lite/Pure/Palette/Translucent, PETG Matte, ASA Aero, TPU 75A/85A/90A, PPA-CF, Support for PLA/ABS/PLA-PETG) liegen nur
   Temperatur-/Handhabungsdaten vor. Einzelne Datenblaetter enthalten offensichtliche Druckfehler.
 - UltiMaker-Farben sind RAL-Nummern; die Hex-Werte sind daraus **angenaehert**. Die Liste kann unvollstaendig sein.
+- **eSUN/Polymaker/SUNLU/PrimaSelect:** Werte sind **Naeherungen/Typwerte aus dem Gedaechtnis**, nicht gegen aktuelle Datenblaetter geprueft
+  (v. a. Schmelzpunkt, HDT und Temperaturen; gilt auch fuer Creality/Recreus); Farben sind generische Paletten, keine offiziellen Farbnamen/-codes.
 - Quellen: Bambu-Lab-Datenblaetter/Filament Guide, UltiMaker-TDS und Support-Artikel, SpoolmanDB (MIT, Farbwerte),
   Bambu-Lab-RFID-Library (GPL-3.0, nur Fakten uebernommen).
 
@@ -484,6 +497,12 @@ sichtbar ist (Zoom weiterhin moeglich).
 - Drucker und AMS sind in diesem Schritt **gesperrt** (ausgegraut), damit nichts verrutscht.
 - Wird ein Regal/eine Platte oder ein Boden verschoben, **wandern daraufstehende Drucker/AMS mit**.
 
+- **Trennwaende (seit v2.34.0):** Knoepfe *Trennwand |* (in die Tiefe) und *Trennwand —* (quer). Laenge (Zellen), Hoehe (cm), Ausrichtung und optional
+  eine **Tuer** (4 Zellen Luecke) sind einstellbar; die Wand wird halbtransparent gezeichnet. So lassen sich mehrere Raeume darstellen.
+- **Raumgroesse automatisch (seit v2.34.0):** der Raum passt sich dem Umriss aller Objekte an (+2 Zellen Rand, mind. 12x7, max. 60x30 Zellen); beim Ziehen
+  waechst er nur, beim Loslassen schrumpft er wieder. Die Raumhoehe richtet sich nach dem hoechsten Objekt (mind. 215 cm). Die Ansicht ist
+  zugeschnitten und fuellt die Seite besser aus.
+
 ### 12.4 Schritt 2: Geraete platzieren
 
 ![Einstellungsmenue der DruckerFarm](docs/farm_edit.png)
@@ -501,6 +520,15 @@ abgelegt, steht es auf dem Drucker und erbt dessen Zuordnung. Waehlt man in den 
 (z. B. den direkt darueber), bleibt es dort stehen und springt nicht mehr auf den Drucker. Diese Wahl wird gespeichert.
 
 ![AMS auf dem Drucker (unten) und auf dem Regalboden darueber (oben)](docs/farm_ams_board.png)
+
+- **Mehrfachauswahl (seit v2.34.0):** im Bearbeiten-Modus auf freier Flaeche einen **Rahmen aufziehen** waehlt alle Objekte des aktuellen Schritts aus
+  (Schritt 1: Regale/Platten/Waende, Schritt 2: Drucker/AMS/Raumobjekte); *Umschalt + Klick* fuegt hinzu/entfernt. Ziehen mit der Maus oder Pfeiltasten verschiebt
+  alle gemeinsam (Regalinhalt wandert mit), *Entf* loescht die Auswahl.
+
+![Trennwand, Raumgroesse und Auswahlrahmen](docs/farm_walls.png)
+
+- **Kamera = RTSP-Stream (v2.34.2):** Das Kamera-Objekt waehlt zuerst aus den **RTSP-Kameras des Dashboards** (Gruppe oben), danach aus den Drucker-Kameras.
+  Beim Ueberfahren mit der Maus erscheint nach kurzer Verzoegerung ein **Live-Bild** im Tooltip, ein Klick oeffnet den Stream gross.
 
 ### 12.5 Anzeige im Betrieb
 
@@ -571,9 +599,17 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 - **UltiMaker:** S5/S7/S3 weiss mit hellblauem Glas, Display unten, Bowdenschlaeuche oben (S5 Doppeltuer); Ultimaker 2+ weisser offener
   Rahmen mit rotem Display und Drehknopf.
 
+- **Weitere Hersteller (seit v2.34.0):** Creality (K1C, K1 Max, K2, K2 Pro, K2 Plus, K2 SE, K3, SPARKX i7, Ender-3 V3 Neo/SE/KE/Mega, Ender-5 Max), Snapmaker U1,
+  Anycubic (Kobra 2 Max, Kobra 3 Combo), Elegoo (Centauri Carbon 2, OrangeStorm Giga), Flashforge (Adventurer 5M Pro, LCD Foto 13.3), Prusa MK4S, Formlabs
+  (Form 4/4B/4L/4BL, Studio 1), Phrozen (Sonic Mini 8K, Sonic Mighty 4K), Asiga Ultra 50 sowie Bambu H2D Pro, H3C, P3C und UltiMaker S5 Pro. Resin-Drucker
+  haben eine getoente Haube. Zuordnung echter Drucker: Creality-Typen und OctoPrint, Formlabs-Drucker bei Formlabs; Snapmaker/Anycubic/Elegoo/Flashforge/Prusa/Phrozen/Asiga ueber OctoPrint.
+
 ### 12.10 Grenzen
 
 - Die Modelle sind **stilisierte Eigenzeichnungen** nach Abmessungen und Beschreibungen (keine Fotos/CAD-Daten).
+- **Alle Modelle ab v2.34.0 sind Naeherungen:** Masse und Aussehen aus eigener Kenntnis geschaetzt (im Namen "Maße geschätzt"), nicht aus CAD-Daten; Namen wie H3C, P3C,
+  Studio 1, K3, K2 SE konnten nicht gegen Herstellerdaten geprueft werden. Combos (z. B. P1S Combo, X1C + AMS 2 Pro) = Drucker + AMS einzeln platzieren.
+  Snapmaker U1 hat vier Werkzeugkoepfe, dargestellt wird ein Doppelkopf. Trennwaende sind nur Darstellung (keine Kollisionspruefung).
 - Nicht verifiziert: Massen von A2L/H2S/H2C/X2D, Aussehen von S7, S3, UM3, P1P und H2C.
 - Der PNG-Export wurde nur in Chromium getestet.
 
@@ -594,3 +630,6 @@ Die in den AMS-Einheiten erkannten Rollen erscheinen zusaetzlich als Markierung 
 | 2.33 | Kleinbildschirm-Ansicht (5"-Display hochkant): kompakte Kopfzeile, Dialoge und Einstellungslisten passen sich der Breite an |
 | 2.32 | Speicherort der Druckdateien frei waehlbar (Durchsuchen-Dialog, Dateien verschieben); "Dienst neu starten" ganz unten in den Einstellungen |
 | 2.31 | Knopf "Dienst neu starten" in den Einstellungen; 2.31.1: Kacheln im Bestand liegen zeilenweise exakt auf einer Linie |
+| 2.34 | Trennwaende (mehrere Raeume), Raumgroesse automatisch, groessere Ansicht, Auswahlrahmen + Mehrfachverschieben, ca. 30 weitere Drucker-Modelle; Materiallager: Temperaturskala/Schmelzpunkt-Kennzeichen, eSUN/Polymaker/SUNLU/PrimaSelect |
+| 2.34.1 | Materiallager: Kennzeichnung der Temperaturstabilitaet des Teils (HDT/Vicat/Tg) statt Duesentemperatur; Hersteller Creality und Recreus |
+| 2.34.2 | Materiallager: typische Erweichungstemperaturen (HDT/Vicat) auch fuer PLA & Co.; DruckerFarm: Kamera nutzt RTSP-Kameras des Dashboards, Live-Bild im Tooltip |

@@ -1,0 +1,100 @@
+/* Anpassungen des Drucker Dashboards an das Dashboard-Design v2.1.0 (design.css bleibt unveraendert).
+   Nur fuer body.v2 geladen; ausschliesslich Farbvariablen aus design.css. */
+:root{--border:var(--line);--text:var(--txt);--text-dim:var(--dim);--accent:var(--amber);--accent-2:var(--teal);
+  --danger:var(--red);--info:var(--blue);--panel-2:var(--panel2)}
+body.v2{display:block;font-family:var(--sans)}
+body.v2 *{text-transform:none!important;box-shadow:none!important;text-shadow:none!important}
+body.v2 *:not(.status-dot):not(.humidity-dot):not(.ams-swatch):not(.v2-dot){border-radius:0!important}
+body.v2 .emo{display:none}
+body.v2 .emo.keep{display:inline;filter:grayscale(1)}
+
+/* Kopfzeile */
+body.v2 header{background:var(--bg2);border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:12px 20px}
+body.v2 header h1>span:first-of-type{text-transform:uppercase!important;margin-left:.45em}
+body.v2 .main-tabs .main-tab{padding-left:12px;padding-right:12px}
+body.v2 #operatorControls,body.v2 #settingsModeControls{gap:8px!important}
+body.v2 header h1{white-space:nowrap;flex:0 0 auto;font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase!important;display:flex;align-items:center}
+body.v2 header h1>span:first-child{color:var(--txt)}
+body.v2 header h1::before{content:"";width:14px;height:14px;margin:0 14px 0 4px;border:1.6px solid var(--amber);transform:rotate(45deg)}
+body.v2 .ver-badge{font:400 12px var(--mono);color:var(--dim);letter-spacing:0;text-transform:none!important;margin-left:10px}
+body.v2 .ver-badge::before{content:"MK6 · "}
+body.v2 .main-tab{border:0;background-color:transparent;color:var(--dim);min-height:42px;font-weight:500}
+body.v2 .main-tab.on{color:var(--amber2);background-color:var(--amber-bg);background-repeat:no-repeat;
+  background-image:linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber)),
+    linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber)),linear-gradient(var(--amber),var(--amber));
+  background-size:9px 2px,2px 9px,9px 2px,2px 9px,9px 2px,2px 9px,9px 2px,2px 9px;
+  background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%}
+body.v2 .layout-btn{background:transparent;border:0;color:var(--dim)}
+body.v2 .layout-btn.active{background:var(--amber-bg);color:var(--amber2)}
+body.v2 #v2Status{display:flex;align-items:center;gap:6px 18px;margin-left:auto;font:400 12px var(--mono);flex-wrap:wrap}
+body.v2 #v2Status .alarm{min-height:40px;margin:0}
+.v2-dot{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.v2-dot.ok{background:var(--green)}.v2-dot.warn{background:var(--amber)}
+
+/* Bedienelemente */
+body.v2 .btn,body.v2 .btn-mini,body.v2 .maint-btn{background:var(--bg2);border:1px solid var(--line2);color:var(--txt);font-weight:500}
+body.v2 .btn:hover,body.v2 .btn-mini:hover,body.v2 .maint-btn:hover{border-color:var(--amber)}
+body.v2 .btn{min-height:40px}
+body.v2 .btn-mini{min-height:32px}
+body.v2 .btn-ghost{background:transparent}
+body.v2 .btn-mini.off{color:var(--dim)}
+body.v2 .btn-mini.state-on,body.v2 .btn-mini.on{color:var(--amber2);background:var(--amber-bg);border-color:var(--amber-bg)}
+body.v2 .btn-mini.danger,body.v2 .btn-danger{color:var(--red2);background:var(--bg2)}
+body.v2 input,body.v2 select,body.v2 textarea{background:var(--bg2);border:1px solid var(--line2);color:var(--txt)}
+body.v2 input:focus,body.v2 select:focus,body.v2 textarea:focus{border-color:var(--teal);outline:none}
+body.v2 .modal{background:var(--panel);border:1px solid var(--line)}
+body.v2 .modal-backdrop{background:rgba(10,12,14,.9)}
+body.v2 .settings-section{background:var(--panel);border:1px solid var(--line)}
+
+/* Kacheln */
+body.v2 main#printerList{padding:0;gap:1px;margin:0 auto}
+body.v2 main#printerList.cols-2,body.v2 main#printerList.cols-3,body.v2 main#printerList.cols-4{max-width:none}
+body.v2 .room-group{gap:1px}
+body.v2 .room-header{padding:18px 22px 8px;color:var(--dim);font-weight:500}
+body.v2 .printer-card,body.v2 .camera-card{background:var(--panel);border:0;outline:1px solid var(--line)}
+body.v2 .card-head{background:var(--panel);border-bottom:0;position:relative;flex-wrap:wrap;gap:8px}
+body.v2 .card-head::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;background:var(--line2)}
+body.v2 .printer-card.v2-run .card-head::before{background:var(--teal)}
+body.v2 .printer-card.v2-done .card-head::before{background:var(--green)}
+body.v2 .printer-card.v2-pause .card-head::before{background:var(--amber)}
+body.v2 .printer-card.v2-fault .card-head::before{background:var(--red)}
+body.v2 .card-head .name{font-size:17px;font-weight:600}
+body.v2 .type-badge{border:0;padding:0;font:400 13px var(--sans);color:var(--dim)}
+body.v2 .status-dot{display:none}
+body.v2 .state-badge{background:none;border:0;padding:0;font:500 13px var(--sans);color:var(--dim)}
+body.v2 .state-badge.running{color:var(--green)}
+body.v2 .state-badge.paused{color:var(--amber2)}
+body.v2 .printer-card.v2-fault .state-badge{color:var(--red2)}
+body.v2 .cam-icon,body.v2 .hist-icon,body.v2 .queue-icon{background:transparent;border-color:transparent;width:40px;height:40px}
+body.v2 .cam-icon:hover svg,body.v2 .hist-icon:hover svg{fill:var(--teal)}
+body.v2 .field-label,body.v2 .ams-title,body.v2 .ams-unit-label{font:500 12.5px var(--sans);letter-spacing:0;color:var(--dim)}
+body.v2 .progress-track{height:4px;border:0;background:var(--line)}
+body.v2 .progress-fill{background:var(--teal)}
+body.v2 .progress-pct{font:500 26px var(--mono)}
+body.v2 .temp-chip{background:transparent;border:0;padding:4px 12px 4px 0}
+body.v2 .temp-spark{color:var(--mute)}
+body.v2 .ams-track{height:4px;border:0;background:var(--line)}
+body.v2 .ams-fill{background:var(--mute)!important}
+body.v2 .ams-slot-active{background:var(--amber-bg)}
+body.v2 .ams-slot-active .ams-fill{background:var(--amber)!important}
+body.v2 .ams-swatch{width:10px;height:10px;border-radius:50%;border:0;filter:saturate(.7)}
+body.v2 .drop-zone{border-color:var(--line2);background:transparent}
+body.v2 .drop-zone.dragover{border-color:var(--teal)}
+body.v2 .error-hint{background:none;border:0;padding:0;color:var(--red2)}
+body.v2 .printer-card.v2-fault .error-hint{display:none}
+body.v2 .printer-card .meldet{align-items:stretch;margin:0 20px 4px}
+body.v2 .printer-card .meldet .kreis{flex-basis:78px;padding:15px 13px}
+body.v2 .printer-card .meldet h2{font-size:17px}
+
+@media(max-width:1600px){
+  body.v2 header .main-tabs{order:3;width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap}
+  body.v2 header .main-tabs .main-tab{flex:0 0 auto;width:auto;overflow:visible}
+}
+@media(max-width:600px){
+  body.v2 header{gap:8px 14px;padding:12px}
+  body.v2 #v2Status .v2-clock{display:none}
+  body.v2 input,body.v2 select{font-size:16px}
+}
+@media(max-width:600px){
+  body.v2 header .main-tabs{flex-wrap:wrap;overflow:visible}
+}

@@ -2,7 +2,7 @@
 """
 Eigenstaendiger FTPS-Upload-Helfer fuer das Bambu-Drucker-Dashboard.
 
-WICHTIG (v1.5.3): Wird vom Hauptprogramm (app.py) als SEPARATE exe
+WICHTIG: Wird vom Hauptprogramm (app.py) als SEPARATE exe
 aufgerufen - NICHT per Selbstaufruf mit einem versteckten Sentinel-
 Kommandozeilen-Flag, wie es bis v1.5.2 der Fall war. Grund: trotz
 identischer Datei und identischem, sauberem Netzwerk (isoliert, nur
@@ -32,6 +32,7 @@ Gibt Fortschritt/Ergebnis als einzelne JSON-Zeilen auf stdout aus:
     {"type": "done", "sent": N, "total": M}
     {"type": "error", "message": "...", "sent": N, "total": M}
 """
+
 import sys
 import os
 import ssl
@@ -49,11 +50,11 @@ class ImplicitFtpTls(ftplib.FTP_TLS):
     (X1C/X1E, bestaetigt funktionsfaehig) und der A1 Mini (bestaetigt
     NICHT funktionsfaehig mit den bisherigen Einstellungen) brauchen
     unterschiedliche TLS-Konfigurationen. Ein isolierter Test von nur
-    `reuse_session` (v1.5.7) hat gezeigt: Der A1-Mini-Timeout nach 100%
+    `reuse_session` hat gezeigt: Der A1-Mini-Timeout nach 100%
     uebertragener Bytes tritt UNABHAENGIG von `reuse_session` auf (mit
     UND ohne identisch) - die eigentliche Ursache lag also woanders.
     Beim Vergleich mit der zuletzt beim Nutzer bestaetigt funktionierenden
-    Version (v1.4.5) fiel auf: dort war KEIN TLS-Versions-Deckel aktiv
+    Version fiel auf: dort war KEIN TLS-Versions-Deckel aktiv
     (`ctx.maximum_version` wurde erst spaeter, in v1.5.0 fuer die
     X1-Serie, wieder eingefuehrt) - TLS durfte sich frei aushandeln
     (typischerweise TLS 1.3). Deshalb jetzt zwei vollstaendige,
@@ -85,9 +86,7 @@ class ImplicitFtpTls(ftplib.FTP_TLS):
         conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
         if self._prot_p:
             if self._reuse_session:
-                conn = self.context.wrap_socket(
-                    conn, server_hostname=self.host, session=self.sock.session
-                )
+                conn = self.context.wrap_socket(conn, server_hostname=self.host, session=self.sock.session)
             else:
                 conn = self.context.wrap_socket(conn, server_hostname=self.host)
         return conn, size
@@ -97,7 +96,7 @@ class ImplicitFtpTls(ftplib.FTP_TLS):
 # von ImplicitFtpTls oben fuer die Begruendung. "x1" ist der Standard
 # (Default), falls kein Profil explizit angegeben wird.
 #
-# WICHTIG (v1.6.0): "a1" bekommt zusaetzlich "skip_unwrap": True. Grund:
+# WICHTIG: "a1" bekommt zusaetzlich "skip_unwrap": True. Grund:
 # der Nutzer bestaetigte, dass eine Uebertragung DERSELBEN Datei per
 # Bambu Studio ca. 1-2 Sekunden NACH Erreichen von 100% erfolgreich
 # abschliesst - der A1 Mini ist also NICHT langsam (widerlegt die
@@ -153,11 +152,16 @@ def _storbinary_no_unwrap(ftp, cmd, fp, blocksize=8192, callback=None):
 
 def main():
     if len(sys.argv) not in (5, 6):
-        print(json.dumps({
-            "type": "error",
-            "message": "Falsche Anzahl Argumente (erwartet: IP ACCESS_CODE DATEI ZIELNAME [PROFIL])",
-            "sent": 0, "total": 0,
-        }))
+        print(
+            json.dumps(
+                {
+                    "type": "error",
+                    "message": "Falsche Anzahl Argumente (erwartet: IP ACCESS_CODE DATEI ZIELNAME [PROFIL])",
+                    "sent": 0,
+                    "total": 0,
+                }
+            )
+        )
         sys.exit(1)
 
     ip, access_code, local_path, remote_name = sys.argv[1:5]
@@ -198,27 +202,37 @@ def main():
         ftp.login("bblp", access_code)
         ftp.prot_p()
         ftp.set_pasv(True)
-        # v2.2.9: rein diagnostisch (Nutzer-gemeldet: Druckstart nach
+        # Rein diagnostisch (Nutzer-gemeldet: Druckstart nach
         # erfolgreichem Upload scheitert bei H2S mit "Nicht unterstuetzter
         # Pfad oder Name der Druckdatei" - offene Frage seit v2.2.6/v2.2.7,
-        # siehe UEBERGABE.md). Listet das FTPS-Wurzelverzeichnis VOR dem
+        # Siehe docs/historie.md). Listet das FTPS-Wurzelverzeichnis VOR dem
         # eigentlichen Upload, um zu sehen, wohin STOR tatsaechlich
         # schreibt (z. B. ob dort bereits ein "cache"-Unterordner besteht -
-        # siehe Recherche in UEBERGABE.md zu H2-Serie/eMMC-Cache-Pfaden).
+        # Siehe Recherche in docs/historie.md zu H2-Serie/eMMC-Cache-Pfaden).
         # Bewusst als eigener, best-effort try/except: ein fehlschlagendes
         # Listing (z. B. NLST vom Drucker nicht unterstuetzt) darf den
         # eigentlichen Upload NICHT verhindern oder verzoegern.
         try:
             listing = ftp.nlst()
-            print(json.dumps({
-                "type": "diag",
-                "message": f"FTPS-Verzeichnis vor Upload (NLST): {listing}",
-            }), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "type": "diag",
+                        "message": f"FTPS-Verzeichnis vor Upload (NLST): {listing}",
+                    }
+                ),
+                flush=True,
+            )
         except Exception as e:
-            print(json.dumps({
-                "type": "diag",
-                "message": f"FTPS-Verzeichnislisting nicht moeglich: {e}",
-            }), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "type": "diag",
+                        "message": f"FTPS-Verzeichnislisting nicht moeglich: {e}",
+                    }
+                ),
+                flush=True,
+            )
         with open(local_path, "rb") as f:
             if profile["skip_unwrap"]:
                 _storbinary_no_unwrap(ftp, f"STOR {remote_name}", f, blocksize=8192, callback=_progress_cb)

@@ -1,0 +1,156 @@
+  /* MK6: main = #printerList - Karten-Layout wahlweise 1/2/3/4-spaltig
+     (4 seit v2.4.0), siehe .cols-2/.cols-3/.cols-4 (per JS umgeschaltet,
+     Wahl lokal gespeichert). */
+  main{
+    padding:28px 32px; max-width:1100px; margin:0 auto;
+    display:grid; grid-template-columns:1fr; gap:22px; align-items:start;
+  }
+  main.cols-2{ max-width:1600px; grid-template-columns:repeat(2, 1fr); }
+  main.cols-3{ max-width:2000px; grid-template-columns:repeat(3, 1fr); }
+  main.cols-4{ max-width:2400px; grid-template-columns:repeat(4, 1fr); }
+  @media(max-width:1500px){
+    main.cols-4{ grid-template-columns:repeat(3, 1fr); max-width:2000px; }
+  }
+  @media(max-width:1150px){
+    main.cols-3, main.cols-4{ grid-template-columns:repeat(2, 1fr); max-width:1600px; }
+  }
+  @media(max-width:760px){
+    main.cols-2, main.cols-3, main.cols-4{ grid-template-columns:1fr; max-width:1100px; }
+  }
+  .layout-switch{
+    display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden;
+  }
+  .layout-btn{
+    background:#1b2027; color:var(--text-dim); border:none; border-right:1px solid var(--border);
+    padding:9px 13px; font-size:12px; font-family:var(--mono); cursor:pointer;
+  }
+  .layout-btn:last-child{ border-right:none; }
+  .layout-btn:hover{ color:var(--text); }
+  .layout-btn.active{ background:var(--accent); color:#12100c; font-weight:600; }
+  .printer-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    overflow:hidden; container-type:inline-size;
+  }
+  .card-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 20px; border-bottom:1px solid var(--border);
+    background:var(--panel-2);
+  }
+  .card-head .name{ font-size:15px; font-weight:600; }
+  .card-head .ip{ font-family:var(--mono); font-size:12px; color:var(--text-dim); margin-left:10px;}
+  .type-badge{
+    font-family:var(--mono); font-size:10px; padding:2px 8px; border-radius:20px;
+    border:1px solid var(--border); color:var(--text-dim); text-transform:uppercase; margin-left:10px;
+  }
+  .status-dot{
+    width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:8px;
+    background:var(--danger);
+  }
+  .status-dot.online{ background:var(--accent-2); box-shadow:0 0 6px var(--accent-2); }
+  .head-right{ display:flex; align-items:center; gap:14px; }
+  .cam-icon{
+    cursor:pointer; width:30px; height:30px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--border); background:#1b2027;
+  }
+  .cam-icon:hover{ border-color:var(--accent); }
+  .cam-icon svg{ width:16px; height:16px; fill:var(--text-dim); }
+  .cam-icon:hover svg{ fill:var(--accent); }
+  .hist-icon{
+    cursor:pointer; width:30px; height:30px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--border); background:#1b2027;
+  }
+  .hist-icon:hover{ border-color:var(--accent-2); }
+  .hist-icon svg{ width:16px; height:16px; fill:var(--text-dim); }
+  .hist-icon:hover svg{ fill:var(--accent-2); }
+  /* Loesch-Icon/-Buttons durchgehend rot hinterlegt (nicht erst
+     bei Hover), damit eine destruktive Aktion sofort erkennbar ist. */
+  .del-icon{ cursor:pointer; color:var(--danger); font-size:18px; padding:0 4px;}
+  .del-icon:hover{ filter:brightness(1.25); }
+
+  .card-body{ padding:20px; display:grid; grid-template-columns:1.3fr 1fr; gap:24px; }
+  .card-body.single-col{ grid-template-columns:1fr; }
+  @media(max-width:760px){ .card-body{ grid-template-columns:1fr; } }
+  /* Faellt zusaetzlich auf einspaltig zurueck, wenn die KARTE SELBST schmal
+     ist (z. B. im 3-Spalten-Layout auf einem normal breiten Monitor) - nicht
+     nur wenn das ganze Browserfenster schmal ist. Browser ohne Container-
+     Query-Unterstuetzung ignorieren das einfach und nutzen weiterhin nur die
+     media-query-Regel oben (rein additiv, kein Fallback-Risiko). */
+  @container (max-width:560px){ .card-body{ grid-template-columns:1fr; } }
+
+  .field-label{ font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-dim); margin-bottom:6px; }
+  .file-name{ font-family:var(--mono); font-size:13px; margin-bottom:14px; word-break:break-all; }
+  .error-hint{
+    font-family:var(--mono); font-size:11.5px; color:var(--danger);
+    background:#2a1414; border:1px solid #4a1f1f; border-radius:6px;
+    padding:8px 10px; margin-top:4px;
+  }
+
+  /* Balken bekommt immer den Platz (min. 120 px); der Abbrechen-Knopf steht in einer eigenen Zeile darunter (rechtsbuendig) */
+  .progress-row{ display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-bottom:16px; }
+  .progress-row::after{ content:''; order:8; flex:0 0 100%; height:0; }
+  .progress-row > .btn-mini{ order:9; margin:8px 0 0 auto; }
+  .progress-row > .progress-track{ flex:1 1 120px; min-width:120px; }
+  /* Vorschaubild des aktuellen/zuletzt gestarteten Druckauftrags
+     neben dem Fortschrittsbalken (siehe progressThumb()) - dieselbe
+     Bildquelle wie im Verlaufs-Fenster, daher dieselbe Bildproportion
+     (object-fit:cover, quadratisch zugeschnitten). */
+  .progress-thumb{
+    width:40px; height:40px; border-radius:6px; object-fit:cover;
+    border:1px solid var(--border); flex-shrink:0; background:#1b2027;
+  }
+  .progress-track{
+    flex:1; height:12px; border-radius:6px; background:#20252c; overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg,var(--accent-2),#2bb987);
+    width:0%; transition:width .4s ease;
+  }
+  .progress-pct{ font-family:var(--mono); font-size:14px; min-width:46px; text-align:right;}
+
+  .temps{ display:flex; gap:18px; margin-top:6px; flex-wrap:wrap; }
+  .temp-chip{
+    background:#1b2027; border:1px solid var(--border); border-radius:6px;
+    padding:8px 12px; font-family:var(--mono); font-size:12.5px; color:var(--text-dim);
+    display:flex; align-items:center; gap:8px;
+  }
+  .temp-chip b{ color:var(--text); font-size:13px; }
+  /* Kleines Verlaufsdiagramm (Sparkline) je Temperaturanzeige -
+     rein client-seitig aus den letzten Status-Umfragen aufgebaut (siehe
+     tempHistory/sparklineSvg() im Skript), kein Backend-Speicher noetig.
+     "currentColor" (siehe SVG-<polyline> in sparklineSvg()) uebernimmt
+     diese Farbe. auf ausdruecklichen Wunsch des Nutzers als rote
+     Linie dargestellt (vorher gedimmte Chip-Textfarbe). die AMS-
+     Luftfeuchtigkeit (humidityChip()) nutzt jetzt eine EIGENE Klasse
+     (.humidity-spark, blau) statt .temp-spark, um sie optisch von den
+     Temperatur-Sparklines zu unterscheiden - siehe dort. */
+  .temp-spark{ color:var(--danger); flex-shrink:0; opacity:0.9; }
+  .humidity-spark{ color:var(--info); flex-shrink:0; opacity:0.9; }
+
+  /* Kleiner 1-5-Massstab neben dem Feuchte-Rohwert (siehe
+     humidityScale()) - gefuellte Punkte bis einschliesslich der
+     aktuellen Stufe, damit die Zahl ohne Nachschlagen eingeordnet werden
+     kann. v2.2.3 - NUTZER-FEEDBACK: einheitliches Blau liess nicht
+     erkennen, ob ein Wert gut oder schlecht ist - die Punkte werden
+     jetzt zusaetzlich in Ampelfarbe eingefaerbt (gruen/gelb/rot je nach
+     Stufe, siehe HUMIDITY_LEVELS im Skript), die Sparkline-Linie selbst
+     bleibt bewusst blau (siehe .humidity-spark oben). */
+  .humidity-scale{ display:inline-flex; align-items:center; gap:2px; flex-shrink:0; }
+  .humidity-dot{
+    width:6px; height:6px; border-radius:50%; background:#232a33;
+    border:1px solid var(--border); display:inline-block;
+  }
+  .humidity-dot.filled.good{ background:var(--accent-2); border-color:var(--accent-2); }
+  .humidity-dot.filled.mid{ background:#e8b23d; border-color:#e8b23d; }
+  .humidity-dot.filled.bad{ background:var(--danger); border-color:var(--danger); }
+  /* Wort-Label ("trocken"/"feucht"/...) neben dem Zahlenwert,
+     siehe humidityLabel() - dieselbe Ampelfarbe wie der Massstab. */
+  .humidity-label{ font-family:var(--sans); font-size:11px; font-weight:600; }
+  .humidity-label.good{ color:var(--accent-2); }
+  .humidity-label.mid{ color:#e8b23d; }
+  .humidity-label.bad{ color:var(--danger); }
+
+  .ams-title{ font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-dim); margin-bottom:10px;}
+  .ams-slot{ display:flex; align-items:center; gap:10px; margin-bottom:9px; }

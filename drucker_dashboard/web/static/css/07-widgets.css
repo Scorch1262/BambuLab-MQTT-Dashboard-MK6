@@ -1,0 +1,120 @@
+  /* Raum-Ueberschrift innerhalb des #printerList-Grids - main ist
+     selbst ein CSS-Grid (siehe main{display:grid;...} oben), daher
+     "grid-column:1/-1" fuer die volle Breite UND "display:contents" auf
+     dem Wrapper der zugehoerigen Druckerkarten (.room-group), damit diese
+     Karten weiterhin direkt als Grid-Elemente von main behandelt werden
+     (nicht als ein einzelnes grosses Element). */
+  .room-header{
+    grid-column:1/-1; font-family:var(--mono); font-size:12px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--text-dim); padding-bottom:8px;
+    border-bottom:1px solid var(--border); margin-top:6px;
+  }
+  main .room-header:first-child{ margin-top:0; }
+  .room-group{ display:contents; }
+  /* Kachel fuer eine externe RTSP-Kamera - bewusst schlanker als
+     .printer-card (keine Druckfunktionen), reiht sich aber als normales
+     Grid-Element genauso in main/.room-group ein. */
+  .camera-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+  }
+  .camera-card .name{ font-size:15px; font-weight:600; }
+
+  /* FarmBot-Feld(er) - sitzt bewusst AUSSERHALB von #printerList
+     (eigenes display:grid), da FarmBot keine group_id/Raum-Zuordnung hat
+     und immer oberhalb der Drucker erscheinen soll, siehe
+     renderFarmbotPanel(). Jede Karte in eigenem, schmaleren Grid (mehrere
+     FarmBots nebeneinander), damit sie sich optisch klar von den
+     Drucker-Kacheln darunter abhebt. */
+  #farmbotPanel{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));
+    gap:14px; margin-bottom:18px;
+  }
+  .farmbot-card{
+    background:var(--panel); border:1px solid #6b5b2a; border-radius:10px;
+    padding:16px 20px;
+  }
+  .farmbot-card .card-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;
+  }
+  .farmbot-card .name{ font-size:15px; font-weight:600; }
+  .farmbot-card .farmbot-sub{ color:var(--text-dim); font-size:12px; margin-top:2px; }
+  .farmbot-card .farmbot-actions{ display:flex; align-items:center; gap:8px; }
+  .farmbot-card.disabled{ opacity:0.55; }
+
+  .cam-modal .modal{ width:auto; padding:0; overflow:hidden; }
+  .cam-modal img, .cam-modal video{ display:block; max-width:90vw; max-height:80vh; background:#000; }
+  .cam-modal .cam-close{
+    position:absolute; top:14px; right:20px; color:#fff; font-size:26px; cursor:pointer; z-index:60;
+  }
+
+  /* MK6: Druckauftrags-Verlauf */
+  /* Eigenes Scroll-Verhalten fuer Verlaufs-/Warteschlangen-Modal -
+     Kopfbereich (Ueberschrift, Aktions-Knoepfe, Werkzeuge/Drop-Zone)
+     bleibt fest sichtbar, NUR die Liste selbst (.history-modal-scroll)
+     scrollt bei vielen Eintraegen. Vorher scrollte das gesamte .modal
+     als ein Block (siehe .modal{overflow-y:auto}), wodurch "Schliessen"/
+     "Druckraum leer" am Fuss einer langen Liste nur nach vollstaendigem
+     Durchscrollen erreichbar war. */
+  .history-modal{
+    width:460px; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .history-modal .modal-actions-top{ flex-shrink:0; margin-top:0; margin-bottom:14px; }
+  .history-modal .history-modal-tools{ flex-shrink:0; }
+  .history-modal .hint-text{ flex-shrink:0; margin:0 0 10px 0; }
+  .history-modal .queue-drop-zone{ flex-shrink:0; }
+  .history-modal-scroll{ overflow-y:auto; min-height:0; }
+  .history-empty{ font-size:12px; color:var(--text-dim); font-style:italic; padding:10px 0; }
+  .history-item{
+    display:flex; gap:12px; align-items:center; padding:12px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .history-item:last-child{ border-bottom:none; }
+  .history-thumb{
+    width:56px; height:56px; border-radius:6px; object-fit:cover; flex-shrink:0;
+    background:#0d1014; border:1px solid var(--border);
+  }
+  .history-thumb-placeholder{
+    width:56px; height:56px; border-radius:6px; flex-shrink:0;
+    background:#0d1014; border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .history-thumb-placeholder svg{ width:22px; height:22px; fill:var(--text-dim); }
+  .history-body{ flex:1; min-width:0; }
+  .history-filename{
+    font-family:var(--mono); font-size:12.5px; word-break:break-all; margin-bottom:3px;
+  }
+  .history-date{ font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .history-actions{ display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+
+  /* Warteschlange je Drucker */
+  .queue-icon{
+    position:relative; cursor:pointer; width:30px; height:30px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--border); background:#1b2027;
+  }
+  .queue-icon:hover{ border-color:var(--accent); }
+  .queue-icon svg{ width:16px; height:16px; fill:var(--text-dim); }
+  .queue-icon:hover svg{ fill:var(--accent); }
+  .queue-badge{
+    position:absolute; top:-6px; right:-6px; min-width:16px; height:16px; padding:0 4px;
+    border-radius:8px; background:var(--accent); color:#12100c; font-size:10px;
+    font-weight:700; font-family:var(--mono); display:flex; align-items:center; justify-content:center;
+  }
+  .history-modal-tools{
+    display:flex; justify-content:flex-end; margin:0 0 10px 0; gap:8px;
+  }
+  .queue-item{ align-items:center; }
+  .queue-order-btns{ display:flex; flex-direction:column; gap:2px; flex-shrink:0; }
+  .queue-order-btns .btn-mini{ padding:2px 7px; line-height:1; }
+  .file-btn{ display:inline-block; }
+  /* Drop-Zone oben im Warteschlangen-Modal (Drag & Drop-Upload,
+     analog zur Drop-Zone auf der Drucker-Kachel selbst) */
+  .queue-drop-zone{ margin-top:0; margin-bottom:14px; }
+  .queue-drop-zone .file-btn{ margin-top:4px; }
+
+  /* Kostenangaben */
+  .cost-line{ font-size:12px; opacity:.85; margin-top:3px; }
+  .cost-table{ border-collapse:collapse; margin:8px 0; font-size:13px; }
+  .cost-table td{ padding:3px 10px 3px 0; }
+  .cost-input{ max-width:110px; margin:0; }

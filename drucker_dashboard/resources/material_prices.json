@@ -1,0 +1,69 @@
+{
+  "stand": "2026-12-30",
+  "prices": {
+    "bambu": {
+      "PLA": {"price": 19.99, "source": "https://eu.store.bambulab.com/en-es/pages/bambu-filament"},
+      "PETG": {"price": 18.99, "source": "https://eu.store.bambulab.com/products/petg-basic"},
+      "ABS": {"price": 25.99, "source": "https://eu.store.bambulab.com/en-es/pages/bambu-filament"},
+      "ASA": {"price": 32.79, "source": "https://eu.store.bambulab.com/en-it/collections/filament-sale"},
+      "TPU": {"price": 34.99, "source": "https://eu.store.bambulab.com/pages/filament-sale"}
+    },
+    "prusa": {
+      "PLA": {"price": 29.99, "source": "https://www.prusa3d.com/category/prusament/", "note": "usd"},
+      "PETG": {"price": 29.99, "source": "https://www.prusa3d.com/category/prusament/", "note": "usd"},
+      "PC": {"price": 49.99, "source": "https://blog.prusa3d.com/prusament-pc-blend-our-new-filament-for-highly-durable-3d-prints_33511/"}
+    },
+    "ultimaker": {
+      "PLA": {"price": 48.00, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"},
+      "TPLA": {"price": 58.60, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"},
+      "ABS": {"price": 55.67, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"},
+      "CPE": {"price": 60.87, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"},
+      "PA": {"price": 79.93, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"},
+      "PC": {"price": 79.93, "source": "https://www.crea3d.com/en/77-ultimaker-materials", "note": "reseller"}
+    },
+    "creality": {
+      "PLA": {"price": 22.00, "source": "https://store.creality.com/eu/products/hyper-1-75mm-pla-3d-printing-filament-1kg"},
+      "PETG": {"price": 29.99, "source": "https://store.creality.com/eu/products/hyper-petg-filament-1-75mm-1kg"},
+      "ABS": {"price": 24.99, "source": "https://store.creality.com/eu/collections/filament"},
+      "ASA": {"price": 29.99, "source": "https://store.creality.com/eu/collections/materials"},
+      "TPU": {"price": 29.99, "source": "https://store.creality.com/eu/collections/materials"},
+      "PLA-CF": {"price": 34.99, "source": "https://store.creality.com/eu/collections/filament"}
+    },
+    "elegoo": {
+      "PLA": {"price": 12.99, "source": "https://eu.elegoo.com/products/pla-filament-1-75mm-colored-1kg"},
+      "PETG": {"price": 13.99, "source": "https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg"},
+      "ABS": {"price": 17.99, "source": "https://eu.elegoo.com/products/abs-filament-1-75mm-colored-1kg"}
+    },
+    "qidi": {
+      "PLA": {"price": 17.99, "source": "https://eu.qidi3d.com/products/qidi-tech-pla-filament"},
+      "PETG": {"price": 17.99, "source": "https://eu.qidi3d.com/products/petg-rapido"},
+      "ABS": {"price": 17.99, "source": "https://eu.qidi3d.com/pages/new-year-sale"}
+    },
+    "snapmaker": {
+      "PLA": {"price": 22.99, "source": "https://eu.snapmaker.com/collections/materials"},
+      "PETG": {"price": 22.99, "source": "https://eu.snapmaker.com/products/petg-filament-1kg"},
+      "PLA-CF": {"price": 29.99, "source": "https://eu.snapmaker.com/collections/3d-printer-filament"}
+    },
+    "anycubic": {
+      "PLA": {"price": 17.99, "source": "https://eu.anycubic3d.com/products/pla-filament"},
+      "PETG": {"price": 16.99, "source": "https://eu.anycubic3d.com/products/petg"}
+    },
+    "flashforge": {
+      "PETG": {"price": 21.99, "source": "https://aio.lv/en/product--flashforge-petw1--3551281.md", "note": "reseller"}
+    },
+    "formlabs": {
+      "RESIN": {"price": 117.81, "source": "https://www.igo3d.com/en/formlabs-clear-resin-en", "note": "reseller"}
+    },
+    "generic": {
+      "PLA": {"price": 22.00, "note": "estimate"},
+      "PETG": {"price": 23.00, "note": "estimate"},
+      "ABS": {"price": 25.00, "note": "estimate"},
+      "ASA": {"price": 30.00, "note": "estimate"},
+      "TPU": {"price": 33.00, "note": "estimate"},
+      "PC": {"price": 50.00, "note": "estimate"},
+      "PA": {"price": 60.00, "note": "estimate"},
+      "PLA-CF": {"price": 35.00, "note": "estimate"},
+      "RESIN": {"price": 100.00, "note": "estimate"}
+    }
+  }
+}

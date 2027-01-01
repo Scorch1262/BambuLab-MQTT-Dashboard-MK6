@@ -1,0 +1,139 @@
+
+  /* Neuer Druck-/Material-Dialog (siehe amsModal im HTML) */
+  .modal.ams2{ width:min(760px, 94vw); max-height:92vh; padding:0; display:flex; flex-direction:column; overflow:hidden; }
+  .ams2-head{ padding:20px 24px 14px; border-bottom:1px solid var(--border); }
+  .ams2-head h2{ margin:0 0 6px 0; }
+  .ams2-head .file-name{ margin:0; color:var(--text-dim); font-size:12px; }
+  .ams2-body{ padding:6px 24px 8px; overflow-y:auto; flex:1; min-height:0; }
+  .ams2-foot{ display:flex; justify-content:flex-end; gap:10px; padding:14px 24px; border-top:1px solid var(--border); background:var(--panel-2); }
+  .ams2-section{ font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:var(--text-dim); margin:18px 0 10px; }
+  .ams-row.ams2-card{ background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px; display:block; }
+  .ams-row.ams2-card:last-child{ border-bottom:1px solid var(--border); }
+  .ams2-card-head{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .ams2-want{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .ams2-dot{ width:26px; height:26px; border-radius:50%; border:2px solid #fff3; flex-shrink:0; box-shadow:0 0 0 1px #000a; }
+  .ams2-want-name{ font-size:14px; font-weight:600; }
+  .ams2-want-sub{ font-size:12px; color:var(--text-dim); }
+  .ams2-arrow{ color:var(--text-dim); font-size:18px; }
+  .ams2-chosen{ margin-left:auto; text-align:right; font-size:12px; color:var(--accent-2); font-weight:600; }
+  .ams2-note{ font-size:12px; color:var(--accent); margin:-4px 0 10px; }
+  .ams2-chips{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .ams2-unit{ grid-column:1/-1; font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--text-dim); margin-top:4px; }
+  .ams2-chip{
+    position:relative; display:flex; align-items:center; gap:10px; text-align:left;
+    background:#0d1014; border:2px solid var(--border); border-radius:9px; padding:9px 10px;
+    color:var(--text); font-family:var(--sans); cursor:pointer; min-height:52px;
+  }
+  .ams2-chip:hover{ border-color:#3a4350; }
+  .ams2-chip.selected{ border-color:var(--accent-2); background:#0f1a15; }
+  .ams2-chip.empty{ opacity:.55; cursor:not-allowed; }
+  .ams2-chip.empty:hover{ border-color:var(--border); }
+  .ams2-chip .ams2-dot{ width:22px; height:22px; }
+  .ams2-chip-main{ min-width:0; }
+  .ams2-chip-title{ font-size:12.5px; font-weight:600; }
+  .ams2-chip-sub{ font-size:11px; color:var(--text-dim); line-height:1.25; }
+  .ams2-chip-bar{ height:3px; background:#1d232b; border-radius:2px; margin-top:5px; overflow:hidden; }
+  .ams2-chip-bar > i{ display:block; height:100%; background:var(--text-dim); }
+  .ams2-badge{ position:absolute; top:-8px; right:8px; background:var(--accent-2); color:#04130c; font-size:9.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; padding:1px 7px; border-radius:8px; }
+  .ams2-options{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+  .ams2-opt{ display:flex !important; align-items:center; gap:10px; background:var(--panel-2); border:1px solid var(--border); border-radius:9px; padding:10px 12px; cursor:pointer; text-transform:none !important; letter-spacing:0 !important; }
+  .ams2-opt input[type="checkbox"]{ width:18px !important; height:18px; margin:0 !important; padding:0; flex-shrink:0; accent-color:var(--accent-2); }
+  .ams2-opt[hidden]{ display:none !important; }
+  .ams2-opt-text{ display:flex; flex-direction:column; gap:1px; }
+  .ams2-opt-text b{ font-size:13px; color:var(--text); font-weight:600; }
+  .ams2-opt-text small{ font-size:11px; color:var(--text-dim); }
+  .ams2 .ams-progress-wrap{ margin:16px 0 8px; }
+  @media (max-width:520px){ .ams2-chosen{ margin-left:0; text-align:left; width:100%; } .ams2-head, .ams2-body, .ams2-foot{ padding-left:16px; padding-right:16px; } }
+
+  .mqtt-modal{ width:560px; }
+  .mqtt-extra-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:8px 0; border-bottom:1px solid var(--border);
+  }
+  .mqtt-extra-row:last-child{ border-bottom:none; }
+  .mqtt-extra-row .mqtt-extra-info{ font-size:12px; }
+  .mqtt-extra-row .mqtt-extra-info .mqtt-extra-sub{ color:var(--text-dim); font-size:11px; margin-top:2px; }
+  .mqtt-discovered-row{
+    display:flex; justify-content:space-between; gap:10px; padding:4px 0;
+    cursor:pointer; font-family:var(--mono); font-size:11px;
+  }
+  .mqtt-discovered-row:hover{ color:var(--accent); }
+  .mqtt-discovered-list{ max-height:160px; overflow-y:auto; }
+  .ams-row{
+    display:flex; align-items:flex-start; gap:12px; padding:12px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .ams-row:last-child{ border-bottom:none; }
+  .ams-row-body{ flex:1; min-width:0; }
+  .ams-row-label{ font-size:13px; font-weight:600; margin-bottom:8px; }
+  .ams-row-type{ font-family:var(--mono); font-size:11px; font-weight:400; color:var(--text-dim); }
+  .ams-swatch{ margin-top:3px; }
+  .ams-radio{
+    display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-dim);
+    padding:5px 0; cursor:pointer;
+  }
+  .ams-radio input[type="radio"]{ width:auto; margin:0; flex-shrink:0; accent-color:var(--accent-2); }
+  .ams-radio b{ color:var(--text); font-weight:600; }
+  .ams-row-select{
+    background:#0d1014; border:1px solid var(--border); color:var(--text);
+    padding:5px 7px; border-radius:6px; font-family:var(--mono); font-size:11.5px;
+    margin-left:4px;
+  }
+  .ams-row-select:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  /* Zeitraffer-Checkbox im AMS-Zuweisungs-Dialog, siehe
+     amsModal im HTML sowie confirmAmsModal(). Seit v2.12.0 teilt sich
+     auch die Bettnivelierungs-Checkbox dieselbe (rein generische)
+     Toggle-Optik. */
+  .ams-timelapse-toggle{
+    display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-dim);
+    padding:10px 0 2px; cursor:pointer;
+  }
+  .ams-timelapse-toggle input[type="checkbox"]{ width:auto; margin:0; flex-shrink:0; accent-color:var(--accent-2); }
+
+  .ams-progress-wrap{ margin-top:16px; }
+  .ams-progress-track{
+    height:8px; background:#0d1014; border:1px solid var(--border);
+    border-radius:5px; overflow:hidden;
+  }
+  .ams-progress-bar{
+    height:100%; background:var(--accent-2); width:0%;
+    transition:width .25s ease;
+  }
+  .ams-progress-label{
+    font-family:var(--mono); font-size:11.5px; color:var(--text-dim);
+    margin-top:6px;
+  }
+
+  .toast-container{
+    position:fixed; top:18px; right:18px; z-index:80;
+    display:flex; flex-direction:column; gap:10px; max-width:340px;
+  }
+  .toast{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; font-size:13px; box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .toast.ok{ border-color:#2bb98755; color:var(--accent-2); }
+  .toast.err{ border-color:#c0392b55; color:var(--danger); }
+
+  .state-badge{
+    font-family:var(--mono); font-size:11px; padding:3px 9px; border-radius:20px;
+    border:1px solid var(--border); color:var(--text-dim); text-transform:uppercase;
+  }
+  .state-badge.running{ color:var(--accent-2); border-color:#2bb98755; }
+  .state-badge.paused{ color:var(--accent); border-color:#ff914255; }
+
+  .empty-state{
+    text-align:center; padding:70px 20px; color:var(--text-dim);
+  }
+  .empty-state .btn{ margin-top:16px; }
+
+  .extras-section{ margin-top:18px; padding-top:14px; border-top:1px solid var(--border); }
+  .extras-row{ display:flex; flex-wrap:wrap; gap:10px; }
+  .extra-sensor{
+    background:#1b2027; border:1px solid var(--border); border-radius:6px;
+    padding:7px 11px; font-family:var(--mono); font-size:12px; color:var(--text-dim);
+    display:flex; gap:8px; align-items:center;
+  }
+  .extra-sensor b{ color:var(--text); }
+  .fan-box{ flex-wrap:wrap; gap:4px 12px; }

@@ -5,7 +5,77 @@ als reine Python-Quelldateien auf einem Linux-Geraet ohne PyInstaller-exe
 (z. B. einem GL.iNet-Router mit OpenWrt). Sie entstand aus einer echten
 Installation auf einem GL.iNet GL-MT2500 (Brume 2), OpenWrt 21.02, und
 deckt die dabei tatsaechlich aufgetretenen Stolpersteine ab. Fuer Windows/
-macOS-exe-Builds siehe stattdessen README Abschnitt 0.
+macOS-exe-Builds siehe stattdessen [docs/handbuch.md](docs/handbuch.md), Abschnitt 1.
+
+## 0. Brume 2: alles per Skript
+
+`brume2/install.sh` installiert das Dashboard oder aktualisiert eine vorhandene
+Installation. Die Abschnitte 1, 2, 3 und 5 sind dann nicht noetig.
+
+### Offline-Update mit einem Befehl (seit v4.6.0)
+
+ZIP vom eigenen Rechner auf das Geraet kopieren:
+
+```
+scp -O drucker-dashboard.zip root@<GERAET-IP>:/tmp/
+```
+
+**Erstes Mal** (der Befehl `dashboard-update` ist noch nicht vorhanden), auf dem Geraet:
+
+```
+cd /tmp && rm -rf dd && python3 -m zipfile -e drucker-dashboard.zip dd && sh dd/brume2/update.sh
+```
+
+**Danach** genuegt:
+
+```
+dashboard-update
+```
+
+Der Befehl nimmt die neueste passende ZIP aus `/tmp` (oder `dashboard-update /pfad/datei.zip`), prueft sie,
+sichert die Daten, installiert und startet. Aus dem Internet wird nichts geladen.
+
+### Weitere Wege
+
+Mit Internetzugang direkt auf dem Geraet (per SSH):
+
+```
+wget -O /tmp/install.sh https://raw.githubusercontent.com/Scorch1262/BambuLab-MQTT-Dashboard-MK6/main/brume2/install.sh
+sh /tmp/install.sh
+```
+
+Oder mit Dateien vom eigenen Rechner (im Projektordner ausfuehren):
+
+```
+ssh root@<GERAET-IP> mkdir -p /tmp/dd-neu
+scp -O -r app.py ftps_upload_helper.py config.example.json drucker_dashboard brume2 root@<GERAET-IP>:/tmp/dd-neu/
+ssh root@<GERAET-IP> sh /tmp/dd-neu/brume2/install.sh
+```
+
+Ablauf beim Update: Dashboard anhalten, alles sichern (Einstellungen,
+Verlaeufe, Warteschlangen, Standardteile, Lager, Wartungsbuch, Farm-Layout,
+Fotos, auch Druckdateien auf einem externen Speicherort), neue Version
+installieren, Daten wieder einspielen, starten und pruefen. Antwortet die neue
+Version nicht, wird die vorherige wiederhergestellt.
+
+| Befehl (im Ordner der Installation) | Wirkung |
+| --- | --- |
+| `sh brume2/install.sh sichern` | nur sichern |
+| `sh brume2/install.sh liste` | Sicherungen anzeigen |
+| `sh brume2/install.sh wiederherstellen` | neueste Sicherung einspielen |
+| `sh brume2/install.sh wiederherstellen ORDNER` | bestimmte Sicherung einspielen |
+
+Die Sicherungen liegen in `/root/drucker-dashboard-sicherungen/` (anderer Ort:
+`SICHERUNGEN=/pfad`). Sie enthalten Zugangscodes und werden nicht automatisch
+geloescht. Ein Zuruecksetzen oder Neu-Flashen des Routers loescht sie mit,
+deshalb gelegentlich auf den PC kopieren:
+
+```
+scp -O -r root@<GERAET-IP>:/root/drucker-dashboard-sicherungen .
+```
+
+Waehrend eines Updates ist das Dashboard kurz nicht erreichbar; am besten
+nicht waehrend eines Uploads oder einer laufenden Warteschlange ausfuehren.
 
 ## 1. Voraussetzungen
 
@@ -14,7 +84,7 @@ macOS-exe-Builds siehe stattdessen README Abschnitt 0.
   python3 --version
   ```
   Aeltere Python-Versionen (vor 3.10) sind seit v2.2.27 wieder
-  unterstuetzt (siehe UEBERGABE.md v2.2.27) - mit v2.2.26 und frueheren
+  unterstuetzt (siehe docs/historie.md v2.2.27) - mit v2.2.26 und frueheren
   MK6-Versionen kann es bei sehr altem Python zu einem `TypeError` beim
   Start kommen.
 - `flask` und `paho-mqtt` per `pip3 install flask paho-mqtt` (oder ueber
@@ -33,14 +103,14 @@ Auf dem Zielgeraet einen Ordner anlegen und die Python-Dateien dorthin
 kopieren (Beispielpfad `/root/drucker-dashboard/`):
 
 ```
-scp app.py ftps_upload_helper.py config.example.json root@<GERAET-IP>:/root/drucker-dashboard/
+scp -O -r app.py ftps_upload_helper.py config.example.json drucker_dashboard root@<GERAET-IP>:/root/drucker-dashboard/
 ```
 
 `config.example.json` auf dem Geraet nach `config.json` umbenennen und
-mit den eigenen Druckerdaten fuellen (siehe README Abschnitt 2) - oder,
+mit den eigenen Druckerdaten fuellen (siehe docs/handbuch.md, Abschnitt 2) - oder,
 bei einer Aktualisierung einer bestehenden Installation, die vorhandene
-`config.json` unveraendert lassen und **nur** `app.py` (und ggf.
-`ftps_upload_helper.py`) ueberschreiben.
+`config.json` unveraendert lassen und **nur** `app.py`, `ftps_upload_helper.py`
+und den Ordner `drucker_dashboard/` ueberschreiben.
 
 ## 3. Manuell testen
 
@@ -62,7 +132,7 @@ Binaerdatei direkt neben `app.py` im selben Ordner (ohne Dateiendung).
 
 **Wichtig:** Die meisten vorgefertigten FFmpeg-"static"-Builds im Netz
 (z. B. von johnvansickle.com) sind entweder zu alt (haben noch kein
-`-tls_verify` fuer RTSPS-Verbindungen, siehe UEBERGABE.md v2.2.24/v2.2.26
+`-tls_verify` fuer RTSPS-Verbindungen, siehe docs/historie.md v2.2.24/v2.2.26
 fuer den Hintergrund) oder dynamisch gegen glibc gelinkt (z. B. die
 Builds von BtbN/FFmpeg-Builds) - **OpenWrt nutzt aber musl-libc**, und
 ein glibc-gelinktes FFmpeg schlaegt dort beim Start mit einer
@@ -151,7 +221,7 @@ Pruefen, ob der Autostart tatsaechlich aktiviert ist:
 ```
 (`0` = aktiviert.)
 
-Nach Aenderungen an `app.py` reicht anschliessend:
+Nach Aenderungen am Programm reicht anschliessend:
 ```
 /etc/init.d/drucker-dashboard restart
 ```

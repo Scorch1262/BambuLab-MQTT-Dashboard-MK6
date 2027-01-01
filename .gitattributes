@@ -1,0 +1,2 @@
+# Shell-Skripte laufen auf dem Router - immer mit Unix-Zeilenenden
+*.sh text eol=lf

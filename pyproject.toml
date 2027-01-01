@@ -1,0 +1,23 @@
+[project]
+name = "drucker-dashboard"
+version = "4.9.1"
+description = "Lokales Web-Dashboard fuer 3D-Drucker (Bambu Lab, Formlabs, OctoPrint, Creality, Prusa, Ultimaker)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["flask", "paho-mqtt"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "pyinstaller"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = ["tools", "docs"]   # Blender-Hilfsskript und Notizen, nicht Teil des Programms
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]   # damit auch "pytest" (ohne "python -m") das Paket findet

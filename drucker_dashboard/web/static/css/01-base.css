@@ -1,0 +1,56 @@
+  :root{
+    --bg:#0a0c0f;
+    --panel:#12151a;
+    --panel-2:#171b21;
+    --border:#242a33;
+    --text:#e5e8ec;
+    --text-dim:#8891a0;
+    --accent:#ff9142;
+    --accent-2:#3ddc97;
+    --danger:#ff5d5d;
+    --info:#4aa3ff; /* v2.2.2: AMS-Luftfeuchtigkeit (Sparkline + Massstab) */
+    --mono: 'JetBrains Mono', 'Consolas', 'SFMono-Regular', monospace;
+    --sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--sans); letter-spacing:0.1px;
+  }
+  header{
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+    padding:22px 32px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg,#0d1014,#0a0c0f);
+  }
+  header h1{
+    font-size:18px; font-weight:600; margin:0; letter-spacing:0.5px;
+    text-transform:uppercase; color:var(--text);
+  }
+  header h1 span{ color:var(--accent); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn{
+    background:var(--accent); color:#12100c; border:none; border-radius:6px;
+    padding:10px 18px; font-weight:600; font-size:13px; cursor:pointer;
+    letter-spacing:0.3px; transition:filter .15s ease;
+  }
+  .btn:hover{ filter:brightness(1.1); }
+  .btn-ghost{
+    background:transparent; color:var(--text-dim); border:1px solid var(--border);
+  }
+  .btn-ghost:hover{ color:var(--text); border-color:#3a4250; }
+  .btn-mini{
+    background:#1b2027; color:var(--text); border:1px solid var(--border);
+    border-radius:5px; padding:5px 10px; font-size:11px; cursor:pointer;
+    font-family:var(--mono);
+  }
+  .btn-mini:hover{ border-color:var(--accent-2); }
+  .btn-mini.state-on{ border-color:var(--accent-2); color:var(--accent-2); font-weight:600; }
+  .btn-mini.off:hover{ border-color:var(--danger); }
+  /* Alle echten "Loeschen"-Schaltflaechen (Verlauf/Warteschlange)
+     durchgehend rot, nicht erst bei Hover - analog zu .del-icon. Bewusst
+     eine EIGENE Klasse statt .btn-mini.off: .off wird bereits fuer den
+     "Aus"-Knopf eines Sensoren/Schalter-Eintrags verwendet (siehe
+     renderExtras()) - der soll NICHT rot werden, das waere fachlich
+     falsch (Ausschalten ist keine destruktive Loesch-Aktion). */
+  .btn-mini.btn-delete{ color:var(--danger); border-color:#c0392b66; }
+  .btn-mini.btn-delete:hover{ border-color:var(--danger); filter:brightness(1.15); }

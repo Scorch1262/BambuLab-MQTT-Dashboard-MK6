@@ -1,0 +1,869 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drucker Dashboard</title>
+<!-- Symbol/Web-App-Angaben fuer "Zum Home-Bildschirm" (iPad) -->
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drucker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="{{ '#0e1114' if design == 'v2' else '#0a0c0f' }}">
+<link rel="stylesheet" href="/static/app.css?v={{ version }}&design={{ design }}">
+</head>
+<body class="{{ design }}">
+
+<header>
+  <h1>Drucker<span>Dashboard</span> <span class="ver-badge" id="verBadge"></span></h1>
+  <!-- Dauerhafte Haupt-Reiter Drucker / Materiallager -->
+  <nav class="main-tabs">
+    <button type="button" class="main-tab on" id="tabPrinters" onclick="showMainTab('printers')" data-i18n="tab_printers">Drucker</button>
+    <button type="button" class="main-tab" id="tabMaterial" onclick="showMainTab('material')" data-i18n="tab_material">Materiallager</button>
+    <button type="button" class="main-tab" id="tabFarm" onclick="showMainTab('farm')" data-i18n="tab_farm">DruckerFarm</button>
+    <button type="button" class="main-tab" id="tabParts" onclick="showMainTab('parts')" data-i18n="tab_parts">Standardteile</button>
+    <button type="button" class="main-tab" id="tabLog" onclick="showMainTab('log')" data-i18n="mat_tab_log">Wartungsbuch</button>
+  </nav>
+  <!-- Bedien-Modus (Standard) - Drucker-/Raum-Verwaltung, MQTT-
+       Geraete-Verwaltung und Kamera-Verwaltung sind nur noch im
+       Einstellungen-Modus erreichbar (siehe enterSettingsMode()/
+       exitSettingsMode()); Layoutwahl und alle bisherigen Bedien-
+       funktionen auf den Kacheln selbst bleiben hier. KEIN
+       gemeinsamer "Kameras"-Knopf mehr - externe RTSP-Kameras erscheinen
+       stattdessen als eigene Kachel direkt in der (Raum-)Ansicht, siehe
+       cardForCamera()/refresh(). -->
+  {% if design == 'v2' %}<div id="v2Status">
+    <button type="button" class="alarm" id="v2Alarm" hidden></button>
+    <span class="lampe"><span class="v2-dot" id="v2Dot"></span><span id="v2Conn"></span></span>
+    <span class="ver v2-clock" id="v2Clock"></span>
+  </div>{% endif %}
+  <div style="display:flex; align-items:center; gap:14px;" id="operatorControls">
+    <!-- MK6: Layout-Umschalter 1/2/3/4-spaltig, siehe setLayoutCols()/getLayoutCols() -->
+    <div class="layout-switch" title="Kartenlayout" data-i18n-title="layout_switch_title">
+      <button type="button" class="layout-btn" data-cols="1" onclick="setLayoutCols(1)">1</button>
+      <button type="button" class="layout-btn" data-cols="2" onclick="setLayoutCols(2)">2</button>
+      <button type="button" class="layout-btn" data-cols="3" onclick="setLayoutCols(3)">3</button>
+      <button type="button" class="layout-btn" data-cols="4" onclick="setLayoutCols(4)">4</button>
+    </div>
+    <button class="btn" onclick="enterSettingsMode()">&#9881; <span data-i18n="btn_settings">Einstellungen</span></button>
+  </div>
+
+  <div style="display:none; align-items:center; gap:14px;" id="settingsModeControls">
+    <button class="btn" onclick="exitSettingsMode()">&larr; <span data-i18n="btn_back_to_operation">Zur Bedienung</span></button>
+    <!-- Hierher verschoben (vorher im "Druckverlauf"-Abschnitt
+         weiter unten) - dort sah es so aus, als gehoere "Speichern" zum
+         Druckverlauf, dabei speichert es dort ausschliesslich das Feld
+         "Maximal gespeicherte Druckauftraege je Drucker" (siehe
+         saveHistorySettings()). Funktional unveraendert. -->
+    <button class="btn" onclick="saveHistorySettings()" data-i18n="btn_save">Speichern</button>
+  </div>
+</header>
+
+<!-- FarmBot-Feld(er) - ausserhalb der Raum-Gruppierung, da FarmBot
+     keine group_id hat (siehe DashboardApp "FarmBot"-Abschnitt). Nur
+     sichtbar, wenn mindestens ein FarmBot angelegt wurde, siehe
+     renderFarmbotPanel(). -->
+<div id="farmbotPanel"></div>
+
+<main id="printerList"></main>
+
+<div id="materialPanel" class="mt-wrap" style="display:none;"></div>
+<div id="farmPanel" class="mt-wrap farm-panel" style="display:none;"></div>
+<div id="partsPanel" class="mt-wrap parts-panel" style="display:none;"></div>
+<div id="logPanel" class="mt-wrap parts-panel" style="display:none;"></div>
+
+<!-- Einstellungen-Modus - Drucker-/Raum-/Kamera-Verwaltung sowie
+     Verlaufs-Einstellung, siehe enterSettingsMode()/refreshSettingsPanel().
+     Bewusst EIGENER Bereich statt eines weiteren Modals: mehrere
+     unabhaengige Listen (Drucker, Raeume, Kameras) gleichzeitig sichtbar
+     zu haben erleichtert das Zuweisen von Druckern zu Raeumen. -->
+<div id="settingsPanel" style="display:none;">
+
+  <!-- Sprache - siehe SUPPORTED_LANGUAGES/I18N weiter unten im
+       <script>-Block. Bewusst als ERSTER Abschnitt, gut sichtbar. -->
+  <div class="settings-section">
+    <h2 data-i18n="settings_language_title">Sprache</h2>
+    <div class="hint-text" data-i18n="settings_language_hint">
+      Oberflaechensprache des Dashboards - wirkt sich sofort auf alle
+      Labels, Schaltflaechen und Hinweistexte aus. Fehlermeldungen vom
+      Server bleiben unabhaengig von dieser Einstellung auf Deutsch.
+    </div>
+    <select id="languageSelect" onchange="changeLanguage(this.value)"></select>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="design_title">Design</h2>
+    <div class="hint-text" data-i18n="design_hint">Gilt für alle Geräte. Die Seite wird nach dem Umschalten neu geladen.</div>
+    <select id="designSelect" style="max-width:320px;" onchange="changeDesign(this.value)">
+      <option value="classic" {% if design != 'v2' %}selected{% endif %}>V1.0.0 (bisher)</option>
+      <option value="v2" {% if design == 'v2' %}selected{% endif %}>V2.1.0 (Dashboard-Design)</option>
+    </select>
+  </div>
+
+  <!-- Update (vorher Kopfzeile) - in den Einstellungen, auch fuer die EXE-Version -->
+  <div class="settings-section">
+    <h2 data-i18n="upd_section_title">Programm-Update</h2>
+    <div class="hint-text" data-i18n="upd_section_hint">
+      Prueft das GitHub-Repo auf eine neuere Version und installiert sie.
+      Das Dashboard startet dabei kurz neu (Quellcode- und EXE-Betrieb).
+    </div>
+    <button class="btn upd-btn" id="updateBtn" onclick="updateClick()" title="Update" data-i18n-title="upd_title">&#8635; <span data-i18n="upd_btn">Update</span></button>
+    <span class="hint-text" id="updateStatusText" style="margin-left:10px;"></span>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_printers_title">Drucker verwalten</h2>
+    <div class="hint-text" data-i18n="settings_printers_hint">
+      Hinzufuegen, entfernen, einem Raum zuweisen und die Anzeige-
+      Reihenfolge aendern. Die Kamera-Anzeige und alle Druckfunktionen
+      bleiben im Bedien-Modus.
+    </div>
+    <button class="btn" onclick="openAddModal()" data-i18n="btn_add_printer">+ Drucker hinzufuegen</button>
+    <div id="printerManageList" style="margin-top:14px;"></div>
+  </div>
+
+  <!-- Globale Warteschlange (nur wenn alle Drucker derselben Familie angehoeren) -->
+  <div class="settings-section">
+    <h2 data-i18n="gq_title">Globale Warteschlange</h2>
+    <div class="hint-text" data-i18n="gq_hint">
+      Alle Drucker teilen sich EINE Warteschlange: jeder Auftrag landet
+      dort, und der naechste freie Drucker kann ihn per "Druckraum leer"
+      uebernehmen. Nur moeglich, wenn alle Drucker derselben Familie
+      angehoeren (gleicher Typ, bei Bambu Lab dieselbe Druckerfamilie).
+    </div>
+    <label style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+      <input type="checkbox" id="globalQueueToggle" style="width:auto;" onchange="toggleGlobalQueue(this)">
+      <span data-i18n="gq_label">Globale Warteschlange aktivieren</span>
+    </label>
+    <div class="hint-text" id="globalQueueReason" style="margin-top:6px;"></div>
+  </div>
+
+
+  <!-- FarmBot - siehe DashboardApp-Abschnitt "FarmBot". Mehrere
+       unabhaengige FarmBots moeglich, jeweils mit eigenem Namenszusatz,
+       eigener Hersteller-/Familienauswahl, eigenem Arbeitstag-Fenster und
+       eigener maximaler Wartezeit. -->
+  <div class="settings-section">
+    <h2>FarmBot</h2>
+    <div class="hint-text" data-i18n="settings_farmbot_hint">
+      Eigenstaendige Druckauftrags-Warteschlange(n), die automatisch einem
+      gerade freien Drucker der gewaehlten Hersteller-/Familienauswahl
+      zugewiesen werden - unabhaengig von der Warteschlange einzelner
+      Drucker. Aktiviert erscheint je FarmBot ein eigenes Feld oberhalb
+      der Drucker im Bedien-Modus.
+    </div>
+    <button class="btn" onclick="openAddFarmbotModal()" data-i18n="btn_add_farmbot">+ FarmBot hinzufuegen</button>
+    <div id="farmbotManageList" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_groups_title">Raeume / Gruppen</h2>
+    <div class="hint-text" data-i18n="settings_groups_hint">
+      Drucker koennen im Bedien-Modus nach Raum gruppiert angezeigt
+      werden. Ein geloeschter Raum loescht KEINE Drucker - sie erscheinen
+      danach unter "Ohne Raum".
+    </div>
+    <div class="settings-inline-form">
+      <input id="newGroupName" placeholder="Name des neuen Raums (z. B. Werkstatt)" data-i18n-placeholder="placeholder_new_group_name">
+      <button class="btn" onclick="createGroup()" data-i18n="btn_add_group">+ Raum anlegen</button>
+    </div>
+    <div id="groupsManageList" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_cameras_title">Externe RTSP-Kameras</h2>
+    <div class="hint-text" data-i18n="settings_cameras_hint">
+      Zusaetzlich zu den Drucker-eigenen Kameras koennen beliebige weitere
+      RTSP(S)-Kameras hinterlegt werden (z. B. eine Raumuebersicht) - sie
+      erscheinen danach als eigene Kachel im Bedien-Modus, im zugewiesenen
+      Raum (oder unter "Ohne Raum"). Bei Bedarf mit eigener Anmeldung
+      (Benutzername/Passwort). Benoetigt FFmpeg (siehe README/
+      LINUX-INSTALL.md), genau wie die RTSPS-Kamera der X1/P1/P2/H2/X2-Serie.
+    </div>
+    <button class="btn" onclick="openCameraModal()" data-i18n="btn_add_camera">+ Kamera hinzufuegen</button>
+    <div id="camerasManageList" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_mqtt_title">MQTT-Geraete (Sensoren/Schalter)</h2>
+    <div class="hint-text" data-i18n="settings_mqtt_hint">
+      Zweiter, von den Druckern unabhaengiger MQTT-Broker fuer frei
+      definierte Sensoren (Anzeige eines Werts, mit Verlaufsdiagramm) und
+      Schaltflaechen (senden fester An-/Aus-Nachrichten) - wahlweise je
+      Drucker oder eigenstaendig (siehe "Kein Drucker" beim Anlegen).
+    </div>
+
+    <div class="field-label" style="margin-top:10px;" data-i18n="field_broker_settings">Broker-Einstellungen</div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="mq_enabled">
+      <label style="margin:0;" data-i18n="label_enabled">Aktiviert</label>
+    </div>
+    <label data-i18n="label_broker_address">Broker-Adresse</label>
+    <input id="mq_host" placeholder="192.168.1.5">
+    <label data-i18n="label_port">Port</label>
+    <input id="mq_port" placeholder="1883">
+    <label data-i18n="label_username_optional">Benutzername (optional)</label>
+    <input id="mq_user" placeholder="">
+    <label data-i18n="label_password_optional_unchanged">Passwort (optional, leer lassen = unveraendert)</label>
+    <input id="mq_pass" type="password" placeholder="">
+    <div class="checkbox-row">
+      <input type="checkbox" id="mq_tls">
+      <label style="margin:0;" data-i18n="label_use_tls">TLS verwenden</label>
+    </div>
+    <div class="settings-inline-form" style="margin-top:4px;">
+      <button class="btn" onclick="saveExtrasMqttSettings()" data-i18n="btn_save_broker_settings">Broker-Einstellungen speichern</button>
+    </div>
+    <div class="hint-text" id="mqttStatusHint" style="margin-top:4px;"></div>
+
+    <div class="field-label" style="margin-top:14px;" data-i18n="field_sensors_switches">Sensoren &amp; Schalter</div>
+    <button class="btn" onclick="openAddMqttExtraModal()">+ Sensor/Schalter hinzufuegen</button>
+    <div id="mqttExtrasList" style="margin-top:14px;" class="hint-text">Noch keine Sensoren/Schalter angelegt.</div>
+  </div>
+
+  <!-- PreFormServer (Formlabs, offline) -->
+  <div class="settings-section">
+    <h2 data-i18n="pfs_title">PreFormServer (Formlabs, offline)</h2>
+    <div class="hint-text" data-i18n="pfs_hint">Der PreFormServer liegt im Release-Zip neben der Dashboard-exe und startet automatisch, sobald ein Formlabs-Drucker eingerichtet ist - keine Installation nötig. Pfad nur eintragen, wenn er woanders liegt. Ohne mitgelieferte Datei wird Docker genutzt, falls installiert.</div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="pfsEnabled">
+      <label style="margin:0;" data-i18n="pfs_autostart">Beim Start des Dashboards automatisch starten</label>
+    </div>
+    <label data-i18n="pfs_exe">Pfad zur PreFormServer-Programmdatei (leer = automatisch suchen)</label>
+    <input id="pfsExe" style="max-width:520px;" placeholder="C:\PreFormServer\PreFormServer.exe">
+    <div class="settings-inline-form" style="margin-top:6px;">
+      <button class="btn" onclick="pfsSave()" data-i18n="btn_save">Speichern</button>
+      <button class="btn" onclick="pfsAction('start')" data-i18n="pfs_start">Starten</button>
+      <button class="btn" onclick="pfsAction('stop')" data-i18n="pfs_stop">Stoppen</button>
+    </div>
+    <div class="hint-text" id="pfsStatus" style="margin-top:6px;"></div>
+  </div>
+
+  <!-- Formlabs Cloud (Web API) -->
+  <div class="settings-section">
+    <h2 data-i18n="flc_title">Formlabs Cloud (optional)</h2>
+    <div class="hint-text" data-i18n="flc_hint">Alternative zum PreFormServer: Zugriff über die Formlabs Web API (Client-ID und Secret im Formlabs-Developer-Bereich erzeugen). Der Name der Druckerkarte muss dem Alias des Druckers im Formlabs-Dashboard entsprechen (oder es gibt nur einen Drucker im Konto). Ohne Zugangsdaten bleibt der PreFormServer aktiv.</div>
+    <label data-i18n="flc_client_id">Client-ID</label>
+    <input id="flcClientId" style="max-width:360px;" autocomplete="off">
+    <label data-i18n="flc_secret">Client-Secret</label>
+    <input id="flcSecret" type="password" style="max-width:360px;" autocomplete="new-password">
+    <div class="settings-inline-form" style="margin-top:6px;">
+      <button class="btn" onclick="saveFormlabsCloud()" data-i18n="flc_save_test">Speichern &amp; testen</button>
+    </div>
+    <div class="hint-text" id="flcResult" style="margin-top:6px;"></div>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_history_title">Druckverlauf</h2>
+    <label data-i18n="label_history_max_jobs">Maximal gespeicherte Druckauftraege je Drucker (leer lassen = unbegrenzt)</label>
+    <input id="historyMaxJobsInput" style="max-width:160px;" placeholder="z. B. 30">
+    <div class="hint-text" data-i18n="hint_history_save">
+      Wird ueber den "Speichern"-Knopf oben neben "&larr; Zur Bedienung"
+      gesichert (siehe dort) - gilt nur fuer dieses Feld.
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <h2 data-i18n="settings_cost_title">Kosten</h2>
+    <label data-i18n="label_energy_price">Strompreis (EUR je kWh)</label>
+    <input id="energyPriceInput" style="max-width:160px;" inputmode="decimal" placeholder="0,35">
+    <div class="hint-text" style="margin-top:8px;" data-i18n="hint_cost">Preise aus dem Materiallager haben Vorrang, danach die hier eingetragenen eigenen Preise, sonst die mitgelieferte Liste (Herstellerseiten).</div>
+    <div id="costSettingsBody"></div>
+    <button class="btn" onclick="saveCostSettings()" data-i18n="btn_save_costs">Kosten speichern</button>
+  </div>
+
+  <!-- Speicherort der Druckdateien -->
+  <div class="settings-section">
+    <h2 data-i18n="stor_title">Speicherort der Druckdateien</h2>
+    <div class="hint-text" data-i18n="stor_hint">
+      Ordner fuer Druckverlauf, Warteschlangen und FarmBot-Warteschlange (die gesendeten .gcode.3mf-/.gcode-Dateien).
+      Die Einstellungen (config.json), das Materiallager und die DruckerFarm bleiben im Programmordner.
+      Der Ordner liegt auf dem Rechner, auf dem das Dashboard laeuft.
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input id="storDirInput" style="flex:1; min-width:260px; max-width:560px;" placeholder="">
+      <button class="btn" onclick="storageBrowseOpen()"><span class="emo">&#128193; </span><span data-i18n="stor_browse">Durchsuchen...</span></button>
+      <button class="btn btn-ghost" onclick="storageReset()" data-i18n="stor_reset">Standard</button>
+    </div>
+    <div class="checkbox-row" style="margin-top:10px;">
+      <input type="checkbox" id="storMove" checked>
+      <label style="margin:0;" data-i18n="stor_move">Vorhandene Dateien an den neuen Ort verschieben</label>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn" id="storApplyBtn" onclick="storageApply()" data-i18n="stor_apply">Speicherort uebernehmen</button>
+      <span class="hint-text" id="storStatus" style="margin:0;"></span>
+    </div>
+    <div class="progress-track" id="storBar" style="display:none; margin-top:10px; max-width:560px;"><div class="progress-fill" id="storBarFill"></div></div>
+    <div class="hint-text" id="storInfo" style="margin:10px 0 0 0;"></div>
+  </div>
+
+  <!-- Log unten in den Einstellungen (Ringpuffer, siehe LOG_BUFFER) -->
+  <div class="settings-section">
+    <h2 data-i18n="log_title">Log</h2>
+    <div class="hint-text" data-i18n="log_hint">
+      Konsolenausgabe des Dashboards (letzte Zeilen, aktualisiert sich
+      automatisch). Hilfreich zur Fehlersuche, z. B. beim Druckstart.
+    </div>
+    <div style="margin:8px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn" onclick="copyLog()" data-i18n="log_copy">Kopieren</button>
+      <button class="btn btn-ghost" onclick="clearLog()" data-i18n="log_clear">Leeren</button>
+      <label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="logAutoScroll" checked style="width:auto;"> <span data-i18n="log_autoscroll">Automatisch scrollen</span></label>
+    </div>
+    <pre id="logBox" class="log-box"></pre>
+  </div>
+
+  <!-- Dienst neu starten (ganz unten in den Einstellungen) -->
+  <div class="settings-section">
+    <h2 data-i18n="restart_title">Dienst neu starten</h2>
+    <div class="hint-text" data-i18n="restart_hint">
+      Startet das Dashboard neu (z. B. nach Aenderungen an der config.json oder wenn eine Verbindung haengt).
+      Die Seite laedt danach automatisch neu.
+    </div>
+    <button class="btn" id="restartBtn" onclick="restartClick()">&#8635; <span data-i18n="restart_btn">Dienst neu starten</span></button>
+    <span class="hint-text" id="restartStatusText" style="margin-left:10px;"></span>
+  </div>
+
+  <!-- Sicherung herunterladen und einspielen (ganz unten in den Einstellungen) -->
+  <div class="settings-section">
+    <h2 data-i18n="backup_title">Sicherung</h2>
+    <div class="hint-text" data-i18n="backup_hint">
+      Lädt die gesamte Konfiguration und alle gespeicherten Daten als Zip-Datei herunter.
+      Die Datei enthält Zugangsdaten (Access Codes, API-Keys, Passwörter) - sicher aufbewahren.
+    </div>
+    <button class="btn" id="backupBtn" onclick="backupDownload()">&#11015; <span data-i18n="backup_btn">Alles herunterladen</span></button>
+    <button class="btn btn-ghost" id="restoreBtn" onclick="document.getElementById('restoreFile').click()">&#11014; <span data-i18n="restore_btn">Sicherung einspielen ...</span></button>
+    <input type="file" id="restoreFile" accept=".zip,application/zip" style="display:none;" onchange="restoreUpload(this)">
+    <span class="hint-text" id="backupStatusText" style="margin-left:10px;"></span>
+  </div>
+
+</div>
+
+<!-- Ordner-Auswahl fuer den Speicherort -->
+<div class="modal-backdrop" id="storModal">
+  <div class="modal" style="width:560px;">
+    <h2 data-i18n="stor_modal_title">Ordner auswaehlen</h2>
+    <div class="error-msg" id="storModalError"></div>
+    <div id="storRoots" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-ghost" id="storUpBtn" onclick="storageBrowseUp()" title="..">&uarr;</button>
+      <input id="storPathInput" style="margin:0; flex:1;" onkeydown="if(event.key==='Enter')storageBrowse(this.value)">
+      <button class="btn btn-ghost" onclick="storageBrowse(document.getElementById('storPathInput').value)">&#8629;</button>
+    </div>
+    <div id="storDirList" class="stor-list"></div>
+    <div class="hint-text" id="storWritable" style="margin:8px 0 0 0;"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-ghost" onclick="storageMkdir()" style="margin-right:auto;" data-i18n="stor_newfolder">+ Neuer Ordner</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('storModal').classList.remove('show')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="storagePick()" data-i18n="stor_choose">Diesen Ordner waehlen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: externe RTSP-Kamera anlegen/bearbeiten (Einstellungen-Modus) -->
+<div class="modal-backdrop" id="cameraModal">
+  <div class="modal">
+    <h2 id="cameraModalTitle" data-i18n="modal_camera_add_title">Kamera hinzufuegen</h2>
+    <div class="error-msg" id="cameraModalError"></div>
+
+    <label data-i18n="label_name">Name</label>
+    <input id="cam_name" placeholder="z. B. Werkstatt-Uebersicht">
+    <label data-i18n="label_rtsp_url">RTSP(S)-URL</label>
+    <input id="cam_url" placeholder="rtsp(s)://IP:Port/Pfad">
+    <div class="hint-text" data-i18n="hint_camera_credentials">
+      Ohne Zugangsdaten in der URL selbst - die beiden Felder unten
+      werden automatisch (inkl. Sonderzeichen) eingebaut.
+    </div>
+    <label data-i18n="label_username_optional">Benutzername (optional)</label>
+    <input id="cam_username" placeholder="nur falls die Kamera eine Anmeldung verlangt">
+    <label data-i18n="label_password_optional">Passwort (optional)</label>
+    <input id="cam_password" type="password" placeholder="nur falls die Kamera eine Anmeldung verlangt">
+    <label data-i18n="label_room_optional">Raum (optional)</label>
+    <select id="cam_group"><option value="" data-i18n="option_no_room">Kein Raum</option></select>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeCameraModal()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="submitCameraModal()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Drucker hinzufuegen -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h2 id="addModalTitle" data-i18n="modal_add_printer_title">Neuen Drucker hinzufuegen</h2>
+    <div class="error-msg" id="addError"></div>
+
+    <label data-i18n="label_vendor">Hersteller</label>
+    <select id="f_vendor" onchange="onVendorChange()"></select>
+    <label data-i18n="label_printer_model">Drucker</label>
+    <select id="f_model" onchange="onModelChange()"></select>
+    <input type="hidden" id="f_type" value="bambu">
+    <input type="hidden" id="f_bambu_family" value="x1">
+
+    <label data-i18n="label_name">Name</label>
+    <input id="f_name" placeholder="z. B. X1C Werkstatt">
+    <label data-i18n="label_device_ip">IP-Adresse des Geraets</label>
+    <input id="f_ip" placeholder="192.168.1.50">
+
+    <div id="bambuFields">
+      <label data-i18n="label_access_code">Access Code (LAN-Modus, Drucker-Display &rarr; Einstellungen)</label>
+      <input id="f_code" placeholder="8-stelliger Code">
+      <label data-i18n="label_serial">Seriennummer</label>
+      <input id="f_serial" placeholder="z. B. 01P00A123456789">
+      <div class="hint-text" data-i18n="hint_bambu_family">
+        Bestimmt, welche Verbindungseinstellung fuer den Datei-Upload
+        beim ersten Versuch benutzt wird (X1- und A1-Serie brauchen
+        unterschiedliche, teils gegensaetzliche Einstellungen). Bei
+        falscher Wahl wird automatisch die jeweils andere Einstellung
+        im zweiten Versuch ausprobiert - der Druck funktioniert also so
+        oder so, eine korrekte Auswahl spart nur einen Fehlversuch.
+        Fuer die H2-, P1-, P2- und X2-Serie liegen noch keine eigenen
+        Erkenntnisse vor - sie nutzen vorerst dieselbe Einstellung wie
+        die X1-Serie.
+      </div>
+    </div>
+
+    <div id="formlabsHint" class="hint-text" data-i18n="hint_formlabs">
+      Benoetigt den lokal laufenden "PreFormServer" (Formlabs Local API,
+      Teil der PreForm-Installation) - siehe README.
+    </div>
+
+    <div id="lanFields" style="display:none">
+      <div class="hint-text" id="lanHint"></div>
+      <div id="lanCredentials">
+        <label data-i18n="label_serial">Seriennummer</label>
+        <input id="f_lan_serial">
+        <label data-i18n="label_check_code">Check Code (LAN-Modus)</label>
+        <input id="f_lan_code">
+      </div>
+      <label data-i18n="label_port">Port</label>
+      <input id="f_lan_port">
+      <label data-i18n="label_webcam_url_optional">Webcam-URL (optional)</label>
+      <input id="f_lan_webcam" placeholder="http://...">
+    </div>
+
+    <div id="octoprintFields">
+      <label data-i18n="label_api_key">API-Key</label>
+      <input id="f_apikey" placeholder="OctoPrint-Einstellungen &rarr; API">
+      <label data-i18n="label_port">Port</label>
+      <input id="f_port" placeholder="80">
+      <div class="checkbox-row">
+        <input type="checkbox" id="f_https">
+        <label style="margin:0;" data-i18n="label_use_https">HTTPS verwenden</label>
+      </div>
+      <label data-i18n="label_webcam_url_optional">Webcam-URL (optional)</label>
+      <input id="f_webcam" placeholder="http://IP:8080/webcam/?action=stream">
+    </div>
+
+    <div id="crealityFields">
+      <div class="hint-text" data-i18n="hint_creality_moonraker">
+        Benoetigt Moonraker auf dem Drucker (bei werkseitigen K1/K1C/K1 Max/
+        K1 SE muss dafuer erst per SSH "gerootet" werden) - siehe README.
+      </div>
+      <label data-i18n="label_api_key_optional_see_readme">API-Key (meist nicht noetig, siehe README)</label>
+      <input id="f_creality_apikey" placeholder="optional">
+      <label data-i18n="label_moonraker_port">Moonraker-Port</label>
+      <input id="f_creality_port" placeholder="7125">
+      <label data-i18n="label_webcam_url_optional">Webcam-URL (optional)</label>
+      <input id="f_creality_webcam" placeholder="http://IP/webcam/?action=stream">
+    </div>
+
+    <div id="gcodeModelFields" style="display:none">
+      <label data-i18n="label_gcode_model">Druckermodell (fuer die Dateipruefung)</label>
+      <input id="f_gcode_model" list="gcodeModels" maxlength="40" placeholder="MK4S, COREONE, K1C, Ender-3 V3 ...">
+      <datalist id="gcodeModels"><option value="COREONE"><option value="MK4S"><option value="MK3.9"><option value="MK3.5"><option value="MINI"><option value="XL"><option value="Creality K1"><option value="Creality K1C"><option value="Creality K1 Max"><option value="Creality K1 SE"></datalist>
+      <div class="hint-text" data-i18n="hint_gcode_model"></div>
+    </div>
+    <div id="prusaFields">
+      <div class="hint-text" data-i18n="hint_prusa"></div>
+      <label data-i18n="label_prusa_user">PrusaLink-Benutzer</label>
+      <input id="f_prusa_user" placeholder="maker">
+      <label data-i18n="label_prusa_password">PrusaLink-Passwort</label>
+      <input id="f_prusa_password" type="password" autocomplete="new-password">
+      <label data-i18n="label_port_optional">Port (optional)</label>
+      <input id="f_prusa_port" placeholder="80">
+      <label data-i18n="label_webcam_url_optional">Webcam-URL (optional)</label>
+      <input id="f_prusa_webcam" placeholder="http://... / rtsp://...">
+    </div>
+
+    <div id="ultimakerFields">
+      <div class="hint-text" data-i18n="hint_ultimaker_api">
+        Nutzt die offizielle, unauthentifizierte lokale Ultimaker-API -
+        kein Login/API-Key noetig, siehe README.
+      </div>
+      <label data-i18n="label_port_optional">Port (optional)</label>
+      <input id="f_ultimaker_port" placeholder="80">
+      <label data-i18n="label_webcam_url_optional">Webcam-URL (optional)</label>
+      <input id="f_ultimaker_webcam" placeholder="http://IP:8080/?action=stream">
+    </div>
+
+    <details id="powerFields" class="power-config">
+      <summary data-i18n="power_section">Netzschalter (MQTT)</summary>
+      <div class="hint-text" data-i18n="power_hint"></div>
+      <label data-i18n="power_topic">Topic zum Schalten</label>
+      <input id="f_power_topic" placeholder="cmnd/drucker1/POWER">
+      <label data-i18n="power_on">Nachricht fuer Ein</label>
+      <input id="f_power_on" placeholder="ON">
+      <label data-i18n="power_off">Nachricht fuer Aus</label>
+      <input id="f_power_off" placeholder="OFF">
+      <label data-i18n="power_state_topic">Status-Topic (optional)</label>
+      <input id="f_power_state_topic" placeholder="stat/drucker1/POWER">
+      <label data-i18n="power_state_on">Status-Wert fuer Ein (leer = wie oben)</label>
+      <input id="f_power_state_on">
+      <label data-i18n="power_state_off">Status-Wert fuer Aus (leer = wie oben)</label>
+      <input id="f_power_state_off">
+    </details>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAddModal()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" id="addSubmitBtn" onclick="submitAdd()" data-i18n="btn_add">Hinzufuegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: MQTT-Sensor/Schalter anlegen/bearbeiten (Einstellungen-Modus).
+     NUR noch dieses eine Formular ist ein Modal - die Broker-
+     Einstellungen und die Liste vorhandener Eintraege sitzen seitdem
+     inline im "MQTT-Geraete"-Abschnitt des Einstellungen-Modus, genau wie
+     bei "Drucker verwalten"/"Raeume"/"Externe RTSP-Kameras" (vorher
+     steckte der GESAMTE MQTT-Bereich - Broker-Einstellungen, Formular UND
+     Liste - hinter einem einzelnen "MQTT-Geraete verwalten"-Knopf in
+     einem grossen Modal, als einziger Abschnitt mit diesem abweichenden
+     Bedienkonzept). Entspricht strukturell #cameraModal. -->
+<div class="modal-backdrop" id="mqttExtraModal">
+  <div class="modal mqtt-modal">
+    <h2 id="mqttExtraModalTitle">Sensor/Schalter hinzufuegen</h2>
+    <div class="error-msg" id="mqttError"></div>
+
+    <label>Drucker</label>
+    <select id="mq_printer"></select>
+    <div class="hint-text" style="margin-top:-4px;">
+      "Kein Drucker (eigenstaendig)" legt einen Sensor/Schalter an, der zu
+      keinem Drucker gehoert - er erscheint danach als eigene Kachel im
+      Bedien-Modus.
+    </div>
+    <label>Art</label>
+    <select id="mq_kind" onchange="toggleMqttKindFields()">
+      <option value="sensor">Sensor (Anzeige)</option>
+      <option value="switch">Schalter (Ein/Aus)</option>
+    </select>
+    <label>Bezeichnung</label>
+    <input id="mq_label" placeholder="z. B. Temperatur Werkstatt">
+
+    <div id="mqttSensorFields">
+      <label>MQTT-Topic</label>
+      <input id="mq_topic" placeholder="home/werkstatt/temperature">
+      <label>Einheit (optional)</label>
+      <input id="mq_unit" placeholder="&deg;C">
+      <label>Anzeigebereich</label>
+      <select id="mq_display">
+        <option value="generic">Generisch (eigener Bereich "Sensoren &amp; Schalter")</option>
+        <option value="temperature">Bei Temperaturen anzeigen (wie Duese/Bett/Kammer)</option>
+        <option value="humidity">Bei Luftfeuchtigkeit anzeigen (wie AMS-Feuchte)</option>
+      </select>
+      <div class="hint-text" style="margin-top:-4px;">
+        Zeigt seit v2.5.1 IMMER ein Verlaufsdiagramm - diese Auswahl
+        entscheidet nur noch, WO der Sensor angezeigt wird.
+      </div>
+    </div>
+    <div id="mqttSwitchFields" style="display:none;">
+      <label>Befehls-Topic</label>
+      <input id="mq_cmd_topic" placeholder="home/werkstatt/licht/set">
+      <label>Payload "Ein"</label>
+      <input id="mq_payload_on" placeholder="ON">
+      <label>Payload "Aus"</label>
+      <input id="mq_payload_off" placeholder="OFF">
+    </div>
+
+    <div class="field-label" style="margin-top:14px;">
+      Zuletzt vom Broker empfangene Topics (anklicken, um das Topic-Feld zu uebernehmen)
+    </div>
+    <div id="mqttDiscoveredList" class="mqtt-discovered-list hint-text">
+      Noch keine Nachrichten vom Broker empfangen.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeMqttExtraModal()">Abbrechen</button>
+      <button class="btn" id="mqttSubmitBtn" onclick="submitMqttExtra()">Hinzufuegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Kamera -->
+<div class="modal-backdrop cam-modal" id="camModal">
+  <span class="cam-close" onclick="closeCam()">&times;</span>
+  <div class="modal">
+    <img id="camImg" src="">
+    <video id="camVideo" autoplay playsinline muted style="display:none; max-width:100%;"></video>
+    <div id="camError" class="hint-text" style="display:none; padding:16px; max-width:480px;"></div>
+  </div>
+</div>
+
+<!-- Modal: AMS-Zuordnung pruefen/korrigieren vor dem Drucken -->
+<div class="modal-backdrop" id="amsModal">
+  <!-- Dialog komplett neu gestaltet (Funktionen unveraendert):
+       fester Kopf (Titel + Dateiname), scrollbarer Mittelteil (je Filament
+       eine Karte mit antippbaren Fach-Kacheln statt Radio+Dropdown, darunter
+       die Druckoptionen als Kacheln), fester Fuss mit den Knoepfen. IDs der
+       Checkboxen/Knoepfe sind unveraendert, damit confirmAmsModal() und
+       resetAmsProgress() weiter funktionieren. -->
+  <div class="modal ams-modal ams2">
+    <div class="ams2-head">
+      <h2 data-i18n="modal_ams_title">AMS-Zuordnung pruefen</h2>
+      <div class="file-name" id="amsModalFilename"></div>
+    </div>
+    <div class="ams2-body">
+      <div class="ams2-section" data-i18n="ams2_section_material">Material</div>
+      <div id="amsModalRows"></div>
+
+      <div class="ams2-section" data-i18n="ams2_section_options">Optionen fuer diesen Druck</div>
+      <div class="ams2-options">
+        <!-- v2.11.0 Zeitraffer (Standard aus) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalTimelapse">
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_timelapse">Zeitraffer</b><small data-i18n="ams2_opt_timelapse_hint">Video des Drucks aufzeichnen</small></span>
+        </label>
+        <!-- v2.12.0 Bettnivelierung (Standard an) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalBedLeveling" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_bed">Bettnivelierung</b><small data-i18n="ams2_opt_bed_hint">Automatisch vor dem Druck</small></span>
+        </label>
+        <!-- v2.13.0 Fluss-Kalibrierung (Standard an) -->
+        <label class="ams2-opt">
+          <input type="checkbox" id="amsModalFlowCali" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_flow">Fluss-Kalibrierung</b><small data-i18n="ams2_opt_flow_hint">Vor dem Druck kalibrieren</small></span>
+        </label>
+        <!-- v2.18.0 Duesenversatz-Kalibrierung (Standard an) - nur bei
+             Mehr-Duesen-Druckern sichtbar (Feld multi_nozzle der Vorschau) -->
+        <label class="ams2-opt" id="amsOptNozzle" hidden>
+          <input type="checkbox" id="amsModalNozzleOffset" checked>
+          <span class="ams2-opt-text"><b data-i18n="ams2_opt_nozzle">Duesenversatz-Kalibrierung</b><small data-i18n="ams2_opt_nozzle_hint">Abwaehlen, um sie zu ueberspringen</small></span>
+        </label>
+      </div>
+
+      <div class="ams-progress-wrap" id="amsProgressWrap" style="display:none;">
+        <div class="ams-progress-track"><div class="ams-progress-bar" id="amsProgressBar" style="width:0%"></div></div>
+        <div class="ams-progress-label" id="amsProgressLabel"></div>
+      </div>
+    </div>
+    <div class="ams2-foot">
+      <button class="btn btn-ghost" id="amsModalCancelBtn" onclick="cancelAmsModal()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" id="amsModalConfirmBtn" onclick="confirmAmsModal()" data-i18n="btn_start_print">Drucken starten</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Druckauftrags-Verlauf (MK6) -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal history-modal">
+    <h2 data-i18n="modal_history_title">Druckauftrags-Verlauf</h2>
+    <!-- Schliessen-Schaltflaeche jetzt OBEN statt unten - bei
+         langen Verlaufslisten war der Knopf am Ende der (langen) Liste
+         nur nach vollstaendigem Durchscrollen erreichbar. Siehe auch
+         .history-modal{display:flex...}/.history-modal-scroll weiter
+         unten im CSS: nur die Liste selbst scrollt jetzt, Kopf- und
+         Aktionsbereich bleiben stets sichtbar. -->
+    <div class="modal-actions modal-actions-top">
+      <button class="btn btn-ghost" onclick="closeHistoryModal()" data-i18n="btn_close">Schliessen</button>
+    </div>
+    <div class="history-modal-tools">
+      <button class="btn-mini" id="historySortBtn" onclick="toggleHistorySort()" data-i18n="sort_newest_first">Sortierung: Neueste zuerst</button>
+    </div>
+    <div id="historyModalBody" class="history-modal-scroll"></div>
+  </div>
+</div>
+
+<!-- Modal: Warteschlange -->
+<div class="modal-backdrop" id="queueModal">
+  <div class="modal history-modal">
+    <h2 data-i18n="modal_queue_title">Warteschlange</h2>
+    <!-- Siehe Kommentar bei historyModal oben - Schliessen UND
+         "Druckraum leer" sind jetzt OBEN, bleiben also bei langen
+         Warteschlangen ohne Scrollen erreichbar. -->
+    <div class="modal-actions modal-actions-top">
+      <button class="btn btn-ghost" onclick="closeQueueModal()" data-i18n="btn_close">Schliessen</button>
+      <button class="btn" id="queueSendNextBtn" onclick="sendNextQueued(queueModalPrinterId)" data-i18n="btn_bed_empty_send_next">Druckraum leer - naechsten senden</button>
+    </div>
+    <!-- Hinweistext + Deaktivierung siehe updateQueueSendButtonState() -->
+    <div class="hint-text" id="queueSendHint"></div>
+    <!-- Datei kann per Drag & Drop hierher gezogen werden -
+         genau wie auf die Drucker-Kachel selbst (dzDrop()/dzDropUltimaker()) -
+         oder ueber den Datei-Auswahl-Button darin. -->
+    <div class="drop-zone queue-drop-zone" id="queueDropZone"
+         ondragover="dzDragOver(event)"
+         ondragleave="dzDragLeave(event)"
+         ondrop="dzDropQueue(event)">
+      <span data-i18n="dz_drop_to_queue">Datei hier ablegen, um sie in die Warteschlange zu legen</span>
+      <div class="dz-hint">
+        <span data-i18n="dz_or">oder</span>
+        <label class="btn-mini file-btn">
+          <span data-i18n="dz_choose_file">Datei auswaehlen</span>
+          <input type="file" style="display:none" onchange="addFileToQueue(queueModalPrinterId, this)">
+        </label>
+      </div>
+    </div>
+    <div id="queueModalBody" class="history-modal-scroll"></div>
+  </div>
+</div>
+
+<!-- Modal: Auftrag einem anderen Drucker zuweisen -->
+<!-- Popup "falscher Druckertyp" beim Hochladen -->
+<div class="modal-backdrop" id="mismatchModal">
+  <div class="modal">
+    <h2 data-i18n="mm_title">Falscher Druckertyp?</h2>
+    <p id="mmText" style="font-size:13px; line-height:1.5; margin:0 0 12px 0;"></p>
+    <div id="mmAlt" style="margin-bottom:14px;"></div>
+    <div class="modal-actions" style="flex-wrap:wrap; gap:8px;">
+      <button class="btn btn-ghost" onclick="mismatchCancel()" data-i18n="mm_cancel">Abbrechen</button>
+      <button class="btn btn-ghost" onclick="mismatchForce()" data-i18n="mm_force">Trotzdem hochladen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Projektname (Standardteile) -->
+<div class="modal-backdrop" id="partsNameModal">
+  <div class="modal">
+    <h2 id="partsNameTitle">Projekt</h2>
+    <label data-i18n="parts_project_label">Projektname</label>
+    <input type="text" id="partsNameInput" maxlength="80" data-i18n-placeholder="parts_project_ph" placeholder="z. B. Gehaeuse Steuerung" onkeydown="if(event.key==='Enter') partsNameSave()">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="partsNameClose()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="partsNameSave()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="assignModal">
+  <div class="modal">
+    <h2 data-i18n="modal_assign_title">Auftrag zuweisen</h2>
+    <label data-i18n="label_target_printer">Ziel-Drucker</label>
+    <select id="assignTargetSelect"></select>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAssignModal()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="confirmAssign()" data-i18n="btn_assign">Zuweisen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: FarmBot-Warteschlange (Liste der Auftraege, die auf
+     Zuweisung an einen freien Drucker warten) - Aufbau bewusst identisch
+     zum Warteschlangen-Modal eines einzelnen Druckers (queueModal), ABER
+     ohne manuelle Umsortier-Pfeile, da die Reihenfolge hier IMMER
+     automatisch berechnet wird (siehe DashboardApp._reorder_farmbot_queue()). -->
+<div class="modal-backdrop" id="farmbotQueueModal">
+  <div class="modal history-modal">
+    <h2 id="farmbotQueueModalTitle">FarmBot-Warteschlange</h2>
+    <div class="modal-actions modal-actions-top">
+      <button class="btn btn-ghost" onclick="closeFarmbotQueueModal()" data-i18n="btn_close">Schliessen</button>
+      <button class="btn" id="farmbotQueueNextBtn" onclick="farmbotStartNext(farmbotQueueModalId)" data-i18n="btn_start_next_print">Naechsten Druck starten</button>
+    </div>
+    <div class="hint-text" id="farmbotQueueHint"></div>
+    <!-- Haendische Umsortierung per ▲/▼ moeglich (siehe
+         moveFarmbotQueueEntry()) - wird beim naechsten Datei-Upload
+         automatisch wieder ueberschrieben. -->
+    <div class="hint-text" data-i18n="hint_farmbot_manual_reorder">
+      Reihenfolge laesst sich per ▲/▼ haendisch aendern - bei der
+      naechsten hochgeladenen Datei wird automatisch wieder umsortiert.
+    </div>
+    <div class="drop-zone queue-drop-zone" id="farmbotQueueDropZone"
+         ondragover="dzDragOver(event)"
+         ondragleave="dzDragLeave(event)"
+         ondrop="farmbotDzDropIntoModal(event)">
+      <span data-i18n="dz_drop_to_farmbot_queue">Datei hier ablegen, um sie dieser FarmBot-Warteschlange hinzuzufuegen</span>
+      <div class="dz-hint">
+        <span data-i18n="dz_or">oder</span>
+        <label class="btn-mini file-btn">
+          <span data-i18n="dz_choose_file">Datei auswaehlen</span>
+          <input type="file" style="display:none" onchange="addFileToFarmbotQueue(farmbotQueueModalId, this)">
+        </label>
+      </div>
+    </div>
+    <div id="farmbotQueueModalBody" class="history-modal-scroll"></div>
+  </div>
+</div>
+
+<!-- Modal: Kamera-Bestaetigung "Druckraum frei", bevor FarmBot
+     einen Auftrag auf einem Drucker startet, der zuvor bereits etwas
+     fertig gedruckt hat (siehe DashboardApp._update_bed_confirm_flags()/
+     pick_farmbot_job() - auf ausdruecklichen Nutzerwunsch: "Nur wenn der
+     Drucker zuvor etwas fertig gedruckt hat"). -->
+<div class="modal-backdrop" id="farmbotBedModal">
+  <div class="modal">
+    <h2 data-i18n="modal_farmbot_bed_title">Druckraum freigeben</h2>
+    <div class="hint-text" id="farmbotBedModalHint"></div>
+    <img id="farmbotBedCamImg" src="" style="width:100%; border-radius:8px; background:#000; margin:10px 0;">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="farmbotBedOtherPrinter()" data-i18n="btn_other_printer">Anderer Drucker</button>
+      <button class="btn" onclick="farmbotBedConfirmFree()" data-i18n="btn_bed_free">Druckraum frei</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: FarmBot anlegen/bearbeiten (Einstellungen-Modus) -
+     Aufbau bewusst angelehnt an addModal (Hersteller-/Familienauswahl
+     identisch zum Anlegen eines Druckers), siehe FARMBOT_MANUFACTURERS. -->
+<div class="modal-backdrop" id="farmbotModal">
+  <div class="modal">
+    <h2 id="farmbotModalTitle">FarmBot hinzufuegen</h2>
+    <div class="error-msg" id="farmbotModalError"></div>
+
+    <label data-i18n="label_name_suffix_optional">Namenszusatz (optional)</label>
+    <input id="fb_name_suffix" placeholder="z. B. Werkstatt">
+    <div class="checkbox-row">
+      <input type="checkbox" id="fb_enabled" checked>
+      <label style="margin:0;" data-i18n="label_enabled">Aktiviert</label>
+    </div>
+
+    <label data-i18n="label_manufacturer">Hersteller</label>
+    <select id="fb_manufacturer" onchange="toggleFarmbotManufacturerFields()">
+      <option value="bambu">Bambu Lab</option>
+      <option value="ultimaker">Ultimaker</option>
+    </select>
+
+    <div id="farmbotBambuFields">
+      <label data-i18n="label_printer_family">Druckerfamilie</label>
+      <select id="fb_bambu_family">
+        <option value="x1">X1-Serie (X1C, X1E)</option>
+        <option value="a1">A1-Serie (A1, A1 Mini)</option>
+        <option value="h2">H2-Serie (H2S, H2D, H2D Pro, H2C)</option>
+        <option value="p1">P1-Serie (P1P, P1S)</option>
+        <option value="p2">P2-Serie (P2S)</option>
+        <option value="x2">X2-Serie (X2D)</option>
+        <option value="a2">A2-Serie (A2L)</option>
+        <option value="h3">H3-Serie (H3C)</option>
+        <option value="p3">P3-Serie (P3C)</option>
+      </select>
+    </div>
+    <div class="hint-text" id="farmbotUltimakerHint" style="display:none;" data-i18n="hint_farmbot_ultimaker">
+      Es werden nur bereits mit dem Dashboard gekoppelte Ultimaker-Drucker
+      beruecksichtigt (siehe "Drucker verwalten").
+    </div>
+
+    <label data-i18n="label_workday_from">Arbeitstag von</label>
+    <input id="fb_work_start" placeholder="08:00">
+    <label data-i18n="label_workday_to">Arbeitstag bis</label>
+    <input id="fb_work_end" placeholder="18:00">
+    <label data-i18n="label_max_queue_days">Maximale Wartezeit in der Warteschlange (Tage)</label>
+    <input id="fb_max_queue_days" placeholder="3">
+    <div class="hint-text" data-i18n="hint_max_queue_days">
+      Auftraege, die diese Wartezeit erreichen, werden bei der naechsten
+      automatischen Neuberechnung der Reihenfolge unabhaengig von ihrer
+      Druckdauer vorrangig abgearbeitet.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeFarmbotModal()" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" onclick="submitFarmbotModal()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts (unabhaengig vom Drucker-Grid, ueberleben refresh()) -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/app.js?v={{ version }}"></script>
+</body>
+</html>

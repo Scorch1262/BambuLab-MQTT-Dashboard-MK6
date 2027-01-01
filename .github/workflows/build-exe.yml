@@ -1,88 +1,13 @@
 name: Build
 
-# Baut bei jedem Push automatisch:
-#   - eine Windows-.exe (PyInstaller --onefile) fuer das Hauptprogramm
-#     (DruckerDashboard) UND eine separate Windows-.exe fuer den
-#     FTPS-Upload-Helfer (FtpsUploadHelper) - siehe UEBERGABE.md,
-#     Abschnitt zu v1.5.3, fuer die Begruendung: der Upload laeuft
-#     bewusst ueber eine EIGENSTAENDIGE exe statt eines Selbstaufrufs
-#     der Haupt-exe, da Letzteres von Sicherheitssoftware (u. a.
-#     Windows Defender) als verdaechtiges Verhalten eingestuft werden
-#     kann. Beide exes MUESSEN im selben Ordner liegen (das Hauptprogramm
-#     sucht die Helfer-exe neben sich selbst), werden deshalb gemeinsam
-#     in einem Zip ausgeliefert.
-#   - ein natives macOS-Binary-Paar fuer Apple Silicon (arm64), ebenfalls
-#     PyInstaller --onefile, auf einem macos-15-Runner (die GitHub-
-#     gehosteten macos-15-Runner sind native Apple-Silicon-Maschinen -
-#     kein Cross-Compiling noetig). v2.18.1: vorher macos-14; dessen
-#     Image wurde am 02.11.2026 abgeschaltet (Fehler "The configuration
-#     'macos-14-arm64-us-xl' is not supported")
-#
-# v2.2.13: Bei JEDEM Lauf (Push auf main, manueller Tag-Push, oder
-# manueller "Run workflow"-Klick) wird automatisch ein GitHub Release
-# erstellt bzw. aktualisiert - ein manueller `git tag`/`git push --tags`
-# ist NICHT mehr noetig. Der Tag-Name (Format "vX.Y.Z") wird direkt aus
-# `APP_VERSION` in `app.py` abgeleitet (`tag_name`, siehe unten), nicht
-# aus dem Git-Ref - GitHub legt diesen Tag automatisch am gebauten
-# Commit an, falls er noch nicht existiert. Wird mehrfach ohne
-# Versionserhoehung gepusht (z. B. reine Doku-Fixes ausserhalb des
-# normalen "jede Aenderung erhoeht APP_VERSION"-Ablaufs), aktualisiert
-# das lediglich das bestehende Release mit demselben Tag statt ein
-# neues anzulegen. Ein manueller Tag-Push auf einen aelteren Commit
-# bleibt weiterhin moeglich und funktioniert unveraendert.
-#
-# v2.2.19: `permissions: contents: write` ergaenzt. Ohne diesen Block
-# bekommt der von GitHub automatisch erzeugte GITHUB_TOKEN je nach
-# Repo-/Organisations-Einstellung ("Workflow permissions" ->
-# "Read repository contents and packages permissions", seit 2023 oft
-# die Voreinstellung fuer neue Repos) nur Lesezugriff - der Release-
-# Schritt (softprops/action-gh-release) schlug dadurch mit
-# "403 Resource not accessible by integration" fehl, weil Anlegen eines
-# Release/Tags Schreibzugriff auf "contents" braucht. Mit explizitem
-# `permissions`-Block im Workflow ist der Token-Scope unabhaengig von
-# der Repo-Voreinstellung immer ausreichend.
-#
-# v2.2.22: FFmpeg wird jetzt zusaetzlich automatisch heruntergeladen und
-# NEBEN die Haupt-exe gelegt - gebraucht fuer den neuen RTSPS-Kamera-
-# Stream der X1/P1/P2/H2/X2-Serie (siehe _find_ffmpeg_binary() und
-# bambu_rtsp_mjpeg_generator() in app.py). FFmpeg ist eine eigenstaendige,
-# in C geschriebene Programmdatei - KEIN Python-Paket, deshalb genuegt
-# "pip install" dafuer nicht, es wird als fertiges Binary besorgt:
-#   - Windows: "GyanD/codexffmpeg" (github.com/GyanD/codexffmpeg) - ein
-#     GitHub-Repository, das dieselben, seit Jahren etablierten Windows-
-#     Builds von gyan.dev (www.gyan.dev/ffmpeg/builds) zusaetzlich als
-#     normale GitHub-Releases bereitstellt. Vorteil gegenueber einem
-#     direkten Download von gyan.dev: ueber die GitHub-REST-API laesst
-#     sich der Asset-Name des JEWEILS AKTUELLEN Releases zuverlaessig
-#     ermitteln (der Dateiname enthaelt die FFmpeg-Versionsnummer, z. B.
-#     "ffmpeg-9.0.2-essentials_build.zip", aendert sich also bei jedem
-#     FFmpeg-Release) - der Workflow fragt deshalb bewusst erst die API
-#     nach dem aktuellen Asset-Namen ab, statt einen Dateinamen/eine
-#     Versionsnummer fest einzutragen, die spaeter veraltet waere.
-#   - macOS: "evermeet.cx/ffmpeg" (evermeet.cx/ffmpeg) - bietet laut
-#     eigener Dokumentation eine stabile, IMMER auf die aktuelle Version
-#     zeigende Download-API-URL (".../ffmpeg/getrelease/zip"), die direkt
-#     ohne Versionsermittlung verwendet werden kann.
-#     WICHTIGE EINSCHRAENKUNG (siehe README/UEBERGABE.md fuer die an den
-#     Nutzer kommunizierte Fassung): evermeet.cx baut nach eigener Aussage
-#     AUSDRUECKLICH KEINE native Apple-Silicon(arm64)-Version, nur Intel
-#     (x86_64) - obwohl der "macos-15"-Build-Runner selbst natives arm64
-#     ist und die Haupt-exe als natives arm64-Binary erzeugt. Das
-#     Herunterladen/Einbetten im Workflow ist trotzdem unproblematisch
-#     (der Build-Runner fuehrt das x86_64-FFmpeg nicht aus, bettet es nur
-#     ein) - auf dem Mac des Nutzers laeuft dieses x86_64-FFmpeg dann
-#     unter Rosetta 2 (von macOS bei Bedarf automatisch zur Installation
-#     angeboten, meist einmalig und transparent).
-#   - Beide Plattformen: nach dem Entpacken wird NICHT auf einen fest
-#     angenommenen Pfad innerhalb des Archivs vertraut (der je nach
-#     FFmpeg-Version in einem anders benannten Unterordner liegen kann),
-#     sondern die ffmpeg(.exe)-Datei per Suche im entpackten Ordner
-#     gefunden - robuster als ein geratener Pfad.
-#
-# Lizenzhinweis: die mitgelieferte FFmpeg-Datei ist ein eigenstaendiges
-# Open-Source-Projekt unter eigener Lizenz (siehe ffmpeg.org/legal.html) -
-# das Mitliefern einer vorgefertigten FFmpeg-Programmdatei in einer
-# Anwendung ist uebliche Praxis (u. a. OBS Studio, HandBrake, yt-dlp).
+# Prueft (Lint, Tests) und baut bei jedem Push die Windows- und macOS-Programme und legt das Release
+# "v<APP_VERSION aus app.py>" an bzw. aktualisiert es.
+# - FtpsUploadHelper ist bewusst eine eigene Programmdatei (Selbstaufruf stufen Virenscanner als verdaechtig ein).
+# - FFmpeg (Kamera X1/P1/P2/H2/X2) und der Formlabs PreFormServer werden in der jeweils aktuellen Version
+#   geladen; schlaegt das fehl, bricht der Build dieser Plattform ab (kein unvollstaendiges Release).
+#   Weitergabe des PreFormServers: Verantwortung des Repo-Inhabers.
+# - macOS: das Zip enthaelt DruckerDashboard.app. Sie ist nicht von Apple signiert: beim ersten Start
+#   Systemeinstellungen > Datenschutz & Sicherheit > "Dennoch oeffnen".
 
 permissions:
   contents: write
@@ -94,7 +19,20 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pytest ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -127,21 +65,20 @@ jobs:
           echo "Erkannte Version: $VERSION"
 
       - name: Hauptprogramm mit PyInstaller bauen
-        run: pyinstaller --onefile --name DruckerDashboard --console app.py
+        run: >
+          pyinstaller --onefile --name DruckerDashboard --console
+          --add-data "drucker_dashboard/web/templates:drucker_dashboard/web/templates"
+          --add-data "drucker_dashboard/web/static:drucker_dashboard/web/static"
+          --add-data "drucker_dashboard/resources:drucker_dashboard/resources"
+          app.py
 
       - name: FTPS-Upload-Helfer mit PyInstaller bauen
         run: pyinstaller --onefile --name FtpsUploadHelper --console ftps_upload_helper.py
 
-      - name: Windows - FFmpeg herunterladen (siehe Kommentar oben)
+      - name: Windows - FFmpeg herunterladen
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          # Angehaengt an die API-Abfrage unten, um das niedrige Rate-Limit
-          # fuer NICHT authentifizierte GitHub-API-Aufrufe (60/Stunde, von
-          # allen gleichzeitig laufenden Actions-Runnern geteilt) zu
-          # vermeiden - der von GitHub automatisch bereitgestellte
-          # GITHUB_TOKEN reicht dafuer aus, braucht keine zusaetzlichen
-          # Rechte ueber das ohnehin schon gesetzte "contents: write".
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           New-Item -ItemType Directory -Force -Path ffmpeg_dl | Out-Null
@@ -155,73 +92,139 @@ jobs:
           if (-not $exe) { throw "ffmpeg.exe im entpackten Archiv nicht gefunden." }
           Copy-Item $exe.FullName dist/ffmpeg.exe
 
-      - name: macOS - FFmpeg herunterladen (siehe Kommentar oben)
+      - name: Windows - PreFormServer herunterladen (aktuellste Version)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'   # sonst sind grosse Downloads extrem langsam
+          New-Item -ItemType Directory -Force -Path pfs_dl, dist | Out-Null
+          $ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          $urls = @()
+          try {
+            $page = (Invoke-WebRequest -Uri "https://formlabs.com/support/Formlabs-API-downloads-and-release-notes/" -UseBasicParsing -UserAgent $ua).Content
+            $found = [regex]::Matches($page, 'https://downloads\.formlabs\.com/PreFormServer/Release/(\d+(?:\.\d+)+)/PreForm_Server_win_[A-Za-z0-9._-]+\.zip')
+            if ($found.Count -gt 0) {
+              $urls += ($found | Sort-Object { [version]$_.Groups[1].Value } -Descending | Select-Object -First 1).Value
+            }
+          } catch { Write-Host "::warning::Formlabs-Downloadseite nicht lesbar: $($_.Exception.Message)" }
+          # zuletzt bekannte Links als Rueckfall
+          $urls += "https://downloads.formlabs.com/PreFormServer/Release/3.66.1/PreForm_Server_win_3.66.1_release_releaser_681_144394.zip"
+          $urls += "https://downloads.formlabs.com/PreFormServer/Release/3.66.0/PreForm_Server_win_3.66.0_release_releaser_679_143247.zip"
+
+          foreach ($url in ($urls | Select-Object -Unique)) {
+            Write-Host "PreFormServer-Download: $url"
+            try {
+              Remove-Item -Recurse -Force pfs_dl/* -ErrorAction SilentlyContinue
+              Invoke-WebRequest -Uri $url -OutFile pfs_dl/pfs.zip -UserAgent $ua
+              Expand-Archive -Path pfs_dl/pfs.zip -DestinationPath pfs_dl/extracted -Force
+              $exe = Get-ChildItem -Path pfs_dl/extracted -Filter "PreFormServer.exe" -Recurse | Select-Object -First 1
+              if (-not $exe) {
+                Get-ChildItem -Path pfs_dl/extracted -Recurse -Depth 2 | Select-Object -First 30 | ForEach-Object { Write-Host $_.FullName }
+                throw "PreFormServer.exe im Archiv nicht gefunden."
+              }
+              # eigener Unterordner, damit neben dem Dashboard keine losen DLLs liegen
+              New-Item -ItemType Directory -Force -Path dist/PreFormServer | Out-Null
+              Copy-Item -Path (Join-Path $exe.DirectoryName "*") -Destination dist/PreFormServer -Recurse -Force
+              break
+            } catch { Write-Host "::warning::Fehlgeschlagen: $($_.Exception.Message)" }
+          }
+          if (-not (Test-Path dist/PreFormServer/PreFormServer.exe)) {
+            Write-Host "::error::PreFormServer konnte nicht besorgt werden (siehe Warnungen oben)."
+            exit 1
+          }
+
+      - name: macOS - PreFormServer herunterladen (aktuellste Version)
         if: runner.os == 'macOS'
         run: |
-          mkdir -p ffmpeg_dl/extracted
-          # v2.10.1: -sL durch -fL ersetzt und --retry ergaenzt (Begruendung
-          # siehe weiter oben im Datei-Kommentar). v2.10.2: zusaetzlich
-          # NICHT mehr hart abbrechen (kein `exit 1`/`set -e` mehr fuer
-          # diesen Schritt), wenn der Download/die Validierung endgueltig
-          # scheitert - stattdessen nur eine Warnung ausgeben und OHNE
-          # FFmpeg weiterbauen. Hintergrund: am 2026-10-14 lieferte
-          # evermeet.cx fuer genau diesen zuvor jahrelang funktionierenden
-          # Endpunkt ("getrelease/zip") direkt vom Server ein echtes
-          # "HTTP 410 Gone" - kein Block/Rate-Limit (das waere 403/429),
-          # sondern die ausdrueckliche Aussage "diese Ressource existiert
-          # nicht mehr". Retries helfen dagegen nicht, und ein Hart-Abbruch
-          # des gesamten Builds waere unverhaeltnismaessig: app.py toleriert
-          # ein fehlendes FFmpeg bereits zur Laufzeit (siehe
-          # _find_ffmpeg_binary() - nur die Kamera der X1/P1/P2/H2/X2-Serie
-          # waere dann betroffen, alle anderen Funktionen bleiben
-          # unberuehrt). Der Download-Versuch inkl. Retry/PK-Pruefung bleibt
-          # bestehen, damit ein bloss vorübergehendes Problem weiterhin
-          # automatisch geheilt wird und FFmpeg eingebettet wird, sobald die
-          # Quelle (wieder) erreichbar ist.
           set +e
-          curl -fL --retry 5 --retry-delay 8 --retry-all-errors \
-            -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
-            "https://evermeet.cx/ffmpeg/getrelease/zip" -o ffmpeg_dl/ffmpeg.zip
-          CURL_STATUS=$?
-          set -e
-
-          FFMPEG_OK=0
-          if [ $CURL_STATUS -eq 0 ] && [ -f ffmpeg_dl/ffmpeg.zip ] && [ "$(head -c 2 ffmpeg_dl/ffmpeg.zip)" = "PK" ]; then
-            unzip -o ffmpeg_dl/ffmpeg.zip -d ffmpeg_dl/extracted
-            FFMPEG_BIN=$(find ffmpeg_dl/extracted -type f -name "ffmpeg" | head -n 1)
-            if [ -n "$FFMPEG_BIN" ]; then
-              cp "$FFMPEG_BIN" dist/ffmpeg
-              chmod +x dist/ffmpeg
-              FFMPEG_OK=1
+          mkdir -p pfs_dl dist
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          PAGE_URL=$(curl -fsSL --retry 3 -A "$UA" "https://formlabs.com/support/Formlabs-API-downloads-and-release-notes/" \
+            | grep -oE 'https://downloads\.formlabs\.com/PreFormServer/Release/[0-9.]+/PreForm_Server_mac-arm64_[A-Za-z0-9._-]+\.zip' \
+            | sort -u | sort -V | tail -n 1)
+          # zuletzt bekannte Links als Rueckfall
+          OK=0
+          for URL in $PAGE_URL \
+            "https://downloads.formlabs.com/PreFormServer/Release/3.66.1/PreForm_Server_mac-arm64_3.66.1_release_releaser_681_171464.zip" \
+            "https://downloads.formlabs.com/PreFormServer/Release/3.66.0/PreForm_Server_mac-arm64_3.66.0_release_releaser_679_169938.zip"; do
+            echo "PreFormServer-Download: $URL"
+            rm -rf pfs_dl/extracted pfs_dl/pfs.zip
+            curl -fL --retry 5 --retry-delay 8 --retry-all-errors -A "$UA" "$URL" -o pfs_dl/pfs.zip || { echo "::warning::Download fehlgeschlagen."; continue; }
+            mkdir -p pfs_dl/extracted
+            unzip -q -o pfs_dl/pfs.zip -d pfs_dl/extracted || { echo "::warning::Archiv nicht lesbar."; continue; }
+            APP=$(find pfs_dl/extracted -type d -name "PreFormServer.app" | head -n 1)
+            BIN=$(find pfs_dl/extracted -type f -name "PreFormServer" | head -n 1)
+            if [ -n "$APP" ]; then
+              cp -R "$APP" dist/PreFormServer.app && chmod +x dist/PreFormServer.app/Contents/MacOS/PreFormServer && OK=1
+            elif [ -n "$BIN" ]; then
+              # ganzen Ordner uebernehmen - das Programm braucht seine Bibliotheken daneben
+              mkdir -p dist/PreFormServer && cp -R "$(dirname "$BIN")/." dist/PreFormServer/ && chmod +x dist/PreFormServer/PreFormServer && OK=1
+            else
+              echo "::warning::PreFormServer im Archiv nicht gefunden. Inhalt:"; find pfs_dl/extracted -maxdepth 3 | head -n 30
             fi
-          fi
+            [ "$OK" -eq 1 ] && break
+          done
+          if [ "$OK" -ne 1 ]; then echo "::error::PreFormServer konnte nicht besorgt werden (siehe Warnungen oben)."; exit 1; fi
 
-          if [ "$FFMPEG_OK" -eq 1 ]; then
-            echo "FFmpeg erfolgreich besorgt und wird eingebettet."
-          else
-            echo "::warning::FFmpeg konnte nicht besorgt werden (curl-Exitcode $CURL_STATUS, Download ungueltig oder Binary im Archiv nicht gefunden - zuletzt beobachtete Ursache: evermeet.cx liefert fuer 'getrelease/zip' HTTP 410/Gone). Der macOS-Build wird OHNE eingebettetes FFmpeg fortgesetzt: nur die Kamera-Funktion der X1/P1/P2/H2/X2-Serie ist dann nicht nutzbar, alle anderen Funktionen bleiben unberuehrt (siehe README/UEBERGABE.md)."
-          fi
-
-      - name: macOS - ausfuehrbar machen + alle (zwei oder drei) zusammen zippen (bewahrt Exec-Bit)
+      - name: macOS - FFmpeg herunterladen (Apple Silicon)
         if: runner.os == 'macOS'
         run: |
-          chmod +x dist/DruckerDashboard dist/FtpsUploadHelper
-          mkdir -p out
-          ZIP_PATH="../out/DruckerDashboard-v${{ steps.version.outputs.version }}-${{ matrix.asset_name_suffix }}.zip"
-          if [ -f dist/ffmpeg ]; then
-            chmod +x dist/ffmpeg
-            cd dist && zip -j "$ZIP_PATH" DruckerDashboard FtpsUploadHelper ffmpeg
-          else
-            echo "::warning::FFmpeg fehlt in diesem Build (siehe vorheriger Schritt) - Zip wird ohne FFmpeg erstellt."
-            cd dist && zip -j "$ZIP_PATH" DruckerDashboard FtpsUploadHelper
-          fi
+          set +e
+          mkdir -p dist
+          OK=0
+          for URL in \
+            "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip" \
+            "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip"; do
+            echo "FFmpeg-Download: $URL"
+            rm -rf ffmpeg_dl; mkdir -p ffmpeg_dl/extracted
+            curl -fL --retry 5 --retry-delay 8 --retry-all-errors "$URL" -o ffmpeg_dl/ffmpeg.zip || continue
+            unzip -q -o ffmpeg_dl/ffmpeg.zip -d ffmpeg_dl/extracted || continue
+            BIN=$(find ffmpeg_dl/extracted -type f -name "ffmpeg" | head -n 1)
+            [ -n "$BIN" ] || continue
+            cp "$BIN" dist/ffmpeg && chmod +x dist/ffmpeg
+            if dist/ffmpeg -hide_banner -version; then OK=1; break; fi
+            rm -f dist/ffmpeg
+          done
+          if [ "$OK" -ne 1 ]; then echo "::error::FFmpeg konnte nicht besorgt werden."; exit 1; fi
 
-      - name: Windows - alle drei zusammen zippen
+      - name: macOS - DruckerDashboard.app zusammenbauen und zippen
+        if: runner.os == 'macOS'
+        run: |
+          APP=app/DruckerDashboard.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" out
+          cp dist/DruckerDashboard "$APP/Contents/MacOS/"
+          cp dist/FtpsUploadHelper dist/ffmpeg "$APP/Contents/Resources/"
+          PFS="PreFormServer.app"; [ -d "dist/$PFS" ] || PFS="PreFormServer"
+          cp -R "dist/$PFS" "$APP/Contents/Resources/"
+          chmod +x "$APP/Contents/MacOS/DruckerDashboard" "$APP/Contents/Resources/FtpsUploadHelper" "$APP/Contents/Resources/ffmpeg"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>DruckerDashboard</string>
+            <key>CFBundleIdentifier</key><string>local.drucker-dashboard</string>
+            <key>CFBundleName</key><string>DruckerDashboard</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${{ steps.version.outputs.version }}</string>
+            <key>CFBundleVersion</key><string>${{ steps.version.outputs.version }}</string>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$APP/Contents/Info.plist"
+          # Ad-hoc-Signatur (kein Apple-Zertifikat); die Programme in Resources behalten ihre eigene Signatur
+          codesign --force --sign - "$APP" || echo "::warning::App konnte nicht signiert werden."
+          "$APP/Contents/MacOS/DruckerDashboard" --version
+          ditto -c -k --keepParent "$APP" "out/DruckerDashboard-v${{ steps.version.outputs.version }}-${{ matrix.asset_name_suffix }}.zip"
+          ls "$APP/Contents/Resources"
+
+      - name: Windows - alles zusammen zippen (Dashboard, Helfer, ffmpeg, PreFormServer)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          Compress-Archive -Path "dist/DruckerDashboard.exe", "dist/FtpsUploadHelper.exe", "dist/ffmpeg.exe" -DestinationPath "out/DruckerDashboard-v${{ steps.version.outputs.version }}-${{ matrix.asset_name_suffix }}.zip"
+          Compress-Archive -Path "dist/*" -DestinationPath "out/DruckerDashboard-v${{ steps.version.outputs.version }}-${{ matrix.asset_name_suffix }}.zip"
+          Get-ChildItem dist | ForEach-Object { Write-Host $_.Name }
 
       - name: Als Build-Artifact hochladen
         uses: actions/upload-artifact@v4
@@ -230,7 +233,7 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-      - name: An GitHub Release anhaengen (immer, siehe Kommentar oben)
+      - name: An GitHub Release anhaengen (immer)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "v${{ steps.version.outputs.version }}"
@@ -240,19 +243,3 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-# Hinweis macOS/Gatekeeper: Die macOS-Binaries sind NICHT signiert oder
-# notarisiert (dafuer waere eine kostenpflichtige Apple-Developer-ID
-# noetig). Beim ersten Start blockiert Gatekeeper die Datei. Abhilfe
-# fuer Nutzer: im Finder Rechtsklick -> "Oeffnen" -> "Trotzdem oeffnen",
-# oder im Terminal: xattr -dr com.apple.quarantine DruckerDashboard
-#
-# WICHTIG: Alle drei exes/Binaries (DruckerDashboard + FtpsUploadHelper +
-# ffmpeg) muessen nach dem Entpacken im SELBEN Ordner bleiben - das
-# Hauptprogramm sucht beide Helfer-Dateien direkt neben sich selbst
-# (siehe _find_ftps_upload_helper() bzw. _find_ffmpeg_binary() in
-# app.py). Fehlt die FtpsUploadHelper-exe, faellt das Programm auf einen
-# langsameren Fallback-Mechanismus zurueck (funktioniert weiterhin).
-# Fehlt ffmpeg(.exe), funktioniert NUR die Kamera der X1/P1/P2/H2/X2-
-# Serie nicht (klare Fehlermeldung im Dashboard statt Absturz) - alle
-# anderen Funktionen (inkl. A1-Kamera) bleiben unberuehrt.

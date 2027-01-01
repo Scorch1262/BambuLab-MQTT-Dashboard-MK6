@@ -1,13 +1,13 @@
 # Von jedem Nutzer lokal erzeugt - enthaelt IPs, Access Codes, API-Keys
 config.json
 
-# MK6: lokaler Druckauftrags-Verlauf je Drucker (Dateien + Vorschaubilder,
-# neben der exe/dem Skript angelegt, siehe PrintHistoryStore in app.py)
+# lokaler Druckauftrags-Verlauf je Drucker (Dateien + Vorschaubilder,
+# neben der exe/dem Skript angelegt, siehe drucker_dashboard/stores/history.py)
 # - Laufzeitdaten des jeweiligen Nutzers, kein Quellcode.
 print_history/
 
-# MK6 v1.2.0: lokale Warteschlange je Drucker (Dateien + Vorschaubilder,
-# siehe PrintQueueStore in app.py) - ebenfalls Laufzeitdaten, kein Quellcode.
+# lokale Warteschlange je Drucker (Dateien + Vorschaubilder,
+# siehe drucker_dashboard/stores/queue.py) - ebenfalls Laufzeitdaten, kein Quellcode.
 print_queue/
 
 # Python
@@ -27,3 +27,19 @@ dist/
 .idea/
 material_stock.json
 farm_layout.json
+
+standard_parts/
+spare_parts_stock.json
+maintenance_log.json
+maintenance_state.json
+spare_photos/
+farmbot_queue/
+vor_wiederherstellung/
+.wiederherstellung_neu/
+
+# Reste der Update-Funktion und der Tests
+*.bak
+drucker_dashboard.bak/
+drucker_dashboard.new/
+.pytest_cache/
+.ruff_cache/

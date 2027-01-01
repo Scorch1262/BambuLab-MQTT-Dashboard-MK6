@@ -1,0 +1,77 @@
+  /* Standardteile */
+  .parts-panel{ padding:0 24px 40px; }
+  .parts-head{ display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin:6px 0 14px; }
+  .parts-head h2{ margin:0; font-size:18px; }
+  .parts-hint{ color:var(--text-dim); font-size:12px; flex:1 1 100%; }
+  .parts-toolbar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-left:auto; }
+  .parts-toolbar select{ background:#0d1014; border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:6px; font-size:12px; }
+  .parts-groups{ display:flex; flex-wrap:wrap; gap:16px 18px; align-items:flex-start; margin:0 0 18px; }
+  .parts-groups .parts-group{ margin:0; box-sizing:border-box; max-width:100%; flex:0 0 auto; }
+  .parts-group{ --gc:#ff9442; border:2px solid var(--gc); border-radius:12px; padding:10px 12px 14px; margin:0 0 18px; background:rgba(255,255,255,.02); box-shadow:0 0 0 1px rgba(0,0,0,.4) inset; }
+  .parts-group-h{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:10px; }
+  .parts-group-h .pg-name{ color:var(--gc); font-weight:700; font-size:15px; }
+  .parts-group-h .pg-count{ color:var(--text-dim); font-size:12px; }
+  .parts-group-h .pg-act{ margin-left:auto; display:flex; gap:6px; }
+  .parts-row{ display:flex; flex-wrap:wrap; gap:12px; align-items:stretch; }
+  .parts-loose-h{ font-size:13px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; margin:6px 0 10px; }
+  .parts-card{ width:210px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; position:relative; }
+  .parts-card.sel{ outline:2px solid var(--accent); }
+  .parts-card .pc-chk{ position:absolute; top:8px; left:8px; width:18px; height:18px; accent-color:var(--accent); }
+  .parts-card .pc-thumb{ width:100%; height:120px; object-fit:contain; background:#0d1014; border-radius:6px; }
+  .parts-card .pc-ph{ width:100%; height:120px; display:flex; align-items:center; justify-content:center; background:#0d1014; border-radius:6px; }
+  .parts-card .pc-ph svg{ width:40px; height:40px; fill:#4a5362; }
+  .parts-card .pc-name{ font-size:12px; font-weight:600; word-break:break-all; }
+  .parts-card .pc-meta{ font-size:11px; color:var(--text-dim); }
+  .parts-card .pc-act{ display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+  .parts-card .pc-act select{ background:#0d1014; border:1px solid var(--border); color:var(--text); padding:4px 6px; border-radius:6px; font-size:11px; max-width:100%; }
+  .parts-empty{ color:var(--text-dim); padding:30px 0; }
+  .fan-item{ display:inline-flex; align-items:center; gap:4px; }
+  .fan-ico{ color:var(--accent); flex:0 0 auto; transform-origin:50% 50%; }
+  .fan-ico.spin{ animation:fanSpin 1s linear infinite; }
+  @keyframes fanSpin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){ .fan-ico.spin{ animation:none; } }
+  .fan-item .fan-l{ color:var(--text-dim); }
+  .extra-switch{
+    background:#1b2027; border:1px solid var(--border); border-radius:6px;
+    padding:6px 10px; display:flex; gap:8px; align-items:center; font-size:12px;
+  }
+
+  /* Modal */
+  .modal-backdrop{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
+    align-items:center; justify-content:center; z-index:50;
+  }
+  .modal-backdrop.show{ display:flex; }
+  .modal{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    width:400px; padding:24px; max-height:85vh; overflow-y:auto;
+  }
+  .modal h2{ font-size:15px; margin:0 0 18px 0; text-transform:uppercase; letter-spacing:0.5px;}
+  .modal label{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px;}
+  .modal input, .modal select{
+    width:100%; background:#0d1014; border:1px solid var(--border); color:var(--text);
+    padding:9px 10px; border-radius:6px; margin:6px 0 14px 0; font-family:var(--mono); font-size:13px;
+  }
+  .modal input:focus, .modal select:focus{ outline:none; border-color:var(--accent); }
+  /* Ordner-Auswahl */
+  .stor-list{ margin-top:10px; border:1px solid var(--border); border-radius:6px; background:#0d1014; max-height:320px; min-height:120px; overflow-y:auto; }
+  .stor-item{ padding:7px 12px; cursor:pointer; font-family:var(--mono); font-size:13px; border-bottom:1px solid #161b21; }
+  .stor-item:hover{ background:#1b2027; color:var(--accent); }
+  .stor-empty{ padding:14px; color:var(--text-dim); font-size:12px; }
+  .checkbox-row{ display:flex; align-items:center; gap:8px; margin:6px 0 14px 0; }
+  .checkbox-row input{ width:auto; margin:0; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:6px;}
+  .error-msg{ color:var(--danger); font-size:12px; margin-bottom:10px; display:none;}
+  .hint-text{ font-size:11px; color:var(--text-dim); margin:-8px 0 14px 0; line-height:1.4;}
+
+  /* Einstellungen-Modus - eigener Bereich statt main-Grid, siehe
+     enterSettingsMode()/exitSettingsMode() sowie Markup direkt nach
+     <main id="printerList">. */
+  #settingsPanel{ padding:28px 32px; max-width:900px; margin:0 auto; }
+
+  /* Material-Reiter */
+  header h1{ grid-column:1; }
+  .main-tabs{ display:flex; gap:6px; grid-column:2; justify-self:center; }
+  #operatorControls,#settingsModeControls{ grid-column:3; justify-self:end; }
+  .main-tab{ background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:6px; padding:9px 20px; font-weight:600; font-size:13px; cursor:pointer; }
+  .main-tab.on{ background:var(--accent); color:#12100c; border-color:var(--accent); }

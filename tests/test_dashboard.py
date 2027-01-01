@@ -1,0 +1,146 @@
+"""Grundfunktionen gegen ein laufendes Dashboard mit nachgebauten Druckern."""
+
+import io
+import json
+import os
+import urllib.error
+import urllib.request
+import zipfile
+
+import pytest
+from conftest import wait_for
+
+POWER = {"command_topic": "cmnd/a/POWER", "payload_on": "ON", "payload_off": "OFF", "state_topic": "stat/a/POWER"}
+
+
+PATHS = [
+    "/",
+    "/static/app.js",
+    "/static/app.css",
+    "/api/status",
+    "/api/settings",
+    "/api/materials/db",
+    "/api/materials/stock",
+    "/api/spareparts",
+    "/api/farm/layout",
+    "/api/maintenance",
+    "/api/maintstate",
+    "/api/farmbots",
+]
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_pages_and_apis_answer(dashboard, path):
+    assert dashboard.call(path)[0] == 200
+
+
+def test_no_power_button_without_configuration(dashboard):
+    assert "power" not in dashboard.printer("b")
+    assert dashboard.call("/api/printers/b/power", {"action": "on"})[0] == 404
+
+
+def test_incomplete_power_configuration_is_rejected(dashboard):
+    body = {"name": "A", "ip": "127.0.0.1", "power": {"command_topic": "x"}}
+    assert dashboard.call("/api/printers/a", body, "PUT")[0] == 400
+
+
+def test_power_switch(dashboard):
+    assert dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "power": POWER}, "PUT")[0] == 200
+    assert dashboard.config()["printers"][0]["power"]["command_topic"] == "cmnd/a/POWER"
+    wait_for(lambda: dashboard.call("/api/printers/a/power", {"action": "on"})[0] == 200)
+    wait_for(lambda: ("cmnd/a/POWER", "ON") in dashboard.broker.msgs)
+    dashboard.broker.publish("stat/a/POWER", "OFF", True)
+    wait_for(lambda: dashboard.printer("a")["power"]["state"] == "off")
+    # Bearbeiten ohne Schalterfeld laesst ihn bestehen, leeres Topic entfernt ihn
+    dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1"}, "PUT")
+    assert "power" in dashboard.printer("a")
+    dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "power": {"command_topic": ""}}, "PUT")
+    assert "power" not in dashboard.printer("a")
+
+
+def test_switching_off_while_printing_needs_confirmation(dashboard):
+    from fakes import STATE
+
+    dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "power": POWER}, "PUT")
+    STATE["octo"] = "Printing"
+    try:
+        wait_for(lambda: dashboard.printer("a").get("gcode_state", "").upper() == "PRINTING")
+        status, body = dashboard.call("/api/printers/a/power", {"action": "off"})
+        assert (status, body["code"]) == (409, "printing")
+        assert ("cmnd/a/POWER", "OFF") not in dashboard.broker.msgs
+        assert dashboard.call("/api/printers/a/power", {"action": "off", "confirm": True})[0] == 200
+        wait_for(lambda: ("cmnd/a/POWER", "OFF") in dashboard.broker.msgs)
+    finally:
+        STATE["octo"] = "Operational"
+
+
+def test_standard_parts_follow_a_new_storage_location(dashboard, tmp_path):
+    part = os.path.join(dashboard.folder, "standard_parts", "all")
+    os.makedirs(part, exist_ok=True)
+    with open(os.path.join(part, "index.json"), "w", encoding="utf-8") as f:
+        json.dump([{"job_id": "x1", "filename": "teil.gcode", "file_ext": ".gcode"}], f)
+    target = str(tmp_path / "usb")
+
+    def move(path):
+        status, _ = dashboard.call("/api/storage/apply", {"path": path, "move": True})
+        assert status == 200
+        wait_for(lambda: dashboard.call("/api/storage")[1]["status"]["state"] == "done")
+        assert [p["job_id"] for p in dashboard.call("/api/standard-parts")[1]["parts"]] == ["x1"]
+
+    move(target)
+    assert os.path.isfile(os.path.join(target, "standard_parts", "all", "index.json"))
+    move("")
+    os.remove(os.path.join(part, "index.json"))
+
+
+def test_download_contains_configuration_and_data(dashboard, tmp_path):
+    target = str(tmp_path / "usb")
+
+    def move(path):
+        assert dashboard.call("/api/storage/apply", {"path": path, "move": True})[0] == 200
+        wait_for(lambda: dashboard.call("/api/storage")[1]["status"]["state"] == "done")
+
+    move(target)
+    job = os.path.join(target, "print_history", "a", "gross.gcode")
+    os.makedirs(os.path.dirname(job), exist_ok=True)
+    data = os.urandom(3 * 1024 * 1024)
+    with open(job, "wb") as f:
+        f.write(data)
+    assert dashboard.call("/api/backup")[1]["ok"]
+    with urllib.request.urlopen(dashboard.base + "/api/backup/download", timeout=30) as res:
+        assert "attachment" in res.headers["Content-Disposition"]
+        archive = zipfile.ZipFile(io.BytesIO(res.read()))
+    assert archive.testzip() is None
+    assert json.loads(archive.read("config.json")) == dashboard.config()
+    assert archive.read("print_history/a/gross.gcode") == data
+    assert "LIESMICH.txt" in archive.namelist()
+    os.remove(job)
+    move("")
+
+
+def test_downloaded_backup_can_be_restored(dashboard):
+    def upload(data, origin=None):
+        headers = {"Content-Type": "application/zip"}
+        if origin:
+            headers["Origin"] = origin
+        req = urllib.request.Request(dashboard.base + "/api/backup/restore", data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return res.status, json.loads(res.read())
+        except urllib.error.HTTPError as err:
+            return err.code, json.loads(err.read())
+
+    before = dashboard.config()
+    with urllib.request.urlopen(dashboard.base + "/api/backup/download", timeout=30) as res:
+        saved = res.read()
+    assert upload(b"kein zip") == (400, {"error": "not_zip"})
+    assert upload(saved, origin="http://fremde.seite")[0] == 403
+
+    boot = dashboard.call("/api/version")[1]["boot"]
+    assert dashboard.call("/api/printers/b", method="DELETE")[0] == 200
+    assert [p["id"] for p in dashboard.config()["printers"]] == ["a"]
+    status, answer = upload(saved)
+    assert status == 200 and answer["ok"]
+    wait_for(lambda: dashboard.call("/api/version")[1]["boot"] != boot, timeout=30)
+    assert [p["id"] for p in dashboard.config()["printers"]] == [p["id"] for p in before["printers"]]
+    wait_for(lambda: dashboard.printer("b")["name"] == "B")

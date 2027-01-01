@@ -1,0 +1,89 @@
+  /* Faecher gruppiert nach physischer AMS-Einheit (siehe
+     renderAms()/groupAmsBySlotUnit()) - bei nur einer Einheit (der
+     haeufigste Fall) bleibt die Optik unveraendert (kein Rahmen/Label,
+     nur minimaler Abstand); erst ab der zweiten Einheit erscheinen
+     Trennlinie und Beschriftung, damit erkennbar bleibt, welche
+     Materialrollen zusammen in derselben Einheit stecken. */
+  .ams-unit-group{ margin-bottom:4px; }
+  .ams-unit-group + .ams-unit-group{ margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
+  .ams-unit-label{ font-family:var(--mono); font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-dim); margin-bottom:6px; }
+  /* Luftfeuchtigkeit je AMS-Einheit, unterhalb der Fach-Liste */
+  .ams-humidity-row{ margin-top:4px; }
+  .ams-swatch{ width:14px; height:14px; border-radius:3px; border:1px solid #000a; flex-shrink:0;}
+  .ams-meta{ font-family:var(--mono); font-size:11.5px; color:var(--text-dim); width:110px; flex-shrink:0;}
+  .ams-track{ flex:1; height:8px; border-radius:4px; background:#20252c; overflow:hidden; border:1px solid var(--border);}
+  .ams-fill{ height:100%; }
+  .ams-remain{ font-family:var(--mono); font-size:11.5px; width:36px; text-align:right; color:var(--text-dim);}
+  .empty-ams{ font-size:12px; color:var(--text-dim); font-style:italic; }
+  /* Fach, dessen Material laut Drucker gerade tatsaechlich in
+     den Druckkopf geladen ist (siehe renderAms()) - dezent hervorgehoben
+     statt eines auffaelligen Rahmens, damit es sich bei einem einzigen
+     AMS (haeufigster Fall, meist nur ein Fach aktiv) nicht wie ein
+     Fehler/eine Warnung anfuehlt. */
+  .ams-slot-active{ background:rgba(74,158,255,0.08); border-radius:5px; margin-left:-4px; padding-left:4px; }
+  .ams-active-badge{ font-family:var(--mono); font-size:10px; font-weight:600; color:var(--accent); white-space:nowrap; flex-shrink:0; width:8px; overflow:visible; }
+  /* Das Marker-Symbol der aktiven Zeile nimmt seinen Platz (8px + 10px Abstand)
+     aus der Namensspalte, damit alle Balken gleich lang bleiben und gleich enden. */
+  .ams-meta{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box; }
+  .ams-slot-active .ams-meta{ width:92px; }
+  /* Nutzer meldete, dass Temperatur- und Feuchte-Chip trotz
+     gemeinsamen Flex-Containers (siehe .temps oben) meistens doch
+     untereinander statt nebeneinander erscheinen - Ursache: .temps
+     erlaubt per "flex-wrap:wrap" einen Zeilenumbruch, und die AMS-
+     Spalte im Karten-Layout (.card-body, 1.3fr/1fr-Grid) ist oft zu
+     schmal fuer zwei Chips samt Sparkline nebeneinander, wodurch der
+     Umbruch in der Praxis fast immer greift. Hier gezielt (nur fuer
+     diese eine Zeile, NICHT global fuer .temps, das an anderer Stelle
+     z. B. fuer Sensor-Chips bewusst umbrechen soll) auf "nowrap"
+     umgestellt.
+     v2.13.2 (Nutzer-Feedback: "die Lösung mit den Scrollbalken gefällt
+     mir nicht, stauche lieber das Diagramm und kürze den Text wenn der
+     Platz eng wird"): der anfaengliche "overflow-x:auto"-Fallback
+     (horizontales Scrollen bei zu wenig Platz) wurde WIEDER ENTFERNT.
+     Stattdessen duerfen beide Chips jetzt aktiv schrumpfen
+     (flex:1 1 0 statt flex-shrink:0, min-width:0) - wird es eng, kuerzt
+     das Label per Ellipsis (".chip-label", siehe tempChip()/
+     humidityChip()) und die Sparkline wird per CSS kleiner gerendert
+     (SVG-viewBox skaliert automatisch mit), WAEHREND der eigentliche
+     Messwert (<b>) immer vollstaendig lesbar bleibt - kein Umbruch,
+     kein Scrollbalken, keine abgeschnittene Zahl. */
+  .ams-temp-row{ margin-top:4px; flex-wrap:nowrap; gap:8px; }
+  .ams-temp-row .temp-chip{
+    flex:1 1 0; min-width:0; overflow:hidden; padding:7px 9px; gap:6px;
+  }
+  .ams-temp-row .temp-chip .chip-label{
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
+  }
+  .ams-temp-row .temp-chip b{ flex-shrink:0; white-space:nowrap; }
+  .ams-temp-row .temp-chip svg{ flex-shrink:0; width:30px; height:13px; }
+  .ams-external-spool-hint{ font-family:var(--mono); font-size:10.5px; color:var(--accent); margin-top:8px; }
+
+  .drop-zone{
+    margin-top:16px; border:1px dashed var(--border); border-radius:8px;
+    padding:14px; text-align:center; font-size:12px; color:var(--text-dim);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .drop-zone.dragover{ border-color:var(--accent-2); background:#132018; color:var(--text); }
+  .drop-zone.uploading{ border-color:var(--accent); color:var(--text); }
+  .drop-zone.dz-disabled{
+    cursor:default; border-style:solid; background:#1b2027;
+  }
+  .drop-zone.dz-disabled .btn-mini{ margin-top:6px; }
+  .drop-zone .dz-hint{ font-size:10.5px; margin-top:4px; color:var(--text-dim); }
+  .drop-zone .dz-status{
+    font-family:var(--mono); font-size:11.5px; margin-top:8px;
+  }
+  .drop-zone .dz-status.err{ color:var(--danger); }
+  .drop-zone .dz-status.ok{ color:var(--accent-2); }
+
+  .ver-badge{
+    font-family:var(--mono); font-size:11px; color:var(--text-dim);
+    font-weight:400; vertical-align:middle; margin-left:4px;
+  }
+
+  .upd-btn.has-update{ border-color:var(--accent-2); color:var(--accent-2); font-weight:600; }
+  .upd-btn:disabled{ opacity:.6; cursor:wait; }
+
+  .log-box{ background:var(--bg,#0d1117); border:1px solid var(--border); border-radius:6px; padding:10px; max-height:320px; overflow:auto; font-family:var(--mono); font-size:11.5px; line-height:1.45; white-space:pre-wrap; word-break:break-all; margin:0; }
+
+  .ams-modal{ width:480px; }

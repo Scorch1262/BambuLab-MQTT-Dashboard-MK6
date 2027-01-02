@@ -1,5 +1,17 @@
 # Aenderungen
 
+## 4.13.0
+
+- Netzschalter: bis zu 10 weitere Topics mit eigener Nachricht fuer Ein und Aus.
+- Netzschalter: "Ein" wird gruen, "Aus" rot, passend zum Status-Topic (ohne dieses zum Topic zum Schalten).
+- Druckfortschritt: "retained" ist je Drucker waehlbar.
+- Druckfortschritt: eigene Nachricht, wenn der Drucker nicht erreichbar ist.
+
+## 4.12.0
+
+- Je Drucker kann der Druckfortschritt in Prozent an den MQTT-Broker gesendet werden (eigenes Topic im
+  Drucker-Dialog unter "Druckfortschritt senden").
+
 ## 4.11.1
 
 - README: Uebersicht aller fuenf Reiter mit Verweisen ins Handbuch.

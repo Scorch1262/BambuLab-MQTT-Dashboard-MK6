@@ -76,9 +76,44 @@ const POWER_FIELDS = {command_topic:'f_power_topic', payload_on:'f_power_on', pa
 function fillPowerFields(power){
   Object.entries(POWER_FIELDS).forEach(([key, id]) => { document.getElementById(id).value = (power || {})[key] || ''; });
   document.getElementById('powerFields').open = !!(power && power.command_topic);
+  document.getElementById('f_power_links').replaceChildren();
+  ((power || {}).links || []).forEach(addPowerLink);
 }
 function readPowerFields(){
-  return Object.fromEntries(Object.entries(POWER_FIELDS).map(([key, id]) => [key, document.getElementById(id).value.trim()]));
+  const out = Object.fromEntries(Object.entries(POWER_FIELDS).map(([key, id]) => [key, document.getElementById(id).value.trim()]));
+  out.links = [...document.querySelectorAll('#f_power_links .power-link')].map(row =>
+    Object.fromEntries([...row.querySelectorAll('input')].map(i => [i.dataset.key, i.value.trim()])));
+  return out;
+}
+// Eine weitere Nachricht, die beim Schalten mitgesendet wird
+function addPowerLink(link){
+  const row = document.createElement('div');
+  row.className = 'power-link';
+  [['topic', 'power_link_topic'], ['payload_on', 'power_on'], ['payload_off', 'power_off']].forEach(([key, text]) => {
+    const label = document.createElement('label');
+    label.dataset.i18n = text;
+    label.textContent = t(text);
+    const input = document.createElement('input');
+    input.dataset.key = key;
+    input.value = (link || {})[key] || '';
+    row.append(label, input);
+  });
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn-mini';
+  remove.dataset.i18n = 'power_link_remove';
+  remove.textContent = t('power_link_remove');
+  remove.onclick = () => row.remove();
+  row.append(remove);
+  document.getElementById('f_power_links').append(row);
+}
+
+function fillProgressFields(d){
+  const topic = (d || {}).progress_topic || '';
+  document.getElementById('f_progress_topic').value = topic;
+  document.getElementById('f_progress_retain').checked = !d || d.progress_retain !== false;
+  document.getElementById('f_progress_offline').value = (d || {}).progress_offline || '';
+  document.getElementById('progressFields').open = !!topic;
 }
 
 let editPrinterId = null;   // v2.16.0: gesetzt = Modal bearbeitet einen bestehenden Drucker
@@ -107,6 +142,7 @@ async function openEditModal(id){
   document.getElementById('f_ip').value = d.ip || '';
   document.getElementById('f_gcode_model').value = d.gcode_model || '';
   fillPowerFields(d.power);
+  fillProgressFields(d);
   if(d.type === 'bambu'){
     document.getElementById('f_serial').value = d.serial || '';
   } else if(d.type === 'octoprint'){
@@ -139,6 +175,7 @@ function openAddModal(){
    'f_lan_serial','f_lan_code','f_lan_port','f_lan_webcam','f_prusa_user','f_prusa_password','f_prusa_port','f_prusa_webcam','f_gcode_model'].forEach(id => document.getElementById(id).value='');
   document.getElementById('f_https').checked = false;
   fillPowerFields(null);
+  fillProgressFields(null);
   setPrinterSelection('bambu', 'x1');
   document.getElementById('addModal').classList.add('show');
 }
@@ -181,6 +218,9 @@ async function submitAdd(){
 
   if(['octoprint','creality_other','prusa_other'].includes(type)) body.gcode_model = document.getElementById('f_gcode_model').value.trim();
   body.power = readPowerFields();
+  body.progress_topic = document.getElementById('f_progress_topic').value.trim();
+  body.progress_retain = document.getElementById('f_progress_retain').checked;
+  body.progress_offline = document.getElementById('f_progress_offline').value.trim();
 
   const res = await fetch(editPrinterId ? '/api/printers/' + editPrinterId : '/api/printers', {
     method: editPrinterId ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)

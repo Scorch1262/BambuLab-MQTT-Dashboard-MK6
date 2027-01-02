@@ -318,10 +318,24 @@ class DashboardAppPrintersMixin:
             )
         }
         out["power"] = p.get("power")
+        out["progress_topic"] = p.get("progress_topic", "")
+        out["progress_retain"] = p.get("progress_retain", True)
+        out["progress_offline"] = p.get("progress_offline", "")
         out["has_password"] = bool(p.get("password"))
         out["has_access_code"] = bool(p.get("access_code"))
         out["has_api_key"] = bool(p.get("api_key"))
         return out
+
+    def set_progress_config(self, printer_id, progress):
+        """Speichert die Angaben zum Druckfortschritt; ohne Topic werden sie entfernt."""
+        cfg = self.get_printer_cfg(printer_id)
+        if cfg is None or not progress:
+            return
+        cfg.update(progress)
+        if not cfg.get("progress_topic"):
+            for key in ("progress_topic", "progress_retain", "progress_offline"):
+                cfg.pop(key, None)
+        save_config(self.cfg)
 
     def remove_printer(self, printer_id):
         try:  # Drucker fuer das Wartungsbuch merken, bevor er entfernt wird

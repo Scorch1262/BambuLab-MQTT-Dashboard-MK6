@@ -1,7 +1,7 @@
 """DashboardApp, Teil: Netzschalter."""
 
 from drucker_dashboard.config import save_config
-from drucker_dashboard.power import power_state
+from drucker_dashboard.power import MAX_LINKS, power_state, state_topic
 
 
 class DashboardAppPowerMixin:
@@ -21,7 +21,7 @@ class DashboardAppPowerMixin:
         power = printer_cfg.get("power")
         if not power or not power.get("command_topic"):
             return None
-        return {"state": power_state(power, self.extras.get_value(power.get("state_topic")))}
+        return {"state": power_state(power, self.extras.get_value(state_topic(power)))}
 
     def send_power_command(self, printer_id, action, confirmed=False):
         """Gibt (ok, fehlercode, fehlertext) zurueck."""
@@ -40,4 +40,13 @@ class DashboardAppPowerMixin:
                 "mqtt",
                 ("Keine Verbindung zum MQTT-Broker - bitte unter Einstellungen > MQTT-Geraete pruefen."),
             )
+        links = power.get("links") or []
+        for index in range(MAX_LINKS):
+            key = ("power", printer_id, index)
+            link = links[index] if index < len(links) else {}
+            message = link.get("payload_on" if action == "on" else "payload_off")
+            if message:
+                self.extras.send_command(key, link["topic"], message, power, qos=1)
+            else:
+                self.extras.cancel(key)  # keine alten Wiederholungen weiterlaufen lassen
         return True, None, None

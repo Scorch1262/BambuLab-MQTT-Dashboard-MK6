@@ -6,7 +6,7 @@ import struct
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-STATE = {"octo": "Operational", "moon": "standby", "prusa": "IDLE"}
+STATE = {"octo": "Operational", "moon": "standby", "prusa": "IDLE", "completion": None}
 
 
 class H(BaseHTTPRequestHandler):
@@ -40,7 +40,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/printer":
             return s.j({"state": {"text": STATE["octo"]}, "temperature": {}})
         if p.startswith("/api/job"):
-            return s.j({"job": {"file": {"name": None}}, "progress": {}})
+            return s.j({"job": {"file": {"name": None}}, "progress": {"completion": STATE["completion"]}})
         if p.startswith("/printer/objects/query"):
             return s.j({"result": {"status": {"print_stats": {"state": STATE["moon"]}}}})
         if p.startswith("/printer/") or p.startswith("/server/"):

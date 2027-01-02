@@ -15,6 +15,7 @@ from drucker_dashboard.constants import (
     PRUSA_TYPES,
 )
 from drucker_dashboard.printers.bambu.ftps import BAMBU_FAMILY_TO_FTPS_PROFILE
+from drucker_dashboard.integrations.progress_mqtt import clean_progress_config
 from drucker_dashboard.power import clean_power_config
 from drucker_dashboard.state import dash
 
@@ -48,6 +49,9 @@ def api_add_printer():
     power, power_error = clean_power_config(data.get("power"))
     if power_error:
         return jsonify({"error": power_error}), 400
+    progress, progress_error = clean_progress_config(data)
+    if progress_error:
+        return jsonify({"error": progress_error}), 400
 
     if ptype in FORMLABS_TYPES:
         printer = dash.add_printer(name, ip, ptype=ptype)
@@ -187,6 +191,9 @@ def api_add_printer():
     if power:
         dash.set_power_config(printer["id"], power)
         printer = dict(printer, power=power)
+    if progress.get("progress_topic"):
+        dash.set_progress_config(printer["id"], progress)
+        printer = dict(printer, **progress)
     return jsonify(printer), 201
 
 
@@ -197,11 +204,15 @@ def api_update_printer(printer_id):
     power, power_error = clean_power_config(data.get("power"))
     if power_error:
         return jsonify({"error": power_error}), 400
+    progress, progress_error = clean_progress_config(data)
+    if progress_error:
+        return jsonify({"error": progress_error}), 400
     ok, err, cfg = dash.update_printer(printer_id, data)
     if not ok:
         return jsonify({"error": err}), (404 if err == "Drucker nicht gefunden." else 400)
     if "power" in data:  # fehlt das Feld, bleibt der Schalter unveraendert
         dash.set_power_config(printer_id, power)
+    dash.set_progress_config(printer_id, progress)  # fehlende Felder bleiben unveraendert
     return jsonify({"ok": True})
 
 

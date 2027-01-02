@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -164,3 +165,72 @@ def test_switch_message_can_be_sent_repeatedly(dashboard):
     wait_for(lambda: dashboard.broker.msgs.count(("cmnd/l", "0")) >= 3)
     assert dashboard.broker.msgs.count(("cmnd/l", "1")) <= 2
     assert dashboard.call(f"/api/standalone_extras/{entry['id']}", method="DELETE")[0] == 200
+
+
+def test_print_progress_is_sent_to_the_broker(dashboard):
+    from fakes import STATE
+
+    body = {"name": "A", "ip": "127.0.0.1"}
+    assert dashboard.call("/api/printers/a", dict(body, progress_topic="x/#"), "PUT")[0] == 400
+    assert dashboard.call("/api/printers/a", dict(body, progress_topic="haus/a/fortschritt"), "PUT")[0] == 200
+    assert dashboard.call("/api/printers/a/config")[1]["progress_topic"] == "haus/a/fortschritt"
+    try:
+        STATE["completion"] = 42.7
+        wait_for(lambda: dashboard.broker.retained.get("haus/a/fortschritt") == "42")
+        STATE["completion"] = 100.0
+        wait_for(lambda: dashboard.broker.retained.get("haus/a/fortschritt") == "100")
+        # unveraendert: keine weitere Nachricht
+        count = dashboard.broker.msgs.count(("haus/a/fortschritt", "100"))
+        time.sleep(2.5)
+        assert dashboard.broker.msgs.count(("haus/a/fortschritt", "100")) == count == 1
+        # Bearbeiten ohne das Feld laesst das Topic bestehen, ein leeres entfernt es
+        dashboard.call("/api/printers/a", body, "PUT")
+        assert dashboard.config()["printers"][0]["progress_topic"] == "haus/a/fortschritt"
+        dashboard.call("/api/printers/a", dict(body, progress_topic=""), "PUT")
+        assert "progress_topic" not in dashboard.config()["printers"][0]
+    finally:
+        STATE["completion"] = None
+
+
+def test_power_button_switches_additional_topics(dashboard):
+    links = [{"topic": "licht/a", "payload_on": "1", "payload_off": "0"}, {"topic": "luefter/a", "payload_off": "aus"}]
+    body = {"name": "A", "ip": "127.0.0.1", "power": dict(POWER, state_topic="", links=links)}
+    assert dashboard.call("/api/printers/a", body, "PUT")[0] == 200
+    assert dashboard.call("/api/printers/a/config")[1]["power"]["links"][1]["topic"] == "luefter/a"
+    bad = dict(POWER, links=[{"topic": "x"}])
+    assert dashboard.call("/api/printers/a", dict(body, power=bad), "PUT")[0] == 400
+
+    del dashboard.broker.msgs[:]
+    wait_for(lambda: dashboard.call("/api/printers/a/power", {"action": "on"})[0] == 200)
+    wait_for(lambda: ("licht/a", "1") in dashboard.broker.msgs)
+    assert not any(topic == "luefter/a" for topic, _ in dashboard.broker.msgs)  # ohne Nachricht fuer Ein
+    # ohne Status-Topic folgt die Farbe dem Topic zum Schalten, auch wenn jemand anderes schaltet
+    wait_for(lambda: dashboard.printer("a")["power"]["state"] == "on")
+    dashboard.broker.publish("cmnd/a/POWER", "OFF")
+    wait_for(lambda: dashboard.printer("a")["power"]["state"] == "off")
+    assert dashboard.call("/api/printers/a/power", {"action": "off"})[0] == 200
+    wait_for(lambda: ("luefter/a", "aus") in dashboard.broker.msgs and ("licht/a", "0") in dashboard.broker.msgs)
+    dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "power": {"command_topic": ""}}, "PUT")
+
+
+def test_progress_retain_and_offline_message(dashboard):
+    from fakes import STATE
+
+    body = {"name": "A", "ip": "127.0.0.1", "progress_topic": "haus/a/p", "progress_retain": False}
+    try:
+        STATE["completion"] = 7
+        del dashboard.broker.msgs[:]
+        assert dashboard.call("/api/printers/a", dict(body, progress_offline="weg"), "PUT")[0] == 200
+        wait_for(lambda: ("haus/a/p", "7") in dashboard.broker.msgs)
+        assert "haus/a/p" not in dashboard.broker.retained
+        assert dashboard.call("/api/printers/a/config")[1]["progress_retain"] is False
+        # Port 1: dort antwortet kein Drucker
+        assert dashboard.call("/api/printers/a", dict(body, port=1), "PUT")[0] == 200
+        wait_for(lambda: ("haus/a/p", "weg") in dashboard.broker.msgs, timeout=30)
+        assert dashboard.broker.msgs.count(("haus/a/p", "weg")) == 1
+    finally:
+        STATE["completion"] = None
+        port = dashboard.config()["printers"][1]["port"]
+        dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "port": port, "progress_topic": ""}, "PUT")
+        wait_for(lambda: dashboard.printer("a").get("connected"))
+    assert "progress_offline" not in dashboard.config()["printers"][0]

@@ -169,11 +169,26 @@ Schaltet die Stromversorgung eines Druckers ueber eine externe MQTT-Steckdose od
 
 1. Unter Einstellungen → "MQTT-Geraete" den Broker eintragen.
 2. Drucker bearbeiten → **Netzschalter (MQTT)** aufklappen: Topic zum Schalten, Nachricht fuer Ein und Aus; optional ein Status-Topic samt Werten.
-3. Erst dann zeigt die Kachel die Knoepfe **Ein / Aus**. Mit Status-Topic ist der gemeldete Zustand hervorgehoben.
+3. Erst dann zeigt die Kachel die Knoepfe **Ein / Aus**.
+
+**Farbe der Knoepfe (seit v4.13.0):** **Ein** ist gruen bzw. **Aus** rot, wenn das Status-Topic diesen Zustand meldet. Ohne Status-Topic zaehlt die letzte Nachricht auf dem Topic zum Schalten (auch von anderen Geraeten). Ist nichts Passendes bekannt - z. B. nach einem Neustart ohne "retained" Wert -, bleiben beide neutral.
+
+**Weitere Nachrichten (seit v4.13.0):** Ueber **+ Weitere Nachricht** lassen sich bis zu 10 zusaetzliche Topics mit eigener Nachricht fuer Ein und Aus verknuepfen. Ein leeres Feld heisst: bei diesem Knopf nichts senden. "Wie oft senden" gilt fuer alle; die Farbe richtet sich nur nach dem ersten Topic bzw. dem Status-Topic.
 
 Beispiel Tasmota: Topic `cmnd/drucker1/POWER`, Nachrichten `ON` / `OFF`, Status-Topic `stat/drucker1/POWER`.
 
 Ausschalten wird immer nachgefragt, waehrend eines Drucks mit einer zweiten, deutlichen Warnung. Das Dashboard schaltet **nie von selbst**.
+
+### 3.7 Druckfortschritt an einen MQTT-Broker senden (seit v4.12.0)
+
+Je Drucker kann der Fortschritt in Prozent an denselben Broker gesendet werden wie bei den MQTT-Geraeten (3.5).
+
+1. Unter Einstellungen → "MQTT-Geraete" den Broker eintragen und aktivieren.
+2. Drucker bearbeiten → **Druckfortschritt senden (MQTT)** aufklappen und ein Topic eintragen, z. B. `drucker/x1/fortschritt`.
+
+Gesendet wird nur die Zahl (`0` bis `100`, ohne Prozentzeichen), auf Wunsch "retained" (Vorgabe): bei jeder Aenderung und nach jedem neuen Verbindungsaufbau, auch ohne geoeffnete Webseite. Nach Druckende steht dort, was der Drucker selbst meldet (je nach Typ `100` oder `0`). Ist der Drucker laenger als 10 Sekunden nicht erreichbar, wird einmal die eingetragene **Offline-Nachricht** gesendet (z. B. `offline`); ist das Feld leer, bleibt der letzte Wert stehen.
+
+Ein bereits als "retained" gespeicherter Wert bleibt im Broker, auch wenn das Haekchen, das Topic oder der Drucker entfernt wird.
 
 ### Kosten je Druckteil (seit v4.4.0)
 

@@ -7,6 +7,7 @@ from drucker_dashboard.config import _resolve_history_max_jobs, load_config, sav
 from drucker_dashboard.constants import CREALITY_TYPES, FORMLABS_PRINTER_TYPES, FORMLABS_TYPES, PRUSA_TYPES
 from drucker_dashboard.integrations.extras_mqtt import ExtrasMqttManager
 from drucker_dashboard.integrations.preform import PreFormServerManager
+from drucker_dashboard.integrations.progress_mqtt import ProgressPublisher
 from drucker_dashboard.paths import base_dir, files_root, set_storage_dir
 from drucker_dashboard.printers.anycubic import AnycubicConnection
 from drucker_dashboard.printers.bambu.connection_class import PrinterConnection
@@ -98,6 +99,7 @@ class DashboardAppCoreMixin:
         # Lastverteilung zwischen mehreren Druckern derselben Familie
         # gedacht, siehe pick_farmbot_job().
         self._farmbot_print_counts = {}
+        ProgressPublisher(self).start()
 
     def _recover_standard_parts(self):
         """Einmalig nach dem Update: zurueckgebliebene Standardteile an den Speicherort holen."""

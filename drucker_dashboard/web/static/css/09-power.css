@@ -4,3 +4,7 @@
   .power-config{ margin-top:12px; }
   .power-config summary{ cursor:pointer; margin-bottom:10px; font-weight:600; font-size:13px; }
   .power-config .hint-text{ margin-top:0; }
+  /* Zustand des verbundenen Topics: Ein = gruen, Aus = rot (gilt in beiden Designs) */
+  body .power-row .btn-mini.power-on.state-on{ background:#2e9e5b; border-color:#2e9e5b; color:#fff; font-weight:600; }
+  body .power-row .btn-mini.power-off.state-on{ background:#c8453c; border-color:#c8453c; color:#fff; font-weight:600; }
+  .power-link{ margin:10px 0; padding:10px; border:1px solid var(--border); border-radius:8px; }

@@ -500,6 +500,19 @@
       <input id="f_ultimaker_webcam" placeholder="http://IP:8080/?action=stream">
     </div>
 
+    <details id="progressFields" class="power-config">
+      <summary data-i18n="progress_section">Druckfortschritt senden (MQTT)</summary>
+      <div class="hint-text" data-i18n="progress_hint"></div>
+      <label data-i18n="progress_topic">Topic fuer den Fortschritt (%)</label>
+      <input id="f_progress_topic" placeholder="drucker/drucker1/fortschritt">
+      <div class="checkbox-row">
+        <input type="checkbox" id="f_progress_retain" checked>
+        <label style="margin:0;" for="f_progress_retain" data-i18n="progress_retain">Als "retained" senden</label>
+      </div>
+      <label data-i18n="progress_offline">Nachricht, wenn der Drucker nicht erreichbar ist</label>
+      <input id="f_progress_offline" placeholder="offline">
+    </details>
+
     <details id="powerFields" class="power-config">
       <summary data-i18n="power_section">Netzschalter (MQTT)</summary>
       <div class="hint-text" data-i18n="power_hint"></div>
@@ -509,6 +522,8 @@
       <input id="f_power_on" placeholder="ON">
       <label data-i18n="power_off">Nachricht fuer Aus</label>
       <input id="f_power_off" placeholder="OFF">
+      <div id="f_power_links"></div>
+      <div><button type="button" class="btn-mini" onclick="addPowerLink()" data-i18n="power_link_add">+ Weitere Nachricht</button></div>
       <label data-i18n="send_count">Wie oft senden</label>
       <input id="f_power_repeat" type="number" min="1" max="20" placeholder="1">
       <label data-i18n="send_pause">Pause dazwischen (ms)</label>

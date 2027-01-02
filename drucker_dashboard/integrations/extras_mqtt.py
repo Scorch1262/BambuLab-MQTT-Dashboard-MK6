@@ -34,6 +34,7 @@ class ExtrasMqttManager:
         self._values_lock = threading.Lock()
         self._client = None
         self._stop = False
+        self.connects = 0  # Anzahl erfolgreicher Verbindungsaufbauten
         self._sequences = {}  # Schalter -> laufende Nummer des letzten Befehls
         self._send_lock = threading.Lock()
 
@@ -76,6 +77,7 @@ class ExtrasMqttManager:
     def _on_connect(self, client, userdata, flags, rc):
         if rc == 0:
             client.subscribe("#")
+            self.connects += 1
 
     def _on_message(self, client, userdata, msg):
         # "#"-Abo - Wertespeicher begrenzen (Topics + Nutzlast-Laenge), sonst waechst er bei einem
@@ -115,14 +117,19 @@ class ExtrasMqttManager:
     def is_connected(self):
         return bool(self._client and self._client.is_connected())
 
-    def publish(self, topic, payload, qos=0):
+    def publish(self, topic, payload, qos=0, retain=False):
         if not self._client:
             return False
         try:
-            self._client.publish(topic, payload, qos=qos)
+            self._client.publish(topic, payload, qos=qos, retain=retain)
             return True
         except Exception:
             return False
+
+    def cancel(self, key):
+        """Beendet ausstehende Wiederholungen eines Schalters."""
+        with self._send_lock:
+            self._sequences[key] = self._sequences.get(key, 0) + 1
 
     def send_command(self, key, topic, payload, settings, qos=0):
         """Sendet einen Schaltbefehl, auf Wunsch mehrfach hintereinander ("repeat", "interval_ms" in `settings`).

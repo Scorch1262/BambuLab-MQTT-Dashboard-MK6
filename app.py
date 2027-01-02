@@ -8,7 +8,7 @@ import os
 import re
 import sys
 
-APP_VERSION = "4.11.1"  # auch in drucker_dashboard/version.py
+APP_VERSION = "4.13.0"  # auch in drucker_dashboard/version.py
 
 PACKAGE = "drucker_dashboard"
 REPO = "Scorch1262/BambuLab-MQTT-Dashboard-MK6"

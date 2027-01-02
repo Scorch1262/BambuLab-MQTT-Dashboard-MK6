@@ -31,6 +31,21 @@ jobs:
       - run: ruff format --check .
       - run: pytest -q
 
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image bauen und starten
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/status && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/api/status
+          # FFmpeg muss die Kamera-Optionen kennen, die Daten muessen im Volume liegen
+          docker exec drucker-dashboard ffmpeg -hide_banner -h demuxer=rtsp | grep tls_verify
+          docker exec drucker-dashboard test -f /data/config.json
+          docker compose logs
+
   build:
     needs: test
     strategy:

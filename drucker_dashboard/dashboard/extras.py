@@ -4,6 +4,7 @@ import uuid
 
 from drucker_dashboard.config import save_config
 from drucker_dashboard.integrations.extras_mqtt import ExtrasMqttManager
+from drucker_dashboard.power import repeat_settings
 
 
 class DashboardAppExtrasMixin:
@@ -136,6 +137,7 @@ class DashboardAppExtrasMixin:
             entry["command_topic"] = command_topic
             entry["payload_on"] = payload_on
             entry["payload_off"] = payload_off
+            entry.update(repeat_settings(data))
         return entry, None
 
     def add_extra(self, printer_id, data):
@@ -251,7 +253,7 @@ class DashboardAppExtrasMixin:
         payload = extra.get("payload_on") if action == "on" else extra.get("payload_off")
         if not topic or payload is None:
             return False, "Schalter ist in config.json nicht vollstaendig konfiguriert."
-        ok = self.extras.publish(topic, payload)
+        ok = self.extras.send_command(("extra", extra_id), topic, payload, extra)
         return ok, (None if ok else "MQTT-Verbindung fuer Sensoren/Schalter nicht verfuegbar.")
 
     # ------------------------------------------------------------------

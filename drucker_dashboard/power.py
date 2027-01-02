@@ -5,6 +5,23 @@ Geschaltet wird ausschliesslich ueber eine MQTT-Nachricht an ein externes Geraet
 """
 
 _MAX_LENGTH = 300
+MAX_REPEAT = 20
+DEFAULT_INTERVAL_MS = 500
+
+
+def _clamp(value, low, high, default):
+    try:
+        return max(low, min(high, int(str(value).strip())))
+    except ValueError:
+        return default
+
+
+def repeat_settings(data) -> dict:
+    """Wie oft eine Schalt-Nachricht gesendet wird. Leer bei einmaligem Senden."""
+    repeat = _clamp(data.get("repeat"), 1, MAX_REPEAT, 1)
+    if repeat == 1:
+        return {}
+    return {"repeat": repeat, "interval_ms": _clamp(data.get("interval_ms"), 100, 10000, DEFAULT_INTERVAL_MS)}
 
 
 def clean_power_config(data):
@@ -25,6 +42,7 @@ def clean_power_config(data):
     for key in ("command_topic", "state_topic"):
         if "#" in cfg[key] or "+" in cfg[key]:
             return None, "Netzschalter: Topics duerfen keine Platzhalter (+ oder #) enthalten."
+    cfg.update(repeat_settings(data))
     return cfg, None
 
 

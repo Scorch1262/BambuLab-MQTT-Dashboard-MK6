@@ -13,6 +13,10 @@ from drucker_dashboard.macos import bundle_dir
 # ----------------------------------------------------------------------
 def base_dir() -> str:
     """Ordner fuer Konfiguration und Daten."""
+    data_dir = os.environ.get("DASHBOARD_DATA_DIR", "").strip()
+    if data_dir:  # Container: Daten getrennt vom Programm
+        os.makedirs(data_dir, exist_ok=True)
+        return data_dir
     bundle = bundle_dir()
     if bundle:
         # In der macOS-App duerfen keine Daten liegen (ein Update ersetzt sie). Liegt die App im Ordner einer
@@ -33,7 +37,9 @@ def program_dir() -> str:
     bundle = bundle_dir()
     if bundle:
         return os.path.join(bundle, "Contents", "Resources")
-    return base_dir()
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 # Frei waehlbarer Speicherort fuer Druckdateien (Druckverlauf,

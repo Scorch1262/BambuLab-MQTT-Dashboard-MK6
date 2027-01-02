@@ -173,6 +173,8 @@ function resetMqttExtraForm(){
   document.getElementById('mq_cmd_topic').value = '';
   document.getElementById('mq_payload_on').value = '';
   document.getElementById('mq_payload_off').value = '';
+  document.getElementById('mq_repeat').value = '';
+  document.getElementById('mq_interval').value = '';
   document.getElementById('mq_kind').disabled = false;
   document.getElementById('mq_printer').disabled = false;
   toggleMqttKindFields();
@@ -224,6 +226,8 @@ function startEditMqttExtra(printerId, extraId){
     document.getElementById('mq_cmd_topic').value = e.command_topic || '';
     document.getElementById('mq_payload_on').value = e.payload_on || '';
     document.getElementById('mq_payload_off').value = e.payload_off || '';
+    document.getElementById('mq_repeat').value = e.repeat || '';
+    document.getElementById('mq_interval').value = e.interval_ms || '';
   } else {
     document.getElementById('mq_topic').value = e.topic || '';
     document.getElementById('mq_unit').value = e.unit || '';
@@ -249,6 +253,8 @@ async function submitMqttExtra(){
     body.command_topic = document.getElementById('mq_cmd_topic').value.trim();
     body.payload_on = document.getElementById('mq_payload_on').value.trim();
     body.payload_off = document.getElementById('mq_payload_off').value.trim();
+    body.repeat = document.getElementById('mq_repeat').value;
+    body.interval_ms = document.getElementById('mq_interval').value;
   }
 
   const err = document.getElementById('mqttError');

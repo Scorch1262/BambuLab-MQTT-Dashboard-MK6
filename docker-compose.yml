@@ -1,0 +1,18 @@
+# Starten:       docker compose up -d --build
+# Aktualisieren: git pull && docker compose up -d --build
+services:
+  drucker-dashboard:
+    build: .
+    image: drucker-dashboard
+    container_name: drucker-dashboard
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8000}:8000"   # anderer Port: DASHBOARD_PORT=8080 docker compose up -d
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - dashboard-data:/data             # Konfiguration, Verlaeufe, Lager, Projekte
+
+volumes:
+  dashboard-data:
+    name: drucker-dashboard-data

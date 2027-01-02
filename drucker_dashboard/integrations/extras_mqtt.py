@@ -34,6 +34,8 @@ class ExtrasMqttManager:
         self._values_lock = threading.Lock()
         self._client = None
         self._stop = False
+        self._sequences = {}  # Schalter -> laufende Nummer des letzten Befehls
+        self._send_lock = threading.Lock()
 
     def start(self):
         if not self.cfg.get("enabled") or not self.cfg.get("host"):
@@ -121,3 +123,28 @@ class ExtrasMqttManager:
             return True
         except Exception:
             return False
+
+    def send_command(self, key, topic, payload, settings, qos=0):
+        """Sendet einen Schaltbefehl, auf Wunsch mehrfach hintereinander ("repeat", "interval_ms" in `settings`).
+        Die erste Nachricht geht sofort raus, der Rest im Hintergrund. Ein neuer Befehl desselben Schalters (`key`)
+        beendet die ausstehenden Wiederholungen, damit sich "Ein" und "Aus" nicht mischen.
+        """
+        with self._send_lock:
+            sequence = self._sequences[key] = self._sequences.get(key, 0) + 1
+            if not self.publish(topic, payload, qos):
+                return False
+        repeat = int(settings.get("repeat") or 1)
+        if repeat > 1:
+            pause = int(settings.get("interval_ms") or 500) / 1000
+            threading.Thread(
+                target=self._repeat, args=(key, sequence, repeat - 1, pause, topic, payload, qos), daemon=True
+            ).start()
+        return True
+
+    def _repeat(self, key, sequence, times, pause, topic, payload, qos):
+        for _ in range(times):
+            time.sleep(pause)
+            with self._send_lock:
+                if self._stop or self._sequences.get(key) != sequence:
+                    return
+                self.publish(topic, payload, qos)

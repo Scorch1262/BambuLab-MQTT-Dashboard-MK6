@@ -27,6 +27,26 @@ nicht noetig. Starten, dann im Browser `http://<IP-des-PCs>:8000` oeffnen. Die `
 
 **Daten unter macOS:** `~/Library/Application Support/DruckerDashboard`. **Wer schon eine Installation hat:** die App in deren Ordner (neben `config.json`) legen, dann werden die bisherigen Daten benutzt. Vorher die `xattr`-Zeile ausfuehren, sonst startet macOS die App aus einem Zwischenordner und findet die Daten nicht.
 
+### Docker
+
+Voraussetzung: Docker mit Compose auf einem 64-Bit-System (amd64 oder arm64, z. B. Linux-PC, NAS, Raspberry Pi 4/5).
+
+```bash
+docker compose up -d --build                 # bauen und starten (im Repo-Ordner)
+git pull && docker compose up -d --build     # aktualisieren
+docker compose logs -f                       # Meldungen ansehen
+docker compose down                          # beenden, Daten bleiben erhalten
+```
+
+Danach `http://<IP-des-Rechners>:8000`. Anderer Port: `DASHBOARD_PORT=8080 docker compose up -d`. Die Zeitzone ist `Europe/Berlin` (Variable `TZ`).
+
+- **Daten** (Konfiguration, Verlaeufe, Lager, Projekte) liegen im Volume `drucker-dashboard-data`. `docker compose down -v` loescht sie.
+- **Umzug von einer bisherigen Installation:** dort unter Einstellungen die Sicherung herunterladen und im Container wieder einspielen.
+- **Update** nur wie oben; der Update-Knopf installiert im Container nichts.
+- **Netzwerk:** Die Drucker werden ueber ihre IP-Adresse erreicht, das normale Bridge-Netz genuegt dafuer. Nur unter Linux ist bei Bedarf `network_mode: host` moeglich (dann `ports` entfernen).
+- **Formlabs:** Den PreFormServer gibt es nur fuer Windows und macOS, er ist nicht im Container. Moeglich sind die Formlabs Cloud oder ein PreFormServer auf einem anderen Rechner (`preform_server` in `/data/config.json`, nicht geprueft).
+- **Eigener Speicherort** fuer Druckdateien muss ein eingebundener Ordner sein (`volumes`), sonst geht er beim Neuanlegen verloren. Bei einem Ordner statt Volume muss er der Benutzer-ID 1000 gehoeren.
+
 **Aus dem Quellcode** (Python 3.9+):
 ```bash
 python -m venv venv && venv\Scripts\activate   # Windows
@@ -140,6 +160,8 @@ Einstellungen → "MQTT-Geraete": ueber einen zweiten, von den Druckern unabhaen
    eigenstaendige Eintraege sind eigene Kacheln und einem Raum zuweisbar.
 
 Alternativ per Hand in `config.json` (Beispiel: `config.example.json`, Felder `extras_mqtt` global und `extras` je Drucker).
+
+**Mehrfach senden:** Bei Schaltern (3.5) und Netzschaltern (3.6) laesst sich einstellen, wie oft die Nachricht gesendet wird (1 bis 20) und wie lang die Pause ist (100 bis 10000 ms, Vorgabe 500). Ein neuer Befehl desselben Schalters bricht ausstehende Wiederholungen ab. Nicht bei Umschalt-Befehlen wie `TOGGLE` verwenden.
 
 ### 3.6 Netzschalter je Drucker
 

@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard für 3D- und Resin-Drucker im eigenen Netzwerk. Ein Python-Programm, keine Cloud, kein Account.
 
-Aktueller Stand: **v4.9.1** · [Änderungen](CHANGELOG.md) · [Handbuch](docs/handbuch.md)
+Aktueller Stand: **v4.11.0** · [Änderungen](CHANGELOG.md) · [Handbuch](docs/handbuch.md)
 
 ![Dashboard-Beispielansicht (Demo-Daten)](docs/Bilder.png)
 
@@ -41,8 +41,8 @@ Nicht alle Modelle sind an echter Hardware geprüft. Kamera, Dateiformate und Ei
 
 **Fertige Programme (aktuellstes Release):**
 
-- [Download für Windows](../../releases/latest/download/DruckerDashboard-v4.9.1-windows.zip)
-- [Download für macOS (Apple Silicon)](../../releases/latest/download/DruckerDashboard-v4.9.1-macos-arm64.zip)
+- [Download für Windows](../../releases/latest/download/DruckerDashboard-v4.11.0-windows.zip)
+- [Download für macOS (Apple Silicon)](../../releases/latest/download/DruckerDashboard-v4.11.0-macos-arm64.zip)
 
 Zip entpacken (alle Dateien im selben Ordner lassen) und starten. [Zur Release-Seite](../../releases/latest)
 
@@ -52,6 +52,15 @@ Zip entpacken (alle Dateien im selben Ordner lassen) und starten. [Zur Release-S
 pip install -r requirements.txt
 python app.py
 ```
+
+**Docker** (Linux, NAS, Raspberry Pi mit 64 Bit):
+
+```bash
+git clone <Repo-Adresse> drucker-dashboard && cd drucker-dashboard
+docker compose up -d --build
+```
+
+Mehr dazu im [Handbuch](docs/handbuch.md#docker).
 
 **Linux, OpenWrt, GL.iNet Brume 2:** [LINUX-INSTALL.md](LINUX-INSTALL.md)
 

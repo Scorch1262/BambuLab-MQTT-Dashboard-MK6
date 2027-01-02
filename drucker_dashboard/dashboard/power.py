@@ -32,7 +32,9 @@ class DashboardAppPowerMixin:
         if action == "off" and not confirmed and self.is_printer_busy(printer_id):
             return False, "printing", "Der Drucker arbeitet gerade."
         payload = power["payload_on"] if action == "on" else power["payload_off"]
-        if not self.extras.is_connected() or not self.extras.publish(power["command_topic"], payload, qos=1):
+        if not self.extras.is_connected() or not self.extras.send_command(
+            ("power", printer_id), power["command_topic"], payload, power, qos=1
+        ):
             return (
                 False,
                 "mqtt",

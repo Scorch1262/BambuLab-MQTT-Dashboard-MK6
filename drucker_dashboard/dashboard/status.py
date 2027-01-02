@@ -78,5 +78,5 @@ class DashboardAppStatusMixin:
         payload = extra.get("payload_on") if action == "on" else extra.get("payload_off")
         if not topic or payload is None:
             return False, "Schalter ist in config.json nicht vollstaendig konfiguriert."
-        ok = self.extras.publish(topic, payload)
+        ok = self.extras.send_command(("extra", extra_id), topic, payload, extra)
         return ok, (None if ok else "MQTT-Verbindung fuer Sensoren/Schalter nicht verfuegbar.")

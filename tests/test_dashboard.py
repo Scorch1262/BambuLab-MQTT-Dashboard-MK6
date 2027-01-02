@@ -144,3 +144,23 @@ def test_downloaded_backup_can_be_restored(dashboard):
     wait_for(lambda: dashboard.call("/api/version")[1]["boot"] != boot, timeout=30)
     assert [p["id"] for p in dashboard.config()["printers"]] == [p["id"] for p in before["printers"]]
     wait_for(lambda: dashboard.printer("b")["name"] == "B")
+
+
+def test_switch_message_can_be_sent_repeatedly(dashboard):
+    power = dict(POWER, repeat="3", interval_ms="100")
+    assert dashboard.call("/api/printers/a", {"name": "A", "ip": "127.0.0.1", "power": power}, "PUT")[0] == 200
+    assert dashboard.config()["printers"][0]["power"]["repeat"] == 3
+    del dashboard.broker.msgs[:]
+    wait_for(lambda: dashboard.call("/api/printers/a/power", {"action": "on"})[0] == 200)
+    wait_for(lambda: dashboard.broker.msgs.count(("cmnd/a/POWER", "ON")) == 3)
+
+    # eigener MQTT-Schalter; "Aus" beendet die ausstehenden "Ein"-Wiederholungen
+    switch = {"kind": "switch", "label": "L", "command_topic": "cmnd/l", "payload_on": "1", "payload_off": "0"}
+    status, entry = dashboard.call("/api/standalone_extras", dict(switch, repeat=20, interval_ms=200))
+    assert (status, entry["repeat"]) == (201, 20)
+    url = f"/api/standalone_extras/{entry['id']}/command"
+    dashboard.call(url, {"action": "on"})
+    dashboard.call(url, {"action": "off"})
+    wait_for(lambda: dashboard.broker.msgs.count(("cmnd/l", "0")) >= 3)
+    assert dashboard.broker.msgs.count(("cmnd/l", "1")) <= 2
+    assert dashboard.call(f"/api/standalone_extras/{entry['id']}", method="DELETE")[0] == 200

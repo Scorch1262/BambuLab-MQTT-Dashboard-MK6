@@ -1,5 +1,16 @@
 # Aenderungen
 
+## 4.11.0
+
+- Betrieb mit Docker: `Dockerfile`, `docker-compose.yml` (amd64 und arm64), Daten in einem eigenen Volume.
+- Im Container installiert der Update-Knopf nichts, sondern nennt den Befehl zum Neubauen.
+- GitHub Actions baut und startet das Image bei jedem Push zur Probe.
+
+## 4.10.0
+
+- Netzschalter und MQTT-Schalter: Die Nachricht kann mehrfach hintereinander gesendet werden ("Wie oft senden",
+  1 bis 20, mit einstellbarer Pause). Ein neuer Befehl desselben Schalters beendet ausstehende Wiederholungen.
+
 ## 4.9.1
 
 - macOS: Das Release-Zip enthaelt jetzt eine `DruckerDashboard.app` statt loser Programmdateien. Die

@@ -1,0 +1,8 @@
+# Nur das Programm kommt in das Image - keine Zugangsdaten und Laufzeitdaten
+*
+!app.py
+!ftps_upload_helper.py
+!requirements.txt
+!drucker_dashboard
+**/__pycache__
+**/*.pyc

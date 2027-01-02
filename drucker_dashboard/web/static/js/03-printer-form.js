@@ -71,7 +71,8 @@ function toggleTypeFields(){
 
 // Netzschalter-Felder im Drucker-Formular: Konfigurationsschluessel -> Element-ID
 const POWER_FIELDS = {command_topic:'f_power_topic', payload_on:'f_power_on', payload_off:'f_power_off',
-  state_topic:'f_power_state_topic', state_on:'f_power_state_on', state_off:'f_power_state_off'};
+  state_topic:'f_power_state_topic', state_on:'f_power_state_on', state_off:'f_power_state_off',
+  repeat:'f_power_repeat', interval_ms:'f_power_interval'};
 function fillPowerFields(power){
   Object.entries(POWER_FIELDS).forEach(([key, id]) => { document.getElementById(id).value = (power || {})[key] || ''; });
   document.getElementById('powerFields').open = !!(power && power.command_topic);

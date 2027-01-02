@@ -9,7 +9,7 @@ import sys
 import time
 
 from drucker_dashboard.gcode.targets import BAMBU_OPEN_FRAME_FAMILIES
-from drucker_dashboard.paths import _find_ftps_upload_helper, base_dir
+from drucker_dashboard.paths import _find_ftps_upload_helper, program_dir
 from drucker_dashboard.printers.bambu.filament import (
     _bambu_plate_number,
     _find_matching_tray,
@@ -352,7 +352,7 @@ class PrinterConnectionPrintingMixin:
             else:
                 cmd = [
                     exe,
-                    os.path.join(base_dir(), "app.py"),
+                    os.path.join(program_dir(), "app.py"),
                     "--ftps-upload-worker",
                     self.cfg["ip"],
                     self.cfg["access_code"],

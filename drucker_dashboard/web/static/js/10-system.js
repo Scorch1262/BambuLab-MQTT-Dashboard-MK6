@@ -14,6 +14,7 @@ async function loadVersion(){
 let updateInfo = null;
 function updReasonText(info){
   if(info.reason === 'release_pending') return t('upd_release_pending', {v: info.latest});
+  if(info.reason === 'container') return t('upd_container', {v: info.latest});
   if(info.reason === 'platform') return t('upd_platform', {v: info.latest});
   return '';
 }

@@ -15,7 +15,7 @@ import urllib.request
 import zipfile
 
 from drucker_dashboard.macos import bundle_dir
-from drucker_dashboard.paths import base_dir
+from drucker_dashboard.paths import program_dir
 
 
 # ----------------------------------------------------------------------
@@ -101,6 +101,11 @@ def _release_asset_exists(url):
         return False
 
 
+def _in_container() -> bool:
+    """Im Container wird nicht selbst aktualisiert: Aenderungen gingen beim naechsten Neuanlegen verloren."""
+    return bool(os.environ.get("DASHBOARD_CONTAINER"))
+
+
 def update_check():
     """Liefert dict(current, latest, available, can_update, frozen, reason)."""
     frozen = bool(getattr(sys, "frozen", False))
@@ -117,6 +122,9 @@ def update_check():
     info["latest"] = latest
     a, b = _parse_semver(latest), _parse_semver(APP_VERSION)
     info["available"] = bool(a and b and a > b)
+    if _in_container() and info["available"]:
+        info["can_update"] = False
+        info["reason"] = "container"
     if frozen and info["available"]:
         url = _release_asset_url(latest)
         if not url:
@@ -167,7 +175,7 @@ def _update_apply_source(files: dict) -> None:
     """Ersetzt Programmdateien. Das Paket wird vollstaendig vorbereitet und dann
     getauscht; die vorige Version bleibt als *.bak erhalten. Nutzerdaten liegen
     ausserhalb und werden nicht angefasst."""
-    base = base_dir()
+    base = program_dir()
     package = os.path.join(base, UPDATE_PACKAGE)
     staging, backup = package + ".new", package + ".bak"
     shutil.rmtree(staging, ignore_errors=True)
@@ -278,6 +286,8 @@ def _update_apply_frozen(new_ver):
 def update_apply():
     """Laedt, validiert und ersetzt die Dateien. Gibt (ok, meldung, neue_version)."""
     frozen = bool(getattr(sys, "frozen", False))
+    if _in_container():
+        return False, "Im Container bitte das Image neu bauen: git pull && docker compose up -d --build", None
     with _update_lock:
         try:
             src = _update_fetch("app.py")

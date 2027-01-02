@@ -509,6 +509,11 @@
       <input id="f_power_on" placeholder="ON">
       <label data-i18n="power_off">Nachricht fuer Aus</label>
       <input id="f_power_off" placeholder="OFF">
+      <label data-i18n="send_count">Wie oft senden</label>
+      <input id="f_power_repeat" type="number" min="1" max="20" placeholder="1">
+      <label data-i18n="send_pause">Pause dazwischen (ms)</label>
+      <input id="f_power_interval" type="number" min="100" max="10000" step="100" placeholder="500">
+      <div class="hint-text" data-i18n="send_hint"></div>
       <label data-i18n="power_state_topic">Status-Topic (optional)</label>
       <input id="f_power_state_topic" placeholder="stat/drucker1/POWER">
       <label data-i18n="power_state_on">Status-Wert fuer Ein (leer = wie oben)</label>
@@ -576,6 +581,11 @@
       <input id="mq_payload_on" placeholder="ON">
       <label>Payload "Aus"</label>
       <input id="mq_payload_off" placeholder="OFF">
+      <label data-i18n="send_count">Wie oft senden</label>
+      <input id="mq_repeat" type="number" min="1" max="20" placeholder="1">
+      <label data-i18n="send_pause">Pause dazwischen (ms)</label>
+      <input id="mq_interval" type="number" min="100" max="10000" step="100" placeholder="500">
+      <div class="hint-text" data-i18n="send_hint"></div>
     </div>
 
     <div class="field-label" style="margin-top:14px;">

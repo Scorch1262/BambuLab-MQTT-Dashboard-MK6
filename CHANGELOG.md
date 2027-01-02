@@ -1,5 +1,9 @@
 # Aenderungen
 
+## 4.11.1
+
+- README: Uebersicht aller fuenf Reiter mit Verweisen ins Handbuch.
+
 ## 4.11.0
 
 - Betrieb mit Docker: `Dockerfile`, `docker-compose.yml` (amd64 und arm64), Daten in einem eigenen Volume.

@@ -2,7 +2,7 @@
 
 Lokales Web-Dashboard für 3D- und Resin-Drucker im eigenen Netzwerk. Ein Python-Programm, keine Cloud, kein Account.
 
-Aktueller Stand: **v4.11.0** · [Änderungen](CHANGELOG.md) · [Handbuch](docs/handbuch.md)
+Aktueller Stand: **v4.11.1** · [Änderungen](CHANGELOG.md) · [Handbuch](docs/handbuch.md)
 
 ![Dashboard-Beispielansicht (Demo-Daten)](docs/Bilder.png)
 
@@ -10,13 +10,17 @@ Aktueller Stand: **v4.11.0** · [Änderungen](CHANGELOG.md) · [Handbuch](docs/h
 
 ## Funktionen
 
-- **Drucker:** Status, Temperaturen, Kamera, Materialfächer, Verlauf, Warteschlangen, Druck per Drag & Drop
-- **Standardteile:** häufig gedruckte Dateien speichern und zu Projekten bündeln
-- **Materiallager:** Filament und Ersatzteile mit Preisen und Nachbestellliste
-- **Wartungsbuch:** Wartungszustand und Protokoll je Drucker
-- **DruckerFarm:** gezeichnete Werkstatt mit Live-Status
-- **Außerdem:** Druckkosten, MQTT-Sensoren und -Netzschalter, Datensicherung, 7 Sprachen
-- **Zwei Designs:** in den Einstellungen umschaltbar (V1.0.0 und V2.1.0)
+Das Dashboard hat fünf Reiter:
+
+| Reiter | Was er kann | Handbuch |
+|---|---|---|
+| **Drucker** | Status, Temperaturen, Kameras, Materialfächer, Druck per Drag & Drop, Verlauf, Warteschlangen, FarmBot, Räume, MQTT-Sensoren und -Schalter, Netzschalter | [Abschnitt 3](docs/handbuch.md#3-reiter-drucker) |
+| **Materiallager** | Filament-, Resin- und Pulverbestand mit Preisen, Materialvergleich, Nachbestellliste, Export, Ersatzteillager | [Abschnitt 5](docs/handbuch.md#5-reiter-materiallager) |
+| **DruckerFarm** | gezeichnete Werkstatt mit Regalen, Druckern und AMS, Live-Status, Abluft, Leuchte, Sensoren und Kameras, Export als PNG oder SVG | [Abschnitt 7](docs/handbuch.md#7-reiter-druckerfarm) |
+| **Standardteile** | häufig gedruckte Dateien dauerhaft speichern, zu Projekten bündeln und erneut einreihen | [Abschnitt 4](docs/handbuch.md#4-reiter-standardteile) |
+| **Wartungsbuch** | Wartungszustand nach Druckstunden, fällige Aufgaben, Protokoll mit Teilen und Kosten je Drucker | [Abschnitt 6](docs/handbuch.md#6-reiter-wartungsbuch-seit-v310-eigener-reiter-seit-v311) |
+
+**Reiterübergreifend:** Druckkosten (Material und Strom), Datensicherung und Wiederherstellung, Programm-Update, 7 Sprachen und zwei umschaltbare Designs (V1.0.0 und V2.1.0).
 
 ## Unterstützte Drucker
 
@@ -41,8 +45,8 @@ Nicht alle Modelle sind an echter Hardware geprüft. Kamera, Dateiformate und Ei
 
 **Fertige Programme (aktuellstes Release):**
 
-- [Download für Windows](../../releases/latest/download/DruckerDashboard-v4.11.0-windows.zip)
-- [Download für macOS (Apple Silicon)](../../releases/latest/download/DruckerDashboard-v4.11.0-macos-arm64.zip)
+- [Download für Windows](../../releases/latest/download/DruckerDashboard-v4.11.1-windows.zip)
+- [Download für macOS (Apple Silicon)](../../releases/latest/download/DruckerDashboard-v4.11.1-macos-arm64.zip)
 
 Zip entpacken (alle Dateien im selben Ordner lassen) und starten. [Zur Release-Seite](../../releases/latest)
 
